@@ -1,0 +1,31 @@
+# Superset
+
+iOS gym tracker. My first iOS app and a portfolio piece. The global `~/.claude/CLAUDE.md` **Learning mode** applies: teach before handing off; Ayman writes the core parts.
+
+## Stack
+- Xcode 27, **iOS 27.0+**, iPhone only, **Swift 6 language mode**
+- SwiftUI, SwiftData, Swift Charts, Swift Testing
+- Default actor isolation: `MainActor`; Approachable Concurrency on
+- Verify newer APIs against the installed SDK before recommending them; don't rely on memory
+
+## Source of truth (update these instead of re-deriving)
+- `design/tokens.json`: design tokens (DTCG). Sketch Color Variables and Text Styles mirror the semantic tokens.
+- `docs/design-system.md`, `docs/feature-inventory.md`
+- `docs/decisions/`: ADRs. Check before making a structural choice; write one for any decision that would be expensive to reverse.
+- `docs/learning-log.md`: add an entry per session. Ayman writes "In my own words".
+
+## Structure (ADR 0005)
+```
+Superset/App/  DesignSystem/  Models/  Features/<Feature>/
+```
+Features never import from other features; shared code goes in `DesignSystem/` or `Models/`.
+
+## Conventions
+- UI uses semantic tokens only (`Theme`). No hardcoded colors, font sizes or spacing in views.
+- Fonts scale with Dynamic Type; numbers that change (timers, weights) use monospaced digits.
+- Every screen has a `#Preview` with sample data.
+- Accessibility labels on icon-only buttons; minimum touch target is 44pt.
+- Commit straight to `main`, using conventional commits with one concern each.
+
+## Design source
+`Superset.sketch`. Section "Dropset" is reference material only. The shipped app must not use Dropset's name, icon, art or copy.
