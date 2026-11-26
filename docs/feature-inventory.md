@@ -1,0 +1,77 @@
+# Superset — Feature Inventory (clone phase)
+
+Taken from the ~43 reference screens in `Superset.sketch` → **Dropset**.
+Priorities: **P0** = needed to log a workout end-to-end · **P1** = makes it a real app · **P2** = polish / later.
+
+## 1. Workout logging — P0 (the core loop)
+
+| Screen | Notes |
+|---|---|
+| Workout detail | Ordered exercise list. Each exercise shows a completion check, "sets × reps", and a "more" menu. Ends with "Add exercises". |
+| Active session | Session clock (32:08), current exercise highlighted, "Next" button. |
+| Exercise logging | Set Rows (checkbox · weight chip · reps chip · more), "Add set", free-text notes. |
+| Number keypad | Custom keypad over a wheel for entering weight or reps. |
+| Rest timer bar | Bottom bar that fills as time passes, with Pause and Stop. |
+| Interval timer | Inverted (white) screen: phase ("Work"), exercise, huge countdown, "Round 2 of 4". |
+
+## 2. Exercise library — P0
+
+| Screen | Notes |
+|---|---|
+| Library | A–Z list with index scrubber, muscle-group filter chip ("Active filter: Chest"). |
+| Exercise detail | Illustration, description, "How to perform" numbered steps, Notes, Variations, Tags, Trends. |
+| Notes | Per-exercise notes, shown while logging. |
+
+## 3. Workouts & dashboard — P1
+
+| Screen | Notes |
+|---|---|
+| Dashboard ("Workouts") | Grid of widgets: workout (ring + times done + schedule), body weight, calendar heatmap, volume lifted (7 days), add placeholder. |
+| Widget layout picker | Carousel: Slim / Square / Large layout, "Add to Workouts". |
+| Create workout | Name step, then type picker (Custom · Push · Pull · Full body · Upper · Legs · Glutes…). |
+| Folders | Group widgets/workouts ("Routine · 3 items"). |
+| Add sheet | Create workout · Tailored routine · Body metrics · Folder. |
+
+## 4. Progress — P1
+
+| Screen | Notes |
+|---|---|
+| Progress (empty) | "Nothing to show yet", "Preview demo data". |
+| Exercise chart | Metric dropdown (1 Rep Max…) × range dropdown (1 month…), line chart. → **Swift Charts** |
+
+## 5. Body metrics — P1
+
+Weight, body-fat tiles; history over time. → Optional **HealthKit** read/write.
+
+## 6. Onboarding + tailored routine — P2
+
+Welcome / paywall → routine offer → goal → motivation → fitness level → age → weight → height → training location → extra focus → training days → generated routine (per-day exercise list).
+This is a rules engine that generates a routine. It's interesting but not needed for the core loop, so it comes last.
+
+## 7. Settings — P1/P2
+
+Preferred unit (kg/lbs), rest timer default, sound volume, reminders, Apple Health, AirPods controls, notes, export/import, guide, subscription.
+
+---
+
+## Draft data model (SwiftData)
+
+```
+Exercise          name, muscleGroups[], equipment, instructions[], isCustom, notes
+Workout           name, type (push/pull/…), schedule (weekdays | everyNDays), order
+  └ WorkoutExercise   order, exercise → Exercise, targetSets, targetReps
+Session           startedAt, endedAt, workout → Workout?
+  └ SessionExercise   order, exercise → Exercise, notes
+       └ SetEntry       order, weight, reps, isCompleted, completedAt, kind (normal/warmup/drop)
+BodyMetric        kind (weight/bodyFat/…), value, unit, date
+Folder            name, items (workouts / widgets)
+```
+
+Key distinction: **Workout = template** and **Session = one performance of it**. Progress charts are queries over `SetEntry` (for example, estimated 1RM per day). This split is the most important modeling decision in the app.
+
+## Where Superset can diverge (ideas for your own take)
+
+- True **supersets / drop sets** as first-class grouping (ironic gap given both names).
+- PR detection + celebration moment (the one place a signature accent color appears).
+- Plate calculator on the weight keypad.
+- Live Activity / Dynamic Island for the rest timer, and a Watch companion app.
