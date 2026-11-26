@@ -1,6 +1,6 @@
 # 0004 — Modeling supersets and drop sets
 
-- **Status:** Proposed — needs Ayman's decision
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Discipline:** 🗄️ Data
 
@@ -32,4 +32,12 @@ Both are structural, so they belong in the plan as well as in history (ADR 0002)
 `SetEntry.kind` becomes `normal | warmup | drop`. Warm-up sets are excluded from PRs and volume by default.
 
 ## Decision
-_(Pending — Ayman)_
+Accepted as recommended:
+- **Drop sets** are flat `SetEntry` rows with `kind = .drop`, belonging to the nearest working set before them.
+- **Supersets** use `supersetGroup: Int?` on `WorkoutExercise` and `SessionExercise`.
+- `SetEntry.kind` = `normal | warmup | drop`. Warm-ups are excluded from PRs and volume by default.
+
+## Consequences
+- ➕ All history queries ("previous", volume, PRs, charts) work on one uniform row shape.
+- ➖ Reordering a working set must move its drop rows with it. That rule lives in one place in the logging logic.
+- **Revisit** if supersets need their own settings (rest time, round count). Then promote the group number to a `SupersetGroup` model; the existing numbers map directly onto it.

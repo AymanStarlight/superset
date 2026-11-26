@@ -11,7 +11,7 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0001](0001-design-tokens-format.md) | Design tokens: DTCG JSON + semantic-only Sketch variables | 🎨 Design | Accepted |
 | [0002](0002-workout-vs-session-model.md) | Separate `Workout` (plan) from `Session` (performance), per-exercise history | 🗄️ Data | Accepted |
 | [0003](0003-typeface.md) | Typeface for app and landing page | 🎨 Design | Proposed |
-| [0004](0004-supersets-and-drop-sets.md) | Modeling supersets and drop sets | 🗄️ Data | Proposed |
+| [0004](0004-supersets-and-drop-sets.md) | Modeling supersets and drop sets | 🗄️ Data | Accepted |
 
 ## Template
 

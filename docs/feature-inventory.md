@@ -67,7 +67,7 @@ BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
-Key distinction: **Workout = plan (structure)** and **Session = one performance (numbers)**. "Previous" values, progress charts and PRs are all queries over `SetEntry` per `Exercise`. See [ADR 0002](decisions/0002-workout-vs-session-model.md) (accepted) and [ADR 0004](decisions/0004-supersets-and-drop-sets.md) (proposed).
+Key distinction: **Workout = plan (structure)** and **Session = one performance (numbers)**. "Previous" values, progress charts and PRs are all queries over `SetEntry` per `Exercise`. See [ADR 0002](decisions/0002-workout-vs-session-model.md) (accepted) and [ADR 0004](decisions/0004-supersets-and-drop-sets.md) (accepted).
 
 ## Where Superset can diverge (ideas for your own take)
 
