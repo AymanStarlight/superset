@@ -71,5 +71,24 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 **In my own words:**
 > _(Ayman writes this)_
 
+## 2026-11-26 — Set Row: from Sketch to SwiftUI
+
+**Disciplines:** 🎨 Design · 📱 UI/Frontend
+
+**What we did**
+- In Sketch: rebuilt `Set Row` on the Color Variables and Text Styles, added a "previous" value, and turned it into a component with variants (State: Default/Completed × Kind: Normal/Warmup/Drop).
+- In SwiftUI: `DesignSystem/Components/SetRow.swift`, matched against Sketch on the simulator.
+
+**Concepts** (details in `docs/swift-concepts.md` §12–14)
+- `@State` owns data; `@Binding` gives a child two-way access; closures report events.
+- Presentational components take plain values, not database models.
+- Layout negotiation: `.fixedSize()` and `.layoutPriority()` decide who shrinks.
+- Accessibility: label, value and hint, and `.contentShape` for full-size tap targets.
+
+**Design-to-code loop caught a real bug:** realistic values ("102.5 kg") truncated in the chips. The fix (padding 20 → 16, plus the shrink rules above) went into **both** Sketch and code, so they stay in sync. Good case-study material.
+
+**In my own words:**
+> _(Ayman writes this)_
+
 **In my own words:**
 > _(Ayman writes this)_

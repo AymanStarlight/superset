@@ -192,7 +192,50 @@ To see what a macro generates, right-click it in Xcode and choose **Expand Macro
 
 ---
 
-## 12. Concurrency (Swift 6)
+## 12. State and data flow: `@State`, `@Binding`, closures
+
+SwiftUI's rule: **every piece of data has exactly one owner.** Everyone else either reads it or gets a *binding* to it.
+
+```swift
+// The owner (a screen) holds the truth:
+@State private var isDone = false
+
+// The child (SetRow) gets a two-way connection to it:
+SetRow(..., isCompleted: $isDone, ...)
+
+struct SetRow: View {
+    @Binding var isCompleted: Bool   // not a copy: a reference to the owner's value
+    …
+    isCompleted.toggle()             // changes the owner's @State, so both re-render
+}
+```
+- **`@State`** = "this view owns this value, and changing it re-renders the view". Angular analogy: a component field that triggers change detection.
+- **`@Binding`** = "someone else owns this; I can read *and write* it". `$isDone` (the dollar sign) produces the binding. Angular analogy: two-way `[(ngModel)]`, or an `@Input()` and `@Output()` pair in one.
+- **Closures for events.** `onWeightTap: () -> Void` is how a child reports "something happened" without knowing what the parent will do. It's the Angular `@Output() EventEmitter` pattern, but just a function.
+- **`.constant(false)`** is a fake binding for previews, when nothing needs to change.
+- **`@Previewable @State`** lets a `#Preview` hold real state, so you can tap checkboxes in Xcode's canvas.
+
+**Why SetRow takes strings and a binding, not a `SetEntry` model:** it keeps the component *presentational*. It doesn't know about SwiftData, so it works in previews, in Sketch-matching galleries and in any future screen. The screen that owns the data does the formatting and saving. This is the same split as Angular's "presentational vs container components".
+
+## 13. Layout negotiation: who shrinks?
+
+An `HStack` offers space to its children, and each child decides how much it wants. When there isn't enough space, SwiftUI shrinks the *most flexible* children first and truncates their text.
+
+What the SetRow simulator check caught: "102.5 kg" was truncated, because the chips were flexible while the "previous" label had `.fixedSize()`. The fix:
+- **`.fixedSize()`** on the chip text: "never compress me".
+- **`.layoutPriority(-1)`** on the previous label: "give up space before my siblings".
+- **`.minimumScaleFactor(0.8)`**: shrink the text up to 20% before truncating.
+
+The lesson: **test components with realistic data** (big numbers, long names). Pretty placeholder values hide layout bugs.
+
+## 14. Accessibility modifiers
+
+- **`.accessibilityLabel("Set 2")`** is what VoiceOver says for an element. Every icon-only button needs one.
+- **`.accessibilityValue("Completed")`** is the element's current state, read after the label.
+- **`.accessibilityHint("Double tap to toggle")`** describes what an action does, when that isn't obvious.
+- **`.contentShape(.rect)`** makes the whole frame tappable, not just the drawn pixels. That's how the "•••" icon gets a full 44pt tap target.
+
+## 15. Concurrency (Swift 6)
 
 - **The main actor** is the main thread, where UI work must happen. Our project defaults **everything to `@MainActor`** (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`), so code is single-threaded unless we deliberately opt out. That's the right default for an app like this.
 - **Swift 6 mode** checks *at compile time* that no data is shared unsafely between threads. Data races, the worst kind of bug, become compile errors.

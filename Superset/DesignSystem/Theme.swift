@@ -157,6 +157,8 @@ enum Theme {
         static let screenMargin = md
         static let cardPadding = md
         static let gridGap = sm
+        /// How far a drop set is indented under its working set (ADR 0004).
+        static let dropIndent: CGFloat = 28
     }
 
     // MARK: - Radius
