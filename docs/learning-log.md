@@ -90,5 +90,20 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 **In my own words:**
 > _(Ayman writes this)_
 
+## 2026-11-26 — Exercise logging screen
+
+**Disciplines:** 📱 UI/Frontend · 🗄️ Data
+
+**What we did:** `Features/Session/ExerciseLogView.swift`, the first real screen, on live SwiftData. You can tick sets, edit weight and reps, add sets (pre-filled), change a set's kind or delete it, and write notes. Plus `PreviewData` (realistic sample database) and formatting/parsing with tests (14 tests total).
+
+**Concepts** (`docs/swift-concepts.md` §15–16): `@Bindable`, `@Environment`, sheets driven by optional state, custom `Binding`, `@FocusState`, parameterized tests, locale-safe tests.
+
+**Bugs found by testing on the simulator**
+- Invalid input silently erased a value. Fixed: unreadable input keeps the old value.
+- Matching "previous" by position breaks once sets are added or deleted: a drop set showed the old working set's numbers. Open decision (ADR 0002 rule 2).
+
+**In my own words:**
+> _(Ayman writes this)_
+
 **In my own words:**
 > _(Ayman writes this)_

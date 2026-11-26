@@ -235,7 +235,33 @@ The lesson: **test components with realistic data** (big numbers, long names). P
 - **`.accessibilityHint("Double tap to toggle")`** describes what an action does, when that isn't obvious.
 - **`.contentShape(.rect)`** makes the whole frame tappable, not just the drawn pixels. That's how the "•••" icon gets a full 44pt tap target.
 
-## 15. Concurrency (Swift 6)
+## 15. Screens with real data: `@Bindable`, `@Environment`, sheets
+
+From `ExerciseLogView`:
+
+```swift
+@Bindable var entry: SessionExercise                 // a SwiftData model passed in
+@Environment(\.modelContext) private var context     // the database "scratchpad"
+@State private var editing: SetValueEditor.Target?   // which sheet is open (nil = none)
+```
+- **`@Bindable`** turns an observable model (any `@Model`) into something you can make bindings from: `$entry.notes` gives the notes `TextField` read/write access. Unlike `@State`, the view **doesn't own** the model; it was handed in.
+- **`@Environment(\.modelContext)`** reads a value that an ancestor provided. `.modelContainer(...)` on the app root puts the context there. It's dependency injection, like Angular's `inject()`.
+- **Sheets driven by optional state.** `.sheet(item: $editing)` shows a sheet whenever `editing` isn't `nil`, and sets it back to `nil` on dismiss. The *data* decides what's on screen; there's no imperative "open/close" call. The item must be `Identifiable`.
+- **`.confirmationDialog(..., presenting:)`** works the same way for an action menu.
+- **Custom `Binding(get:set:)`.** When a plain binding isn't enough (ticking a set must also record *when*), you write the getter and setter yourself:
+  ```swift
+  Binding(get: { set.isCompleted }, set: { set.setCompleted($0) })
+  ```
+- **`@FocusState`** controls which field has the keyboard. Setting `isFocused = true` in `.onAppear` opens the number pad right away.
+
+## 16. Testing lessons from this screen
+
+- **Parameterized tests.** `@Test(arguments: [("62.5", 62.5), ("62,5", 62.5)])` runs the same test once per input: one function, many cases.
+- **Locale-dependent output.** `62.5.formatted()` prints "62,5" in French. Code shows the user's format (correct!), but tests must pin a locale (`Locale(identifier: "en_US")`) or they pass on one machine and fail on another.
+- **Swift 6 caught a concurrency mistake.** The test struct called main-actor code from a non-isolated context, and the compiler refused to build it. Fix: `@MainActor` on the test struct. In Swift 5 this would have compiled and maybe failed randomly at runtime.
+- **The simulator's typing follows the Mac's keyboard layout.** Injected "5" arrived as "(" on an AZERTY layout. If simulated input looks like garbage, suspect the test setup before the app.
+
+## 17. Concurrency (Swift 6)
 
 - **The main actor** is the main thread, where UI work must happen. Our project defaults **everything to `@MainActor`** (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`), so code is single-threaded unless we deliberately opt out. That's the right default for an app like this.
 - **Swift 6 mode** checks *at compile time* that no data is shared unsafely between threads. Data races, the worst kind of bug, become compile errors.
