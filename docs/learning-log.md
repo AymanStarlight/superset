@@ -33,3 +33,25 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **In my own words:**
 > _(Ayman writes this)_
+
+---
+
+## 2026-11-26 — Project setup and `Theme.swift`
+
+**Disciplines:** ⚙️ Infra · 📱 UI/Frontend
+
+**What we did**
+- Project setup: `.gitignore`, Swift 6 language mode, iOS 27.0 minimum, iPhone only, folders by feature (ADR 0005).
+- `DesignSystem/Theme.swift` maps `tokens.json` to SwiftUI. `FoundationsPreview.swift` mirrors the Sketch Foundations page.
+
+**Concepts**
+- **Swift 6 language mode** turns data-race checks into compile errors: Swift's version of TypeScript `strict`.
+- **`enum` as a namespace.** An enum with no cases can't be created, so `Theme.Colors.surface` is purely a named constant.
+- **Access control as a design rule.** The raw `Palette` is `fileprivate`, so the compiler makes sure views only use role-based colors.
+- **`@ScaledMetric`** scales a number with the user's Dynamic Type setting. Wrapped in a `ViewModifier`, it gives custom sizes the same accessibility behavior as Apple's built-in text styles.
+- **`ViewModifier` + `View` extension** is how SwiftUI makes reusable styling read like a native API: `.textStyle(.title1)`.
+- **Springs over durations.** `.snappy` and `.smooth` are spring animations tuned by duration, which feel more native than ease curves.
+- **Check the SDK, not memory.** The `.lineHeight(.multiple(factor:))` API was confirmed by searching the iOS 27.2 SDK's `.swiftinterface` file.
+
+**In my own words:**
+> _(Ayman writes this)_
