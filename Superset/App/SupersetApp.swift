@@ -12,6 +12,9 @@ struct SupersetApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // v1 is dark-only (docs/design-system.md). Applied at the root so
+                // system UI (status bar, sheets, keyboards) matches the canvas.
+                .preferredColorScheme(.dark)
         }
     }
 }

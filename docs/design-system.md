@@ -87,7 +87,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 ## Open decisions (for you)
 
 1. **Typeface.** SF Pro is the default: it's free, supports Dynamic Type, and has monospaced digits. The alternative is a licensed display face for headlines and numbers, which would also give the landing page its identity. My recommendation is to start with SF Pro and decide during the redesign phase.
-2. **Light mode.** The reference is dark-only. Supporting light mode doubles the semantic color set. My recommendation is dark-only for v1, but keep every color semantic so light mode is just a new set of values.
+2. ~~**Light mode.**~~ **Decided (2026-11-26): dark-only for v1.** The app is locked with `.preferredColorScheme(.dark)` at the root, so system UI (status bar, sheets, keyboard) matches the canvas. Every color stays semantic, so light mode later is just a new set of values.
 3. **Accent color.** Keeping it pure white is very "Dropset". Your own take could add one signature color, used sparingly (for PRs, the active set, streaks).
 
 ## Next in Sketch (2026.4)

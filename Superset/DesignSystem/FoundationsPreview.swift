@@ -47,7 +47,7 @@ private struct FoundationsView: View {
                     ForEach(samples, id: \.text) { sample in
                         Text(sample.text)
                             .textStyle(sample.style)
-                            .foregroundStyle(sample.style == .body ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
+                            .foregroundStyle([.body, .caption].contains(sample.style) ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
                     }
                 }
 
