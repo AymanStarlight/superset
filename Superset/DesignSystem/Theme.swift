@@ -1,0 +1,231 @@
+//
+//  Theme.swift
+//  Superset
+//
+//  Design tokens for SwiftUI. Mirrors design/tokens.json (ADR 0001).
+//  Views use the semantic names here, never raw values.
+//
+
+import SwiftUI
+
+enum Theme {
+
+    // MARK: - Palette (private: views must use semantic colors)
+
+    fileprivate enum Palette {
+        static let black = Color(hex: 0x000000)
+        static let gray950 = Color(hex: 0x0A0A0D)
+        static let gray900 = Color(hex: 0x18181A)
+        static let gray850 = Color(hex: 0x222226)
+        static let gray800 = Color(hex: 0x2E2E33)
+        static let gray700 = Color(hex: 0x46474C)
+        static let gray600 = Color(hex: 0x55555A)
+        static let gray500 = Color(hex: 0x8A8A90)
+        static let gray300 = Color(hex: 0xB7B7B8)
+        static let gray200 = Color(hex: 0xE4E4E7)
+        static let gray100 = Color(hex: 0xE9E9EB)
+        static let white = Color(hex: 0xFFFFFF)
+    }
+
+    // MARK: - Colors
+
+    enum Colors {
+        // Background
+        static let canvas = Palette.gray950
+        static let inset = Palette.gray900
+        static let surface = Palette.gray850
+        static let surfaceRaised = Palette.gray800
+
+        // Text
+        static let textPrimary = Palette.white
+        static let textSecondary = Palette.gray300
+        static let textTertiary = Palette.gray500
+        static let textOnAccent = Palette.gray950
+
+        // Border
+        static let borderSubtle = Palette.gray800
+        static let borderStrong = Palette.gray600
+        static let separator = Palette.gray700
+
+        // Accent
+        static let accent = Palette.white
+        static let accentTrack = Palette.gray800
+
+        // Inverse (interval timer "work" phase)
+        enum Inverse {
+            static let canvas = Palette.white
+            static let surfaceRaised = Palette.gray100
+            static let text = Palette.gray950
+        }
+    }
+
+    // MARK: - Typography
+
+    enum TextStyle: CaseIterable {
+        case displayXL, displayL, metric, headline, title1, title3, bodyStrong, body, caption
+
+        /// Base size in points at the default Dynamic Type setting.
+        var size: CGFloat {
+            switch self {
+            case .displayXL: 96
+            case .displayL: 48
+            case .metric: 36
+            case .headline: 34
+            case .title1: 32
+            case .title3: 20
+            case .bodyStrong: 17
+            case .body: 15
+            case .caption: 13
+            }
+        }
+
+        var weight: Font.Weight {
+            switch self {
+            case .headline, .title1: .bold
+            case .body, .caption: .regular
+            default: .semibold
+            }
+        }
+
+        /// Letter spacing in points (tokens.json `letterSpacing`).
+        var tracking: CGFloat {
+            switch self {
+            case .displayXL: -2
+            case .displayL: -1
+            case .metric, .headline: -0.5
+            case .title1: -0.4
+            default: 0
+            }
+        }
+
+        /// Line height as a multiple of the font size (tokens.json `lineHeight`).
+        var lineHeight: CGFloat {
+            switch self {
+            case .displayXL, .displayL, .metric: 1.0
+            case .headline: 1.1
+            case .title1: 1.15
+            case .title3: 1.25
+            case .bodyStrong, .caption: 1.3
+            case .body: 1.45
+            }
+        }
+
+        /// The system text style this one scales alongside under Dynamic Type.
+        var relativeTo: Font.TextStyle {
+            switch self {
+            case .displayXL, .displayL, .metric, .headline: .largeTitle
+            case .title1: .title
+            case .title3: .title3
+            case .bodyStrong: .body
+            case .body: .subheadline
+            case .caption: .footnote
+            }
+        }
+
+        /// Numbers that change in place (timers, weights) use fixed-width digits
+        /// so the text doesn't jitter as values update.
+        var usesMonospacedDigits: Bool {
+            switch self {
+            case .displayXL, .displayL, .metric: true
+            default: false
+            }
+        }
+
+        /// Upper bound on Dynamic Type growth. Huge display numbers would break
+        /// layouts at accessibility sizes, so they stop growing earlier.
+        var maxScale: CGFloat {
+            switch self {
+            case .displayXL, .displayL: 1.2
+            case .metric, .headline, .title1: 1.5
+            default: .infinity
+            }
+        }
+    }
+
+    // MARK: - Spacing (4pt grid)
+
+    enum Spacing {
+        static let xxs: CGFloat = 4
+        static let xs: CGFloat = 8
+        static let sm: CGFloat = 12
+        static let md: CGFloat = 16
+        static let lg: CGFloat = 20
+        static let xl: CGFloat = 24
+        static let xxl: CGFloat = 32
+        static let xxxl: CGFloat = 40
+
+        static let screenMargin = md
+        static let cardPadding = md
+        static let gridGap = sm
+    }
+
+    // MARK: - Radius
+
+    enum Radius {
+        static let control: CGFloat = 12
+        static let card: CGFloat = 20
+        static let sheet: CGFloat = 28
+        // Pills: use `Capsule()` rather than a large radius.
+    }
+
+    // MARK: - Size
+
+    enum Size {
+        static let iconButton: CGFloat = 44
+        static let pillHeight: CGFloat = 44
+        static let chipHeight: CGFloat = 48
+        static let border: CGFloat = 1
+    }
+
+    // MARK: - Motion
+
+    enum Motion {
+        static let fast: Animation = .snappy(duration: 0.15)
+        static let base: Animation = .smooth(duration: 0.25)
+        static let slow: Animation = .smooth(duration: 0.4)
+    }
+}
+
+// MARK: - Text style modifier
+
+private struct ThemeTextStyleModifier: ViewModifier {
+    let style: Theme.TextStyle
+    @ScaledMetric private var scaledSize: CGFloat
+
+    init(style: Theme.TextStyle) {
+        self.style = style
+        _scaledSize = ScaledMetric(wrappedValue: style.size, relativeTo: style.relativeTo)
+    }
+
+    func body(content: Content) -> some View {
+        let size = min(scaledSize, style.size * style.maxScale)
+        var font = Font.system(size: size, weight: style.weight)
+        if style.usesMonospacedDigits {
+            font = font.monospacedDigit()
+        }
+        return content
+            .font(font)
+            .tracking(style.tracking)
+            .lineHeight(.multiple(factor: style.lineHeight))
+    }
+}
+
+extension View {
+    /// Applies a Superset text style: size, weight, tracking, line height and Dynamic Type scaling.
+    func textStyle(_ style: Theme.TextStyle) -> some View {
+        modifier(ThemeTextStyleModifier(style: style))
+    }
+}
+
+// MARK: - Hex helper
+
+fileprivate extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}
