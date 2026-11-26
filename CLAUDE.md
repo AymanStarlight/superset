@@ -1,6 +1,8 @@
 # Superset
 
-iOS gym tracker. My first iOS app and a portfolio piece. The global `~/.claude/CLAUDE.md` **Learning mode** applies: teach before handing off; Ayman writes the core parts.
+iOS gym tracker. My first iOS app and a portfolio piece. The global `~/.claude/CLAUDE.md` **Learning mode** applies: Claude writes the code and explains what's worth knowing; Ayman reviews and makes the decisions.
+
+Use Xcode 27 and iOS 27 simulators only. Xcode 26 and its simulators are also installed, for an unrelated project.
 
 ## Stack
 - Xcode 27, **iOS 27.0+**, iPhone only, **Swift 6 language mode**
