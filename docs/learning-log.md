@@ -53,5 +53,23 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 - **Springs over durations.** `.snappy` and `.smooth` are spring animations tuned by duration, which feel more native than ease curves.
 - **Check the SDK, not memory.** The `.lineHeight(.multiple(factor:))` API was confirmed by searching the iOS 27.2 SDK's `.swiftinterface` file.
 
+## 2026-11-26 — SwiftData models and tests
+
+**Disciplines:** 🗄️ Data
+
+**What we did:** implemented ADR 0002 and 0004 as SwiftData models (`Superset/Models/`), with 9 Swift Testing tests covering every rule in those ADRs.
+
+**Concepts**
+- **`@Model`** turns a plain Swift class into a persisted, observable database entity. The SwiftUI view updates when its properties change.
+- **Relationships and `inverse:`.** You declare a relationship on one side only, with its inverse; SwiftData keeps both sides in sync.
+- **To-many relationships are unordered.** Order is stored explicitly (`order: Int`) and sorted when read (`orderedSets`).
+- **Delete rules live in code.** `.cascade` (session → sets) and `.nullify` (plan → sessions) mirror the product rules. "Archive, don't delete" is app logic (`Exercise.remove(from:)`), because it depends on whether history exists.
+- **Store a canonical unit.** `weightKg` is always in kilograms; the kg/lb setting only affects display. This avoids mixed-unit history.
+- **Testing with an in-memory store.** Each test builds a fresh `ModelContainer(isStoredInMemoryOnly: true)`, so tests are fast and independent.
+- **`===` vs `==`.** `===` asks "is this the same object?", which is how a session excludes itself from "previous".
+
+**In my own words:**
+> _(Ayman writes this)_
+
 **In my own words:**
 > _(Ayman writes this)_

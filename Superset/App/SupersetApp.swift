@@ -5,6 +5,7 @@
 //  Created by Ayman Ait Laaguid on 26/11/2026.
 //
 
+import SwiftData
 import SwiftUI
 
 @main
@@ -16,5 +17,8 @@ struct SupersetApp: App {
                 // system UI (status bar, sheets, keyboards) matches the canvas.
                 .preferredColorScheme(.dark)
         }
+        // Related models (WorkoutExercise, SessionExercise, SetEntry) are
+        // discovered through relationships, so only the roots are listed.
+        .modelContainer(for: [Workout.self, Session.self, Exercise.self])
     }
 }

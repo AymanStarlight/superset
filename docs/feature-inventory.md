@@ -62,10 +62,12 @@ Workout           name, type (push/pull/…), schedule (weekdays | everyNDays), 
   └ WorkoutExercise   order, exercise → Exercise, supersetGroup?, plannedSets [kind]
 Session           title (snapshot), startedAt, endedAt, workout → Workout? (nullify)
   └ SessionExercise   order, exercise → Exercise, supersetGroup?, notes        (cascade)
-       └ SetEntry       order, weight, reps, isCompleted, completedAt, kind (normal/warmup/drop)   (cascade)
+       └ SetEntry       order, weightKg, reps, isCompleted, completedAt, kind (normal/warmup/drop)   (cascade)
 BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
+
+**Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. **Not yet:** workout type and schedule, `BodyMetric`, `Folder`, and the finish-session "update plan" logic. These get added with the screens that need them.
 
 Key distinction: **Workout = plan (structure)** and **Session = one performance (numbers)**. "Previous" values, progress charts and PRs are all queries over `SetEntry` per `Exercise`. See [ADR 0002](decisions/0002-workout-vs-session-model.md) (accepted) and [ADR 0004](decisions/0004-supersets-and-drop-sets.md) (accepted).
 

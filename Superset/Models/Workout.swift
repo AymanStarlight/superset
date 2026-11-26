@@ -1,0 +1,58 @@
+//
+//  Workout.swift
+//  Superset
+//
+//  The plan. Stores structure only — which exercises, their order, set types
+//  and superset groups. Never weights or reps: those live in history (ADR 0002).
+//
+
+import Foundation
+import SwiftData
+
+enum SetKind: String, Codable, CaseIterable {
+    case normal
+    case warmup
+    /// A lighter set done straight after the working set before it (ADR 0004).
+    case drop
+}
+
+@Model
+final class Workout {
+    var name: String
+    var createdAt: Date
+
+    @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
+    var exercises: [WorkoutExercise] = []
+
+    /// Deleting a plan keeps its sessions; they just lose the link (ADR 0002).
+    @Relationship(deleteRule: .nullify, inverse: \Session.workout)
+    var sessions: [Session] = []
+
+    init(name: String, createdAt: Date = .now) {
+        self.name = name
+        self.createdAt = createdAt
+    }
+
+    /// SwiftData to-many relationships are unordered, so order is stored explicitly.
+    var orderedExercises: [WorkoutExercise] {
+        exercises.sorted { $0.order < $1.order }
+    }
+}
+
+@Model
+final class WorkoutExercise {
+    var order: Int
+    var exercise: Exercise?
+    var workout: Workout?
+    /// Rows sharing a group number are alternated as a superset (ADR 0004).
+    var supersetGroup: Int?
+    /// One entry per planned set, e.g. [.warmup, .normal, .normal, .drop].
+    var plannedSets: [SetKind]
+
+    init(order: Int, exercise: Exercise, supersetGroup: Int? = nil, plannedSets: [SetKind]) {
+        self.order = order
+        self.exercise = exercise
+        self.supersetGroup = supersetGroup
+        self.plannedSets = plannedSets
+    }
+}
