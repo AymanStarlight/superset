@@ -15,6 +15,7 @@ Use Xcode 27 and iOS 27 simulators only. Xcode 26 and its simulators are also in
 - `docs/design-system.md`, `docs/feature-inventory.md`
 - `docs/decisions/`: ADRs. Check before making a structural choice; write one for any decision that would be expensive to reverse.
 - `docs/learning-log.md`: add an entry per session. Ayman writes "In my own words".
+- `docs/swift-concepts.md`: Swift/SwiftUI field guide with TS/Angular comparisons. Extend it whenever a new core concept appears.
 
 ## Structure (ADR 0005)
 ```

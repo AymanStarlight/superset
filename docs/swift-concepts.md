@@ -1,0 +1,200 @@
+# Swift & SwiftUI Concepts — field guide
+
+The core concepts used in Superset so far, explained through **our own code** and compared with TypeScript/Angular where that helps. This is a living doc: new concepts get added as they show up.
+
+---
+
+## 1. Value types vs reference types: `struct` vs `class`
+
+The most important idea in Swift, and the biggest difference from TypeScript.
+
+```swift
+struct Point { var x: Int }      // value type
+final class Box { var x: Int }   // reference type
+```
+
+- **`struct`: assigning it makes a copy.** `var b = a; b.x = 5` leaves `a` unchanged. (Like a TS object you always spread: `{...a}`.)
+- **`class`: assigning it shares the same object.** `let b = a; b.x = 5` changes `a` too. (Like a normal TS object.)
+
+**Where we use each, and why:**
+- **SwiftUI views are structs** (`struct ContentView: View`). A view is a *cheap, throwaway description* of the UI. SwiftUI creates thousands of them and compares them; copying small structs is nearly free.
+- **SwiftData models are classes** (`final class Session`). A database record has an **identity**: "this session" must be the same object everywhere, so an edit on one screen shows up on another. That requires a reference type.
+- `final` means "can't be subclassed". It makes the intent clear and lets the compiler optimize.
+
+**`===` vs `==`:** `===` asks "are these the *same object*?" (class references only). `==` asks "are these *equal*?" `Exercise.previousEntry(excluding:)` uses `entrySession !== session` to skip *this exact* session.
+
+---
+
+## 2. Optionals: `T?`
+
+Swift has no `null` that can sneak in. If a value may be missing, its type says so: `Date?`, `Workout?`. The compiler won't let you use it until you handle the missing case.
+
+| Swift | TypeScript equivalent |
+|---|---|
+| `var endedAt: Date?` | `endedAt?: Date` / `Date \| undefined` |
+| `session?.startedAt` | `session?.startedAt` (same) |
+| `value ?? .distantPast` | `value ?? fallback` (same) |
+| `if let x = optional { … }` | `if (x !== undefined) { … }` with narrowing |
+| `guard let x = optional else { return }` | early return, after which `x` is non-optional |
+| `optional!` (force unwrap) | `x!`: crashes if nil. **Avoid.** |
+
+From `Session.start`:
+```swift
+guard let exercise = planned.exercise else { continue }
+// from here on, `exercise` is a non-optional Exercise
+```
+`guard` is Swift's "early exit" pattern: deal with the bad case first, so the main logic isn't nested.
+
+**Why are relationships optional?** `WorkoutExercise.exercise` is `Exercise?` because SwiftData sets up relationships *after* creating objects, and a link can be cleared (`.nullify`). Optional is the honest type.
+
+---
+
+## 3. Enums: much more powerful than in TS
+
+```swift
+enum SetKind: String, Codable, CaseIterable {
+    case normal, warmup, drop
+}
+```
+- `: String` gives each case a **raw value** ("normal"…), which is how it gets saved.
+- `Codable` lets it be stored and decoded. `CaseIterable` gives you `SetKind.allCases`.
+- `switch` over an enum must be **exhaustive**. Add a case and the compiler points at every switch you forgot to update. (TS only gets this with `never` tricks.)
+
+**Enums can have computed properties.** `Theme.TextStyle` holds all of a style's data in one place:
+```swift
+var size: CGFloat {
+    switch self {
+    case .displayXL: 96
+    case .title1: 32
+    …
+    }
+}
+```
+Note the `switch` *returns a value* directly. This is a "switch expression" (Swift 5.9+), with no `return` needed.
+
+**An enum with no cases is a namespace.** `enum Theme { enum Colors { static let surface = … } }` can't be created (there's nothing to create), so it's purely a container for constants. It's the Swift version of a TS `namespace` or a frozen `const Theme = { … } as const`.
+
+---
+
+## 4. Properties: `let`, `var`, `static`, computed
+
+```swift
+let a = 1                       // constant (TS: const)
+var b = 2                       // variable (TS: let)
+static let gridGap: CGFloat = 12  // belongs to the type, not an instance
+var hasHistory: Bool { !sessionEntries.isEmpty }   // computed (TS: get hasHistory())
+```
+- Prefer `let`. The compiler warns when a `var` is never changed.
+- **Computed properties** run every time they're read, like TS getters. `orderedSets` sorts on every read, which is fine for a handful of sets.
+- **Initialization is enforced.** Every stored property must have a value by the end of `init`, or it won't compile. This is TS `strictPropertyInitialization`, but always on.
+
+---
+
+## 5. Closures and key paths
+
+A closure is an inline function, like a TS arrow function.
+
+```swift
+exercises.sorted { $0.order < $1.order }
+// TS: exercises.sort((a, b) => a.order - b.order)   (but Swift returns a new array)
+```
+- **Trailing closure syntax:** when the last argument is a closure, it goes outside the parentheses: `sorted { … }`.
+- **`$0`, `$1`** are shorthand names for the arguments. Name them when it helps clarity: `.filter { entry in … }`.
+
+**Key paths** (`\.name`) are typed references to a property. They can stand in for a closure:
+```swift
+fetch(...).map(\.name)        // TS: .map(x => x.name)
+```
+They also show up in SwiftData's `inverse: \SetEntry.sessionExercise`, where they tell SwiftData *which property* is the other end of a relationship, with compile-time checking.
+
+---
+
+## 6. Protocols and extensions
+
+A **protocol** is like a TS `interface`: a contract that types conform to. We've used `View`, `App`, `ViewModifier` and `Codable`.
+
+What TS can't do: **extensions add methods to existing types, including protocols.**
+```swift
+extension View {
+    func textStyle(_ style: Theme.TextStyle) -> some View { … }
+}
+```
+Now *every* SwiftUI view has `.textStyle(...)`, as if Apple had shipped it. It's like adding to a prototype in JS, but type-safe and scoped to our module. This is how SwiftUI's own modifiers (`.padding()`, `.font()`) are built.
+
+---
+
+## 7. Access control
+
+| Keyword | Visible to… |
+|---|---|
+| `private` | the enclosing declaration (and its extensions in the same file) |
+| `fileprivate` | the whole file |
+| *(none)* `internal` | the whole app module (default) |
+| `public` | other modules (for libraries; we don't need it) |
+
+We used it as a **design-system guardrail**: `Theme.Palette` is `fileprivate`, so views *can't* use raw grays. They have to use semantic colors. `@testable import Superset` in the tests gives them access to `internal` code.
+
+---
+
+## 8. Property wrappers: `@Something var x`
+
+A property wrapper adds behavior to storing and reading a property. Angular decorators are a rough analogy.
+
+```swift
+@ScaledMetric private var scaledSize: CGFloat
+```
+`@ScaledMetric` stores a base number and, when read, returns it **scaled for the user's text size**. When the setting changes, the view refreshes.
+
+The underscore in `ThemeTextStyleModifier.init`:
+```swift
+_scaledSize = ScaledMetric(wrappedValue: style.size, relativeTo: style.relativeTo)
+```
+`scaledSize` is the *value*; `_scaledSize` is the *wrapper itself*. Because the base size depends on an init parameter, we have to build the wrapper by hand. You'll see this pattern again with `@State`.
+
+**Coming soon:** `@State` (local view state), `@Binding` (a two-way reference to someone else's state), `@Environment` (values passed down the view tree), `@Query` (live SwiftData fetches in a view).
+
+---
+
+## 9. Macros: `@Model`, `#Preview`, `#expect`
+
+Macros **generate code at compile time**.
+- `@Model` writes the persistence and change-tracking code for a class. It's why `Session` looks like a plain class but is saved to disk and observable.
+- `#Preview { … }` registers a live preview in Xcode's canvas.
+- `#expect(a == b)` records a test failure that shows *both values* when it fails.
+
+To see what a macro generates, right-click it in Xcode and choose **Expand Macro**. Try it on `@Model`.
+
+---
+
+## 10. SwiftUI's mental model
+
+1. **A view is a description, not an object on screen.** `body` says "given the current data, the UI looks like this". SwiftUI calls `body` again whenever the data it read changes, and updates only what's different. This is closer to React than to Angular templates.
+2. **`some View`** is an *opaque type*: "this returns one specific view type; you don't need to know which". The compiler knows the exact type, which makes diffing fast.
+3. **Modifiers wrap views; order matters.**
+   ```swift
+   Text("Hi").padding().background(.red)   // red includes the padding
+   Text("Hi").background(.red).padding()   // red hugs the text, padding outside
+   ```
+   Each modifier returns a *new* view wrapping the previous one.
+4. **`ViewModifier`** packages a group of modifiers so you can reuse them. `ThemeTextStyleModifier` bundles font, tracking and line height into one `.textStyle()`.
+5. **Environment flows down.** `.preferredColorScheme(.dark)` and `.modelContainer(...)` on the root apply to everything below it. That's why they live in `SupersetApp`.
+
+---
+
+## 11. SwiftData in one page
+
+- **`@Model` class** = a table. Each instance is a row; stored properties are columns.
+- **`ModelContainer`** = the database. **`ModelContext`** = a scratchpad of changes (insert, delete, edit) that gets saved to the database.
+- **Relationships** connect models. Declare the `inverse:` on one side and SwiftData keeps both sides in sync.
+- **Delete rules:** `.cascade` deletes the children, `.nullify` just clears the link.
+- **To-many relationships are unordered**, so we store `order` and sort when reading.
+- **In-memory containers** (`isStoredInMemoryOnly: true`) give tests a fresh, throwaway database.
+
+---
+
+## 12. Concurrency (Swift 6)
+
+- **The main actor** is the main thread, where UI work must happen. Our project defaults **everything to `@MainActor`** (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`), so code is single-threaded unless we deliberately opt out. That's the right default for an app like this.
+- **Swift 6 mode** checks *at compile time* that no data is shared unsafely between threads. Data races, the worst kind of bug, become compile errors.
+- The tests are marked `@MainActor` because our models and `container.mainContext` live on the main actor.
+- `async`/`await` work like in TS. We'll use them for HealthKit, networking and other slow work.
