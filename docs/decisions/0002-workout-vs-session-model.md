@@ -1,25 +1,43 @@
-# 0002 — Separate `Workout` (template) from `Session` (performance)
+# 0002 — Separate `Workout` (plan) from `Session` (performance), with per-exercise history
 
-- **Status:** Proposed — needs Ayman's decision before the data layer is built
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Discipline:** 🗄️ Data
 
 ## Context
 Users plan workouts ("Push day: bench, OHP, dips") and then perform them many times, with different weights and reps each time. Progress charts, history and personal records all depend on how these two things relate.
 
+As a user, what matters most to me is **the history of each exercise**, not of the whole workout. When I start bench press, I want to see the weights, reps and supersets/drop sets I did last time.
+
 ## Options
 1. **One model.** A `Workout` holds sets, and each time you perform it you edit those sets in place or copy the whole workout.
-   - ➕ Fewer types; simple at first.
-   - ➖ History becomes copies of templates. Editing the plan rewrites past history or forks it. Querying "every bench press set I've ever done" means searching through copies.
-2. **Template + instance.** `Workout` → `WorkoutExercise` is the plan. `Session` → `SessionExercise` → `SetEntry` is what actually happened, and it points back to the `Workout` it came from.
-   - ➕ History can't be changed by editing the plan. Progress is a clean query over `SetEntry`. Ad-hoc sessions (no plan) work naturally.
-   - ➖ More types. Starting a session has to copy the planned exercises into it.
-
-## Recommendation
-Option 2. This is the same pattern as *class vs. object*, or *recipe vs. meal you cooked*. Almost every serious fitness tracker ends up here, and moving to it later means a painful data migration.
+   - ➖ Editing the plan rewrites or forks history. "Every bench set I've ever done" means searching through copies.
+2. **Plan + performance.** `Workout` → `WorkoutExercise` is the plan. `Session` → `SessionExercise` → `SetEntry` is what actually happened. Both point at a shared `Exercise`.
+   - ➕ History can't be changed by editing the plan. Per-exercise history is one query. Ad-hoc sessions work naturally.
+   - ➖ More types. Starting a session has to copy the plan into it.
 
 ## Decision
-_(Pending — Ayman)_
+**Option 2**, with these rules:
+
+1. **The plan stores structure only.** Which exercises, in what order, how many sets of which type, and superset groups. **No weights or reps.** Numbers live only in history, so they're never stored twice and can't drift apart (same principle as ADR 0001).
+2. **History is per exercise.** "Previous" = the most recent completed `SessionExercise` for that `Exercise`, **from any session or plan**. Strength on bench press doesn't depend on which day it's programmed. Previous sets are matched to today's sets by position, and also pre-fill today's values.
+3. **Starting a session copies the plan's structure** into `SessionExercise` and `SetEntry` rows. Improvising during a session never touches the plan.
+4. **Finishing a session with structural changes** (exercises or sets added, removed or reordered, supersets changed) asks:
+   - **Update plan:** write the session's structure back to the `Workout`.
+   - **Keep plan:** leave the structure alone. The new numbers still become "previous" next time, because they're in history.
+5. **A session keeps the name it had when performed.** `Session.title` is copied from the plan at start, so renaming a plan doesn't rewrite past sessions.
+6. **Exercises with history are archived, not deleted.** An `isArchived` flag hides them from the library while past sessions stay intact.
+
+### Delete rules (SwiftData)
+| Deleting… | Effect on related data | Rule |
+|---|---|---|
+| `Session` | its `SessionExercise`s and `SetEntry`s are deleted | `.cascade` |
+| `Workout` (plan) | its sessions **survive** and lose their link to the plan | `.nullify` |
+| `Exercise` | blocked if it has history; archive instead | app logic |
 
 ## Consequences
-To be written once decided. Draft model: `docs/feature-inventory.md` → "Draft data model".
+- ➕ The "previous" column, progress charts and PR detection are all queries over `SetEntry`, so no extra bookkeeping is needed.
+- ➕ Deleting or editing plans is always safe for history.
+- ➖ The "previous" query runs once per exercise when a session starts. **Watch:** if it gets slow with years of data, cache the latest session per exercise.
+- ➖ The "did the structure change?" check needs a clear definition (a diff of plan vs. session structure). It gets designed with the finish-session screen.
+- Supersets and drop sets: see [ADR 0004](0004-supersets-and-drop-sets.md).

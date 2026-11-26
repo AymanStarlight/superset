@@ -57,17 +57,17 @@ Preferred unit (kg/lbs), rest timer default, sound volume, reminders, Apple Heal
 ## Draft data model (SwiftData)
 
 ```
-Exercise          name, muscleGroups[], equipment, instructions[], isCustom, notes
-Workout           name, type (push/pull/…), schedule (weekdays | everyNDays), order
-  └ WorkoutExercise   order, exercise → Exercise, targetSets, targetReps
-Session           startedAt, endedAt, workout → Workout?
-  └ SessionExercise   order, exercise → Exercise, notes
-       └ SetEntry       order, weight, reps, isCompleted, completedAt, kind (normal/warmup/drop)
+Exercise          name, muscleGroups[], equipment, instructions[], isCustom, isArchived, notes
+Workout           name, type (push/pull/…), schedule (weekdays | everyNDays), order      ← structure only, no weights/reps
+  └ WorkoutExercise   order, exercise → Exercise, supersetGroup?, plannedSets [kind]
+Session           title (snapshot), startedAt, endedAt, workout → Workout? (nullify)
+  └ SessionExercise   order, exercise → Exercise, supersetGroup?, notes        (cascade)
+       └ SetEntry       order, weight, reps, isCompleted, completedAt, kind (normal/warmup/drop)   (cascade)
 BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
-Key distinction: **Workout = template** and **Session = one performance of it**. Progress charts are queries over `SetEntry` (for example, estimated 1RM per day). This split is the most important modeling decision in the app.
+Key distinction: **Workout = plan (structure)** and **Session = one performance (numbers)**. "Previous" values, progress charts and PRs are all queries over `SetEntry` per `Exercise`. See [ADR 0002](decisions/0002-workout-vs-session-model.md) (accepted) and [ADR 0004](decisions/0004-supersets-and-drop-sets.md) (proposed).
 
 ## Where Superset can diverge (ideas for your own take)
 

@@ -23,6 +23,11 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 - **The W3C design tokens format (DTCG).** A standard JSON shape (`$value`, `$type`, `{alias}` references) that tools like Style Dictionary can turn into Swift and CSS.
 - **Color-space gotcha.** Converting pixels to sRGB made the grays about 15 points too light. Read raw values when the file is already sRGB.
 - **Template vs. instance in data modeling.** A `Workout` is the plan; a `Session` is one time you actually did it. Progress charts are queries over the logged sets.
+- **Derive, don't duplicate.** The plan stores structure only; weights and reps live only in history. The "previous" column is a query, not stored data, so there are never two copies to keep in sync.
+- **Delete rules are product decisions.** Deleting a session cascades to its sets, but deleting a plan *nullifies* the link, so history survives.
+- **Snapshot vs. reference.** A session copies the plan's name when it starts (snapshot) but points to `Exercise` (reference), because exercise history should follow the exercise.
+
+**Decisions made:** [ADR 0002](decisions/0002-workout-vs-session-model.md) accepted, designed from my own use case: per-exercise history, and "update plan or keep it" when a session ends.
 
 **Portfolio angle:** "Reverse-engineering a design system from screenshots" works as a case study on its own: method, measurements, then the redesign.
 
