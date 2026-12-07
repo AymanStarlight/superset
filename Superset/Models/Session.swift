@@ -52,8 +52,9 @@ final class Session {
             entry.session = session
 
             let previousSets = exercise.previousEntry(excluding: session)?.orderedSets ?? []
+            let matches = previousSets.matched(to: planned.plannedSets)
             for (index, kind) in planned.plannedSets.enumerated() {
-                let previous = previousSets.indices.contains(index) ? previousSets[index] : nil
+                let previous = matches[index]
                 let set = SetEntry(order: index, kind: kind, weightKg: previous?.weightKg, reps: previous?.reps)
                 context.insert(set)
                 set.sessionExercise = entry

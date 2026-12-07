@@ -119,18 +119,31 @@ struct WorkoutSessionTests {
         #expect(bench.previousEntry()?.orderedSets.first?.weightKg == 60)
     }
 
-    @Test func startPrefillsFromPreviousByPosition() {
+    @Test func startPrefillsFromPreviousByKind() {
         let (workout, bench, dips) = makePushDay()
+        // Last time: one working set only. The plan is [warm-up, working, drop].
         logSet(bench, weightKg: 40, reps: 10, on: day(1))
 
         let session = Session.start(from: workout, in: context, at: day(2))
 
         let benchSets = session.orderedExercises[0].orderedSets
-        #expect(benchSets[0].weightKg == 40)
-        #expect(benchSets[0].reps == 10)
-        #expect(benchSets[1].weightKg == nil)
+        #expect(benchSets[0].weightKg == nil, "no previous warm-up to copy")
+        #expect(benchSets[1].weightKg == 40)
+        #expect(benchSets[1].reps == 10)
+        #expect(benchSets[2].weightKg == nil, "no previous drop set to copy")
         #expect(session.orderedExercises[1].orderedSets.allSatisfy { $0.weightKg == nil })
         #expect(dips.previousEntry() == nil)
+    }
+
+    @Test func matchingSurvivesDeletedSets() {
+        // Last session: warm-up 20, working 60 and 60, drop 45.
+        func set(_ kind: SetKind, _ kg: Double) -> SetEntry { SetEntry(order: 0, kind: kind, weightKg: kg, reps: 8) }
+        let previous = [set(.warmup, 20), set(.normal, 60), set(.normal, 62.5), set(.drop, 45)]
+
+        // Today the 2nd working set was deleted, so the drop set moved up to position 3.
+        let matches = previous.matched(to: [.warmup, .normal, .drop, .drop])
+
+        #expect(matches.map { $0?.weightKg } == [20, 60, 45, nil])
     }
 
     // MARK: - Deleting

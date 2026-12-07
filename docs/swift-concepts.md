@@ -267,3 +267,13 @@ From `ExerciseLogView`:
 - **Swift 6 mode** checks *at compile time* that no data is shared unsafely between threads. Data races, the worst kind of bug, become compile errors.
 - The tests are marked `@MainActor` because our models and `container.mainContext` live on the main actor.
 - `async`/`await` work like in TS. We'll use them for HealthKit, networking and other slow work.
+
+## 18. Constrained extensions and double optionals
+
+From `Models/SetMatching.swift`, which pairs today's sets with last time's.
+
+- **Constrained extension.** `extension Array where Element == SetEntry { func matched(to:) }` adds a method only to arrays of `SetEntry`. `[Int]` doesn't get it. TS has no direct equivalent: the closest is a standalone function `matched(sets: SetEntry[], kinds: SetKind[])`. Swift lets it read as `previousSets.matched(to: kinds)`.
+- **`Dictionary(grouping:by:)`** is lodash's `groupBy`: `Dictionary(grouping: sets, by: \.kind)` gives `[SetKind: [SetEntry]]`, keeping the original order inside each group.
+- **`seen[kind, default: 0]`** reads a dictionary with a fallback, so there's no optional to unwrap. Like `map.get(k) ?? 0` in TS.
+- **Double optionals.** `matched(to:)` returns `[SetEntry?]`. Its `.last` is `SetEntry??`: the outer optional says "the array might be empty", the inner one says "this slot had no match". `?? nil` collapses both into a single `SetEntry?`. TS flattens `undefined | undefined` silently; Swift keeps the two meanings apart until you choose to merge them.
+- **`nonisolated` on a pure helper.** The project defaults all code to `@MainActor`, but `@Model` classes are *not* main-actor isolated (SwiftData models can be used from background contexts). So `Session.start` couldn't call the new extension until it was marked `nonisolated`. Rule of thumb: a pure function that touches no shared state can be `nonisolated`; Swift 6 told us at compile time instead of letting it slide.

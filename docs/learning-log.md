@@ -100,10 +100,20 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Bugs found by testing on the simulator**
 - Invalid input silently erased a value. Fixed: unreadable input keeps the old value.
-- Matching "previous" by position breaks once sets are added or deleted: a drop set showed the old working set's numbers. Open decision (ADR 0002 rule 2).
+- Matching "previous" by position breaks once sets are added or deleted: a drop set showed the old working set's numbers. Fixed in the next entry.
 
 **In my own words:**
 > _(Ayman writes this)_
+
+## 2026-12-07 — Matching "previous" by kind
+
+**Disciplines:** 🗄️ Data · 📱 UI/Frontend
+
+**What we did:** amended ADR 0002 rule 2. Today's sets now pair with last time's by **kind, then occurrence** (1st drop ↔ 1st drop) instead of by position. One helper, `Models/SetMatching.swift`, feeds the session prefill, the "previous" column and the "Add set" template, with a test that reproduces the simulator bug.
+
+**Concepts** (`docs/swift-concepts.md` §18): constrained extensions, `Dictionary(grouping:by:)`, dictionary defaults, double optionals.
+
+**Lesson:** an accepted decision can still be wrong. Amending the ADR with *why* it changed (and what caught it) is worth more than quietly editing the code.
 
 **In my own words:**
 > _(Ayman writes this)_

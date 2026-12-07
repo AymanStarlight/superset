@@ -20,7 +20,8 @@ As a user, what matters most to me is **the history of each exercise**, not of t
 **Option 2**, with these rules:
 
 1. **The plan stores structure only.** Which exercises, in what order, how many sets of which type, and superset groups. **No weights or reps.** Numbers live only in history, so they're never stored twice and can't drift apart (same principle as ADR 0001).
-2. **History is per exercise.** "Previous" = the most recent completed `SessionExercise` for that `Exercise`, **from any session or plan**. Strength on bench press doesn't depend on which day it's programmed. Previous sets are matched to today's sets by position, and also pre-fill today's values.
+2. **History is per exercise.** "Previous" = the most recent completed `SessionExercise` for that `Exercise`, **from any session or plan**. Strength on bench press doesn't depend on which day it's programmed. Previous sets are matched to today's sets **by kind, then occurrence**: today's 2nd drop set compares with last time's 2nd drop set, wherever each sits in the list. The match also pre-fills today's values.
+   - *Amended 2026-12-07.* The first version matched by position. Testing on the simulator showed it breaks as soon as a set is added or deleted: after deleting a working set, the drop set moved up and showed last session's working-set numbers. Matching by kind holds up when sets are added, deleted or reordered (`Models/SetMatching.swift`).
 3. **Starting a session copies the plan's structure** into `SessionExercise` and `SetEntry` rows. Improvising during a session never touches the plan.
 4. **Finishing a session with structural changes** (exercises or sets added, removed or reordered, supersets changed) asks:
    - **Update plan:** write the session's structure back to the `Workout`.

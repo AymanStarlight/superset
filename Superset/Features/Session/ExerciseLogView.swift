@@ -64,7 +64,7 @@ struct ExerciseLogView: View {
 
     private var sets: some View {
         let ordered = entry.orderedSets
-        let previous = previousSets
+        let previous = previousSets.matched(to: ordered.map(\.kind))
 
         return VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             ForEach(Array(ordered.enumerated()), id: \.element.id) { index, set in
@@ -74,7 +74,7 @@ struct ExerciseLogView: View {
                     isCompleted: completion(of: set),
                     weight: SetFormatting.weight(set.weightKg),
                     reps: SetFormatting.reps(set.reps),
-                    previous: SetFormatting.previous(previous[safe: index]),
+                    previous: SetFormatting.previous(previous[index]),
                     onWeightTap: { editing = .init(set: set, field: .weight) },
                     onRepsTap: { editing = .init(set: set, field: .reps) },
                     onMoreTap: { setWithOptions = set }
@@ -112,7 +112,8 @@ struct ExerciseLogView: View {
 
     // MARK: - Data
 
-    /// Sets from the last time this exercise was done, matched by position.
+    /// Sets from the last time this exercise was done, in order. Paired with
+    /// today's sets by kind and occurrence (`matched(to:)`, ADR 0002).
     private var previousSets: [SetEntry] {
         entry.exercise?.previousEntry(excluding: entry.session)?.orderedSets ?? []
     }
@@ -125,10 +126,14 @@ struct ExerciseLogView: View {
         )
     }
 
-    /// New sets copy the previous session's value at that position, or else the last set's.
+    /// A new working set copies last session's matching working set, or else
+    /// today's last working set, or else today's last set of any kind.
     private func addSet() {
         let ordered = entry.orderedSets
-        let template = previousSets[safe: ordered.count] ?? ordered.last
+        let kinds = ordered.map(\.kind) + [.normal]
+        // `.last` of an array of optionals is a double optional; `?? nil` flattens it.
+        let fromLastTime = previousSets.matched(to: kinds).last ?? nil
+        let template = fromLastTime ?? ordered.last(where: { $0.kind == .normal }) ?? ordered.last
         let set = SetEntry(order: ordered.count, kind: .normal, weightKg: template?.weightKg, reps: template?.reps)
         context.insert(set)
         set.sessionExercise = entry
@@ -152,13 +157,6 @@ private extension SetKind {
         case .warmup: "warm-up set"
         case .drop: "drop set"
         }
-    }
-}
-
-private extension Array {
-    /// `nil` instead of a crash when the index is out of range.
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
     }
 }
 
