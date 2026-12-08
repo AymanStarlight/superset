@@ -90,8 +90,10 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 2. ~~**Light mode.**~~ **Decided (2026-11-26): dark-only for v1.** The app is locked with `.preferredColorScheme(.dark)` at the root, so system UI (status bar, sheets, keyboard) matches the canvas. Every color stays semantic, so light mode later is just a new set of values.
 3. **Accent color.** Keeping it pure white is very "Dropset". Your own take could add one signature color, used sparingly (for PRs, the active set, streaks).
 
-## Next in Sketch (2026.4)
+## Workflow: code-first during the clone phase
 
-- Create **Color Variables** from the semantic tokens above, not from the raw palette. The rebuild frame currently hardcodes hex values like `#1A1A1C` and `#2C2C2F`, which are slightly off the ramp.
-- Create **Text Styles** with the same names as the typography tokens.
-- Turn **Set Row** into a variant set with the property `state = default | completed`. Then turn Checkbox into its own variant set and nest it.
+**Decided 2026-12-08.** During the clone phase, screens are built straight in SwiftUI from the Dropset references and `design/tokens.json`. SwiftUI previews are the design canvas. Sketch comes back for the **redesign** (exploration, before/after for the case study) and for **marketing** (landing page, App Store art built from real app screenshots).
+
+- `design/tokens.json` is the only source of truth. Sketch's Color Variables and Text Styles may drift and get re-synced when the redesign starts.
+- Reference screenshots for the screen being built go in `design/reference/` (git-ignored), and Ayman supplies them per task.
+- Sketch components that already exist (Set Row) stay as they are.

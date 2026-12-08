@@ -11,7 +11,7 @@ Use Xcode 27 and iOS 27 simulators only.
 - Verify newer APIs against the installed SDK before recommending them; don't rely on memory
 
 ## Source of truth (update these instead of re-deriving)
-- `design/tokens.json`: design tokens (DTCG). Sketch Color Variables and Text Styles mirror the semantic tokens.
+- `design/tokens.json`: design tokens (DTCG), the only source of truth. Sketch mirrors it and is re-synced for the redesign.
 - `docs/design-system.md`, `docs/feature-inventory.md`
 - `docs/decisions/`: ADRs. Check before making a structural choice; write one for any decision that would be expensive to reverse.
 - `docs/learning-log.md`: add an entry per session. Ayman writes "In my own words".
@@ -31,4 +31,6 @@ Features never import from other features; shared code goes in `DesignSystem/` o
 - Commit straight to `main`, using conventional commits with one concern each.
 
 ## Design source
-`Superset.sketch`. Section "Dropset" is reference material only. The shipped app must not use Dropset's name, icon, art or copy.
+Code-first during the clone phase (see `docs/design-system.md` → Workflow): build screens in SwiftUI from reference screenshots. Ask Ayman for the screenshots a task needs instead of searching Sketch; saved ones live in `design/reference/` (git-ignored). Sketch (`Superset.sketch`) returns for the redesign and marketing.
+
+The Dropset screenshots are reference material only. The shipped app must not use Dropset's name, icon, art or copy.
