@@ -2,9 +2,10 @@
 //  PreviewData.swift
 //  Superset
 //
-//  Realistic sample data for #Previews: a Push day plan, one finished past
-//  session (so "previous" values exist) and an active session started from
-//  the plan. Debug builds only.
+//  Realistic sample data: a Push day plan and one finished past session (so
+//  "previous" values exist). Previews also get an active session. Debug builds
+//  only: `seedIfEmpty` gives a fresh install something to start (no plan
+//  editor yet), and Release builds don't contain this file at all.
 //
 
 #if DEBUG
@@ -20,6 +21,7 @@ enum PreviewData {
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
             seed(container.mainContext)
+            _ = Session.start(from: pushDay(in: container.mainContext), in: container.mainContext)
             return container
         } catch {
             fatalError("Preview container failed: \(error)")
@@ -33,6 +35,19 @@ enum PreviewData {
             fatalError("Preview data has no active session")
         }
         return session
+    }
+
+    /// Called at launch in Debug builds. Does nothing once any plan exists.
+    static func seedIfEmpty(_ context: ModelContext) {
+        guard (try? context.fetchCount(FetchDescriptor<Workout>())) == 0 else { return }
+        seed(context)
+    }
+
+    private static func pushDay(in context: ModelContext) -> Workout {
+        guard let workout = try? context.fetch(FetchDescriptor<Workout>()).first else {
+            fatalError("Preview data has no plan")
+        }
+        return workout
     }
 
     private static func seed(_ context: ModelContext) {
@@ -69,8 +84,6 @@ enum PreviewData {
             }
         }
         past.finish(at: threeDaysAgo.addingTimeInterval(3_600))
-
-        _ = Session.start(from: pushDay, in: context)
     }
 }
 #endif

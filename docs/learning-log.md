@@ -117,3 +117,21 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **In my own words:**
 > _(Ayman writes this)_
+
+## 2026-12-08 — Session flow: Workouts → plan → session → finish
+
+**Disciplines:** 📱 UI/Frontend · 🗄️ Data · 🎨 Design (process)
+
+**What we did**
+- Switched to **code-first** for the clone phase: screens go straight to SwiftUI from reference screenshots. Sketch returns for the redesign and marketing (`docs/design-system.md` → Workflow).
+- [ADR 0007](decisions/0007-active-session-presentation.md): the active session is shown full-screen from the app root, driven by a database query.
+- Built the Workouts grid, the plan detail sheet with Start, a stand-in session screen (clock, exercises, Finish), and shared `ListRow`, `RowBadge`, pill and icon buttons. Debug builds seed a sample plan.
+
+**Concepts** (`docs/swift-concepts.md` §19): `@Query`, navigation driven by data, presentation conflicts, autosave vs explicit save, `#if DEBUG`, `TimelineView`, generic views with `@ViewBuilder`, `ButtonStyle`.
+
+**Bug found on the simulator:** killing the app right after Start lost the session, because SwiftData hadn't autosaved yet. Fixed with explicit saves at start and finish.
+
+**Process lesson:** designing every clone screen in Sketch first meant designing everything twice. Designing in Sketch pays off where exploration happens (the redesign), not while copying.
+
+**In my own words:**
+> _(Ayman writes this)_

@@ -277,3 +277,16 @@ From `Models/SetMatching.swift`, which pairs today's sets with last time's.
 - **`seen[kind, default: 0]`** reads a dictionary with a fallback, so there's no optional to unwrap. Like `map.get(k) ?? 0` in TS.
 - **Double optionals.** `matched(to:)` returns `[SetEntry?]`. Its `.last` is `SetEntry??`: the outer optional says "the array might be empty", the inner one says "this slot had no match". `?? nil` collapses both into a single `SetEntry?`. TS flattens `undefined | undefined` silently; Swift keeps the two meanings apart until you choose to merge them.
 - **`nonisolated` on a pure helper.** The project defaults all code to `@MainActor`, but `@Model` classes are *not* main-actor isolated (SwiftData models can be used from background contexts). So `Session.start` couldn't call the new extension until it was marked `nonisolated`. Rule of thumb: a pure function that touches no shared state can be `nonisolated`; Swift 6 told us at compile time instead of letting it slide.
+
+## 19. App structure: live queries, data-driven covers, saving
+
+From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Session/SessionView.swift`).
+
+- **`@Query`** is a database query that lives inside a view and re-runs whenever the data changes: `@Query(filter: #Predicate<Session> { $0.endedAt == nil })`. Think of an RxJS observable of a SQL query, already subscribed and bound to the template. `#Predicate` is a macro that turns a Swift closure into a database query, so it's type-checked instead of being a string.
+- **Navigation from data, not commands.** `.fullScreenCover(item:)` shows the session whenever the query finds an unfinished one. Nothing calls "open session" or "close session": `Session.start` inserts a row and the cover appears; `finish()` sets `endedAt` and it disappears. Same idea as Angular rendering `@if (activeSession)`, except it survives an app relaunch for free, because the state is in the database.
+- **Presentation conflicts.** Only one sheet or cover can be presented from the same place at a time. So the plan sheet closes first and the session starts in `.sheet(onDismiss:)`.
+- **Autosave isn't instant.** SwiftData saves on its own schedule and when the app goes to the background. Testing caught a real bug: killing the app right after Start lost the session. Important moments (start, finish) call `try context.save()` explicitly.
+- **`#if DEBUG`** removes code from Release builds entirely, like a build-time feature flag. The sample plan can never reach the App Store.
+- **`TimelineView(.periodic(from:by:))`** redraws its content on a schedule. The clock shows `now − startedAt`, so no timer state has to be stored or kept running.
+- **Generic views with `@ViewBuilder`.** `ListRow<Leading: View, Trailing: View>` takes views as parameters, like Angular content projection (`<ng-content select="[leading]">`). The `where Trailing == EmptyView` extension adds a shorter initializer when there's no trailing view.
+- **`ButtonStyle` + `@Environment(\.isEnabled)`.** One style handles pressed and disabled states for every pill button, so `.disabled(true)` restyles it automatically.

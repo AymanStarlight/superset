@@ -67,6 +67,8 @@ BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
+**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start, session screen (stand-in layout: clock, exercises, Finish; real design pending screenshots), exercise logging.
+
 **Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. **Not yet:** workout type and schedule, `BodyMetric`, `Folder`, and the finish-session "update plan" logic. These get added with the screens that need them.
 
 Key distinction: **Workout = plan (structure)** and **Session = one performance (numbers)**. "Previous" values, progress charts and PRs are all queries over `SetEntry` per `Exercise`. See [ADR 0002](decisions/0002-workout-vs-session-model.md) (accepted) and [ADR 0004](decisions/0004-supersets-and-drop-sets.md) (accepted).
