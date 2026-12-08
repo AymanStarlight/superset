@@ -45,18 +45,25 @@ extension ListRow where Trailing == EmptyView {
     }
 }
 
-/// The round outlined badge used as a row's leading view: a number or an icon.
+/// The round badge used as a row's leading view: a number or an icon.
 struct RowBadge: View {
+    enum Style {
+        /// Thin ring on the canvas: plan rows, "Add" rows.
+        case outline
+        /// Dark disc: something still to do.
+        case muted
+        /// White disc: done.
+        case filled
+    }
+
     var text: String?
     var systemImage: String?
-    var isFilled = false
+    var style: Style = .outline
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(isFilled ? Theme.Colors.accent : .clear)
-            Circle()
-                .strokeBorder(isFilled ? .clear : Theme.Colors.borderStrong, lineWidth: Theme.Size.border)
+            Circle().fill(fill)
+            Circle().strokeBorder(stroke, lineWidth: Theme.Size.border)
             Group {
                 if let systemImage {
                     Image(systemName: systemImage).font(.title3.weight(.semibold))
@@ -64,9 +71,25 @@ struct RowBadge: View {
                     Text(text).textStyle(.bodyStrong).monospacedDigit()
                 }
             }
-            .foregroundStyle(isFilled ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
+            .foregroundStyle(style == .filled ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
         }
         .accessibilityHidden(true)
+    }
+
+    private var fill: Color {
+        switch style {
+        case .outline: .clear
+        case .muted: Theme.Colors.surface
+        case .filled: Theme.Colors.accent
+        }
+    }
+
+    private var stroke: Color {
+        switch style {
+        case .outline: Theme.Colors.borderStrong
+        case .muted: Theme.Colors.borderSubtle
+        case .filled: .clear
+        }
     }
 }
 
@@ -74,7 +97,7 @@ struct RowBadge: View {
     VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
         ListRow(title: "Bench press", subtitle: "1 warm-up · 2 sets · 1 drop") { RowBadge(text: "1") }
         ListRow(title: "Overhead press", subtitle: "3 of 3 sets done") {
-            RowBadge(systemImage: "checkmark", isFilled: true)
+            RowBadge(systemImage: "checkmark", style: .filled)
         } trailing: {
             Image(systemName: "chevron.right").foregroundStyle(Theme.Colors.textTertiary)
         }

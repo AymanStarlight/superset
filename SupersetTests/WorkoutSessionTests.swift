@@ -146,6 +146,16 @@ struct WorkoutSessionTests {
         #expect(matches.map { $0?.weightKg } == [20, 60, 45, nil])
     }
 
+    @Test func sessionKnowsWhetherAnySetWasLogged() {
+        let (workout, _, _) = makePushDay()
+        let session = Session.start(from: workout, in: context, at: day(1))
+        #expect(!session.hasCompletedSets)
+
+        session.orderedExercises[1].orderedSets[0].setCompleted(true)
+
+        #expect(session.hasCompletedSets)
+    }
+
     // MARK: - Deleting
 
     @Test func deletingPlanKeepsItsSessions() throws {

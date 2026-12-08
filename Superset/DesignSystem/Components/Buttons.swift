@@ -7,9 +7,12 @@
 
 import SwiftUI
 
-/// A capsule button. `.primary` is the one main action on a screen.
+/// How loud a button is. `.primary` is the one main action on a screen.
+enum ButtonProminence { case primary, secondary, outline }
+
+/// A capsule button ("Start", "Finish", "Next").
 struct PillButtonStyle: ButtonStyle {
-    enum Prominence { case primary, secondary }
+    typealias Prominence = ButtonProminence
 
     var prominence: Prominence = .secondary
     @Environment(\.isEnabled) private var isEnabled
@@ -21,6 +24,11 @@ struct PillButtonStyle: ButtonStyle {
             .padding(.horizontal, Theme.Spacing.lg)
             .frame(minHeight: Theme.Size.pillHeight)
             .background(background, in: .capsule)
+            .overlay {
+                if prominence == .outline {
+                    Capsule().strokeBorder(Theme.Colors.borderStrong, lineWidth: Theme.Size.border)
+                }
+            }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(Theme.Motion.fast, value: configuration.isPressed)
     }
@@ -31,7 +39,29 @@ struct PillButtonStyle: ButtonStyle {
     }
 
     private var background: Color {
-        isEnabled && prominence == .primary ? Theme.Colors.accent : Theme.Colors.surfaceRaised
+        switch prominence {
+        case .primary: isEnabled ? Theme.Colors.accent : Theme.Colors.surfaceRaised
+        case .secondary: Theme.Colors.surfaceRaised
+        case .outline: .clear
+        }
+    }
+}
+
+/// A full-width rounded button for the choices at the bottom of a sheet.
+struct ActionButtonStyle: ButtonStyle {
+    var prominence: ButtonProminence = .secondary
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .textStyle(.bodyStrong)
+            .foregroundStyle(prominence == .primary ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: Theme.Size.chipHeight)
+            .background(
+                prominence == .primary ? Theme.Colors.accent : Theme.Colors.surfaceRaised,
+                in: .rect(cornerRadius: Theme.Radius.control)
+            )
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .animation(Theme.Motion.fast, value: configuration.isPressed)
     }
 }
 
@@ -61,9 +91,12 @@ struct CircleIconButton: View {
         Button("Start") {}.buttonStyle(PillButtonStyle(prominence: .primary))
         Button("Start") {}.buttonStyle(PillButtonStyle(prominence: .primary)).disabled(true)
         Button("Done") {}.buttonStyle(PillButtonStyle())
+        Button("Finish") {}.buttonStyle(PillButtonStyle(prominence: .outline))
+        Button("Log session") {}.buttonStyle(ActionButtonStyle(prominence: .primary))
         CircleIconButton(systemImage: "plus", label: "Add") {}
         CircleIconButton(systemImage: "arrow.down", label: "Close", isFilled: false) {}
     }
+    .padding(Theme.Spacing.screenMargin)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Theme.Colors.canvas)
 }

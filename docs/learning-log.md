@@ -131,6 +131,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Bug found on the simulator:** killing the app right after Start lost the session, because SwiftData hadn't autosaved yet. Fixed with explicit saves at start and finish.
 
+**Session screen from references:** the big clock, ✓ badges, superset links, an "Up next" bar with Next (`NavigationStack(path:)` + `.safeAreaInset`), and a **Finish session** sheet. Finishing with nothing ticked suggests *Discard* (my call), so empty sessions don't pollute history.
+
 **Process lesson:** designing every clone screen in Sketch first meant designing everything twice. Designing in Sketch pays off where exploration happens (the redesign), not while copying.
 
 **In my own words:**

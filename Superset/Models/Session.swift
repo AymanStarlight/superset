@@ -33,6 +33,11 @@ final class Session {
 
     var isActive: Bool { endedAt == nil }
 
+    /// Whether any set was ticked. A session without one isn't worth keeping.
+    var hasCompletedSets: Bool {
+        exercises.contains { $0.hasCompletedSets }
+    }
+
     func finish(at date: Date = .now) {
         endedAt = date
     }
@@ -87,6 +92,11 @@ final class SessionExercise {
 
     var hasCompletedSets: Bool {
         sets.contains { $0.isCompleted }
+    }
+
+    /// Every set ticked (and there is at least one).
+    var isComplete: Bool {
+        !sets.isEmpty && sets.allSatisfy(\.isCompleted)
     }
 }
 

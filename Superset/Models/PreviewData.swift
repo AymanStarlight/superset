@@ -58,13 +58,14 @@ enum PreviewData {
 
         let pushDay = Workout(name: "Push day")
         context.insert(pushDay)
-        let plan: [(Exercise, [SetKind])] = [
-            (bench, [.warmup, .normal, .normal, .drop]),
-            (press, [.normal, .normal, .normal]),
-            (dips, [.normal, .normal, .normal]),
+        // Overhead press and dips alternate as a superset (ADR 0004).
+        let plan: [(Exercise, [SetKind], Int?)] = [
+            (bench, [.warmup, .normal, .normal, .drop], nil),
+            (press, [.normal, .normal, .normal], 1),
+            (dips, [.normal, .normal, .normal], 1),
         ]
         for (order, item) in plan.enumerated() {
-            let row = WorkoutExercise(order: order, exercise: item.0, plannedSets: item.1)
+            let row = WorkoutExercise(order: order, exercise: item.0, supersetGroup: item.2, plannedSets: item.1)
             context.insert(row)
             row.workout = pushDay
         }
