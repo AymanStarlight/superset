@@ -293,3 +293,12 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **`NavigationStack(path:)`** makes the navigation stack a plain array you own: `[]` is the list, `[bench]` is bench press's screen. "Next" just assigns `path = [next]`, which swaps screens without stacking them. It's like driving Angular's router from a signal instead of calling `router.navigate`.
 - **`.safeAreaInset(edge: .bottom)`** pins a bar to the bottom and pushes scrollable content up so nothing hides behind it. Put on the *outside* of the `NavigationStack`, it stays visible on every screen pushed inside.
 - **Text interpolation of `Text`.** `Text("\(Text(title).fontWeight(.semibold)) · In progress")` mixes styles in one line, and VoiceOver reads it as one sentence.
+
+## 20. Dropping down to UIKit (`SheetChrome.swift`)
+
+- **`UIViewRepresentable`** wraps a UIKit view so SwiftUI can use it. SwiftUI only knows where a sheet ends up; an invisible UIKit view inside it can read where it is mid-animation.
+- **Presentation layer.** `layer` holds an animation's end value; `layer.presentation()` holds what's on screen right now. Similar to `getBoundingClientRect()` during a CSS transition.
+- **`CADisplayLink`** calls a method on every screen refresh, like `requestAnimationFrame`. It keeps its target alive, so it must be invalidated when the view goes away.
+- **`@Observable`** makes a class SwiftUI can watch property by property. Only the view that reads `openness.value` redraws each frame, not the whole Workouts screen. Close to an Angular signal.
+- **Order matters around `offset` and `scaleEffect`.** A moved view no longer touches the safe area, so `ignoresSafeArea` stops extending it. Measure outside those modifiers.
+- **`layer.speed`** is the clock of a layer and everything in it, like `playbackRate` on a web animation. Rebase `beginTime` and `timeOffset` when changing it, or a running animation jumps.

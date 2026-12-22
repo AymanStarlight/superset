@@ -137,3 +137,18 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **In my own words:**
 > _(Ayman writes this)_
+
+## 2026-12-22 — The sheet and the page behind it
+
+**Disciplines:** 📱 UI/Frontend · 🎨 Design (motion)
+
+**What we did:** gave the workout sheet a white grabber, and made the Workouts page shrink into a card behind it that follows the sheet's real position, including under the finger. Corners, margins and color are matched to the reference by measurement, and closing runs at 70% of the system speed (Ayman's call).
+
+**Concepts** (`docs/swift-concepts.md` §20): `UIViewRepresentable`, presentation layers, `CADisplayLink`, `@Observable`, `layer.speed`.
+
+**Lessons**
+- iOS 27 only shrinks the page behind when a sheet opens over another *sheet*. A throwaway app settled that in a minute, after two wrong guesses.
+- Measure a reference at the size of the device it came from (iPhone 11 Pro, 375 pt), not the simulator that happens to be open.
+
+**In my own words:**
+> _(Ayman writes this)_

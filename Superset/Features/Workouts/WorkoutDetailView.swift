@@ -29,10 +29,9 @@ struct WorkoutDetailView: View {
                 }
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
-            .padding(.top, Theme.Spacing.lg)
+            .padding(.top, Theme.Spacing.xxl)
         }
-        .background(Theme.Colors.canvas)
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .stackedSheet()
     }
 
     private var topBar: some View {

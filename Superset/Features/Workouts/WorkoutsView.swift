@@ -15,6 +15,7 @@ struct WorkoutsView: View {
     @State private var selected: Workout?
     /// Set by the detail sheet's Start button; acted on once the sheet is gone.
     @State private var workoutToStart: Workout?
+    @State private var sheetOpenness = SheetOpenness()
 
     private let columns = [
         GridItem(.flexible(), spacing: Theme.Spacing.gridGap),
@@ -46,11 +47,13 @@ struct WorkoutsView: View {
             .padding(.top, Theme.Spacing.xl)
         }
         .background(Theme.Colors.canvas)
+        .recedes(behind: sheetOpenness)
         .sheet(item: $selected, onDismiss: startPendingWorkout) { workout in
             WorkoutDetailView(workout: workout) {
                 workoutToStart = workout
                 selected = nil
             }
+            .reportsOpenness(to: sheetOpenness)
         }
     }
 

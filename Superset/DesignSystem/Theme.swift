@@ -25,6 +25,7 @@ enum Theme {
         static let gray200 = Color(hex: 0xE4E4E7)
         static let gray100 = Color(hex: 0xE9E9EB)
         static let white = Color(hex: 0xFFFFFF)
+        static let mauve200 = Color(hex: 0xD6CEE6)
     }
 
     // MARK: - Colors
@@ -35,6 +36,8 @@ enum Theme {
         static let inset = Palette.gray900
         static let surface = Palette.gray850
         static let surfaceRaised = Palette.gray800
+        /// Laid at 50% over the page behind a full-height sheet.
+        static let recedingPage = Palette.mauve200
 
         // Text
         static let textPrimary = Palette.white
@@ -167,6 +170,8 @@ enum Theme {
         static let control: CGFloat = 12
         static let card: CGFloat = 20
         static let sheet: CGFloat = 28
+        /// Full-height sheets. The page card behind uses it too, scaled to 90%.
+        static let sheetFull: CGFloat = 32
         // Pills: use `Capsule()` rather than a large radius.
     }
 
