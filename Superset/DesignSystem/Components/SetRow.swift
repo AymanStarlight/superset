@@ -48,7 +48,7 @@ struct SetRow: View {
             }
 
             Button(action: onMoreTap) {
-                Image(systemName: "ellipsis")
+                Icon.more.image
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Theme.Colors.textSecondary)
                     .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
@@ -78,7 +78,7 @@ struct SetRow: View {
     @ViewBuilder
     private var checkboxContent: some View {
         if isCompleted {
-            Image(systemName: "checkmark")
+            Icon.check.image
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.Colors.textOnAccent)
         } else if kind == .warmup {

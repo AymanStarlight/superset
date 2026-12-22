@@ -90,8 +90,14 @@ struct SessionView: View {
                 }
                 .buttonStyle(.plain)
 
-                if index + 1 < exercises.count, Self.areSuperset(entry, exercises[index + 1]) {
-                    SupersetLink()
+                if index + 1 < exercises.count {
+                    SupersetLink(
+                        isLinked: exercises.isLinked(after: index),
+                        names: (entry.exercise?.name ?? "Exercise", exercises[index + 1].exercise?.name ?? "Exercise")
+                    ) {
+                        exercises.toggleLink(after: index)
+                        session.modelContext?.saveNow()
+                    }
                 }
             }
         }
@@ -100,9 +106,9 @@ struct SessionView: View {
     private func row(for entry: SessionExercise) -> some View {
         let done = entry.sets.count { $0.isCompleted }
         return ListRow(title: entry.exercise?.name ?? "Exercise", subtitle: "\(done) of \(entry.sets.count) sets") {
-            RowBadge(systemImage: "checkmark", style: entry.isComplete ? .filled : .muted)
+            RowBadge(icon: .check, style: entry.isComplete ? .filled : .muted)
         } trailing: {
-            Image(systemName: "chevron.right")
+            Icon.disclosure.image
                 .foregroundStyle(Theme.Colors.textTertiary)
                 .accessibilityHidden(true)
         }
@@ -138,37 +144,16 @@ struct SessionView: View {
             context.delete(session)
         }
         // Either way the root's query stops matching and the cover closes.
-        do {
-            try context.save()
-        } catch {
-            assertionFailure("Saving the session failed: \(error)")
-        }
+        context.saveNow()
     }
 
     // MARK: - Helpers
-
-    static func areSuperset(_ a: SessionExercise, _ b: SessionExercise) -> Bool {
-        a.supersetGroup != nil && a.supersetGroup == b.supersetGroup
-    }
 
     /// "32:08", or "1:04:10" past an hour.
     static func elapsed(from start: Date, to now: Date) -> String {
         let seconds = max(0, Int(now.timeIntervalSince(start)))
         let pattern: Duration.TimeFormatStyle.Pattern = seconds >= 3_600 ? .hourMinuteSecond : .minuteSecond
         return Duration.seconds(seconds).formatted(.time(pattern: pattern))
-    }
-}
-
-/// The chain icon between two exercises done as a superset.
-private struct SupersetLink: View {
-    var body: some View {
-        Image(systemName: "link")
-            // The symbol is drawn diagonally; a quarter-turn back makes it vertical.
-            .rotationEffect(.degrees(-45))
-            .font(.body.weight(.semibold))
-            .foregroundStyle(Theme.Colors.textTertiary)
-            .frame(width: Theme.Size.chipHeight, height: Theme.Spacing.lg)
-            .accessibilityLabel("Superset with the next exercise")
     }
 }
 
@@ -198,7 +183,7 @@ private struct UpNextBar: View {
             if next != nil {
                 // → pushes from the list; ↓ swaps the exercise you're on.
                 Button(action: onNext) {
-                    Label("Next", systemImage: isOnList ? "arrow.right" : "arrow.down")
+                    Label { Text("Next") } icon: { (isOnList ? Icon.nextForward : .nextBelow).image }
                 }
                 .buttonStyle(PillButtonStyle())
             } else {

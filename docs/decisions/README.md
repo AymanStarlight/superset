@@ -15,6 +15,7 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0005](0005-folder-structure.md) | Folder structure by feature | 📱 UI | Accepted |
 | [0006](0006-weight-units.md) | Store weights in kg, convert for display | 🗄️ Data | Accepted |
 | [0007](0007-active-session-presentation.md) | The active session is shown full-screen from the app root | 📱 UI | Accepted |
+| [0008](0008-icons.md) | Icons: SF Symbols, plus a few signature icons of our own | 🎨 Design | Accepted |
 
 ## Template
 

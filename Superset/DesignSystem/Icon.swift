@@ -1,0 +1,43 @@
+//
+//  Icon.swift
+//  Superset
+//
+//  Every icon in the app, named by what it's for. Screens never name a symbol
+//  directly, so changing an icon means changing one line here (ADR 0008).
+//
+
+import SwiftUI
+
+enum Icon {
+    // Ours, drawn by design/icons/generate.py
+    case close
+    case settings
+    /// Between two exercises that can become a superset.
+    case supersetOff
+    case supersetOn
+
+    // Apple's SF Symbols
+    case add
+    case check
+    case disclosure
+    case more
+    case nextBelow
+    case nextForward
+    case notes
+
+    var image: Image {
+        switch self {
+        case .close: Image(.iconClose)
+        case .settings: Image(.iconSliders)
+        case .supersetOff: Image(.iconSupersetOff)
+        case .supersetOn: Image(.iconSupersetOn)
+        case .add: Image(systemName: "plus")
+        case .check: Image(systemName: "checkmark")
+        case .disclosure: Image(systemName: "chevron.right")
+        case .more: Image(systemName: "ellipsis")
+        case .nextBelow: Image(systemName: "arrow.down")
+        case .nextForward: Image(systemName: "arrow.right")
+        case .notes: Image(systemName: "clipboard")
+        }
+    }
+}

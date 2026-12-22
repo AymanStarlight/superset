@@ -37,6 +37,8 @@ Accepted as recommended:
 - **Supersets** use `supersetGroup: Int?` on `WorkoutExercise` and `SessionExercise`.
 - `SetEntry.kind` = `normal | warmup | drop`. Warm-ups are excluded from PRs and volume by default.
 
+**Clarified 2026-12-22 (Ayman):** any two neighbouring exercises can become a superset. The chain between them is always shown as a button: gray and open when off, white and joined when on. Each link switches independently, so linking next to a superset extends it and unlinking splits it. Group numbers are recalculated on every change (`Models/SupersetLinking.swift`). Changing a link during a session changes the session only, not the plan.
+
 ## Consequences
 - ➕ All history queries ("previous", volume, PRs, charts) work on one uniform row shape.
 - ➖ Reordering a working set must move its drop rows with it. That rule lives in one place in the logging logic.

@@ -83,7 +83,7 @@ struct ExerciseLogView: View {
 
             Button(action: addSet) {
                 HStack(spacing: Theme.Spacing.sm) {
-                    Image(systemName: "plus")
+                    Icon.add.image
                         .font(.system(size: 17, weight: .semibold))
                         .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
                         .background(Theme.Colors.surfaceRaised, in: .circle)

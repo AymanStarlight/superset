@@ -146,6 +146,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Concepts** (`docs/swift-concepts.md` §20): `UIViewRepresentable`, presentation layers, `CADisplayLink`, `@Observable`, `layer.speed`.
 
+**Icons and supersets:** chose SF Symbols plus our own signature icons ([ADR 0008](decisions/0008-icons.md)) and drew the first ones as custom symbols. The superset link is now a button between every pair of exercises (ADR 0004, clarified).
+
 **Lessons**
 - iOS 27 only shrinks the page behind when a sheet opens over another *sheet*. A throwaway app settled that in a minute, after two wrong guesses.
 - Measure a reference at the size of the device it came from (iPhone 11 Pro, 375 pt), not the simulator that happens to be open.

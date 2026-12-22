@@ -63,13 +63,7 @@ struct WorkoutsView: View {
         guard let workout = workoutToStart else { return }
         workoutToStart = nil
         _ = Session.start(from: workout, in: context)
-        // Autosave runs on its own schedule; a crash right after Start would
-        // otherwise lose the session. Starting a workout is worth saving now.
-        do {
-            try context.save()
-        } catch {
-            assertionFailure("Saving the new session failed: \(error)")
-        }
+        context.saveNow()
     }
 }
 

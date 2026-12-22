@@ -57,7 +57,7 @@ struct RowBadge: View {
     }
 
     var text: String?
-    var systemImage: String?
+    var icon: Icon?
     var style: Style = .outline
 
     var body: some View {
@@ -65,8 +65,8 @@ struct RowBadge: View {
             Circle().fill(fill)
             Circle().strokeBorder(stroke, lineWidth: Theme.Size.border)
             Group {
-                if let systemImage {
-                    Image(systemName: systemImage).font(.title3.weight(.semibold))
+                if let icon {
+                    icon.image.font(.title3.weight(.semibold))
                 } else if let text {
                     Text(text).textStyle(.bodyStrong).monospacedDigit()
                 }
@@ -97,9 +97,9 @@ struct RowBadge: View {
     VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
         ListRow(title: "Bench press", subtitle: "1 warm-up · 2 sets · 1 drop") { RowBadge(text: "1") }
         ListRow(title: "Overhead press", subtitle: "3 of 3 sets done") {
-            RowBadge(systemImage: "checkmark", style: .filled)
+            RowBadge(icon: .check, style: .filled)
         } trailing: {
-            Image(systemName: "chevron.right").foregroundStyle(Theme.Colors.textTertiary)
+            Icon.disclosure.image.foregroundStyle(Theme.Colors.textTertiary)
         }
     }
     .padding(Theme.Spacing.screenMargin)

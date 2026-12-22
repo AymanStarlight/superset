@@ -67,17 +67,21 @@ struct ActionButtonStyle: ButtonStyle {
 
 /// A 44pt round icon button. Icon-only, so it requires an accessibility label.
 struct CircleIconButton: View {
-    let systemImage: String
+    let icon: Icon
     let label: String
     var isFilled = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
+            icon.image
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.Colors.textPrimary)
-                .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
+                // Without a disc, the icon itself lines up with the screen margin.
+                .frame(
+                    width: Theme.Size.iconButton, height: Theme.Size.iconButton,
+                    alignment: isFilled ? .center : .leading
+                )
                 .background(isFilled ? Theme.Colors.surfaceRaised : .clear, in: .circle)
                 .contentShape(.circle)
         }
@@ -93,8 +97,8 @@ struct CircleIconButton: View {
         Button("Done") {}.buttonStyle(PillButtonStyle())
         Button("Finish") {}.buttonStyle(PillButtonStyle(prominence: .outline))
         Button("Log session") {}.buttonStyle(ActionButtonStyle(prominence: .primary))
-        CircleIconButton(systemImage: "plus", label: "Add") {}
-        CircleIconButton(systemImage: "arrow.down", label: "Close", isFilled: false) {}
+        CircleIconButton(icon: .add, label: "Add") {}
+        CircleIconButton(icon: .close, label: "Close", isFilled: false) {}
     }
     .padding(Theme.Spacing.screenMargin)
     .frame(maxWidth: .infinity, maxHeight: .infinity)

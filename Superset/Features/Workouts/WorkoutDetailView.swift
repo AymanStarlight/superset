@@ -20,13 +20,7 @@ struct WorkoutDetailView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 topBar
                 header
-                VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                    ForEach(Array(workout.orderedExercises.enumerated()), id: \.element.id) { index, row in
-                        ListRow(title: row.exercise?.name ?? "Exercise", subtitle: Self.summary(of: row.plannedSets)) {
-                            RowBadge(text: "\(index + 1)")
-                        }
-                    }
-                }
+                exerciseList
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.top, Theme.Spacing.xxl)
@@ -34,10 +28,34 @@ struct WorkoutDetailView: View {
         .stackedSheet()
     }
 
+    private var exerciseList: some View {
+        let exercises = workout.orderedExercises
+
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(exercises.enumerated()), id: \.element.id) { index, row in
+                ListRow(title: row.exercise?.name ?? "Exercise", subtitle: Self.summary(of: row.plannedSets)) {
+                    RowBadge(text: "\(index + 1)")
+                }
+                if index + 1 < exercises.count {
+                    SupersetLink(
+                        isLinked: exercises.isLinked(after: index),
+                        names: (row.exercise?.name ?? "Exercise", exercises[index + 1].exercise?.name ?? "Exercise")
+                    ) {
+                        exercises.toggleLink(after: index)
+                        workout.modelContext?.saveNow()
+                    }
+                }
+            }
+        }
+    }
+
     private var topBar: some View {
-        HStack {
-            CircleIconButton(systemImage: "arrow.down", label: "Close", isFilled: false) { dismiss() }
+        HStack(spacing: Theme.Spacing.md) {
+            CircleIconButton(icon: .close, label: "Close", isFilled: false) { dismiss() }
             Spacer()
+            // Not wired up yet: what they open still has to be decided.
+            CircleIconButton(icon: .settings, label: "Workout settings") {}
+            CircleIconButton(icon: .notes, label: "Workout notes") {}
             Button("Start", action: onStart)
                 .buttonStyle(PillButtonStyle(prominence: .primary))
                 .disabled(workout.exercises.isEmpty)

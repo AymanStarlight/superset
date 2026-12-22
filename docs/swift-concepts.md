@@ -302,3 +302,10 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **`@Observable`** makes a class SwiftUI can watch property by property. Only the view that reads `openness.value` redraws each frame, not the whole Workouts screen. Close to an Angular signal.
 - **Order matters around `offset` and `scaleEffect`.** A moved view no longer touches the safe area, so `ignoresSafeArea` stops extending it. Measure outside those modifiers.
 - **`layer.speed`** is the clock of a layer and everything in it, like `playbackRate` on a web animation. Rebase `beginTime` and `timeOffset` when changing it, or a running animation jumps.
+
+## 21. Icons and shared behaviour
+
+- **Custom symbols** are SVGs in Apple's template, drawn thin, regular and heavy. iOS blends between them, so our icons follow `.font(.title3.weight(.semibold))` like text. Like a variable font for icons.
+- **Generated asset names.** Adding `icon.close` to the asset catalog gives us `Image(.iconClose)`. A typo is a compile error, not a missing image.
+- **Protocol + constrained extension.** `SupersetMember` says "has a `supersetGroup`"; the extension on `Array where Element: SupersetMember` gives plans and sessions the same linking logic. Like a TypeScript generic `function toggleLink<T extends SupersetMember>(items: T[])`.
+- **Parameterized tests.** `@Test(arguments:)` runs one test per row of a table, like `it.each`.
