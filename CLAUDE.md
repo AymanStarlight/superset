@@ -28,6 +28,7 @@ Features never import from other features; shared code goes in `DesignSystem/` o
 - Fonts scale with Dynamic Type; numbers that change (timers, weights) use monospaced digits.
 - Every screen has a `#Preview` with sample data.
 - Accessibility labels on icon-only buttons; minimum touch target is 44pt.
+- Layouts must look good on every iPhone size iOS 27 supports, 375pt to 440pt wide, including short screens (iPhone SE, 667pt tall). No widths tied to one device; allow for the longest realistic text.
 - Commit straight to `main`, using conventional commits with one concern each.
 
 ## Design source
