@@ -55,15 +55,6 @@ struct SupersetLink: View {
     }
 }
 
-/// No press effect: even `.plain` fades a button while it's held down. Here the
-/// color change and the haptic are the feedback.
-private struct InstantButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .transaction { $0.animation = nil }
-    }
-}
-
 #Preview {
     @Previewable @State var isLinked = false
     SupersetLink(isLinked: isLinked, names: ("Bench press", "Dips")) { isLinked.toggle() }

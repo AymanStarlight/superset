@@ -69,7 +69,8 @@ struct SetRow: View {
                 .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
                 .overlay { checkboxContent }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(InstantButtonStyle())
+        .sensoryFeedback(.impact(weight: .medium), trigger: isCompleted)
         .accessibilityLabel(accessibilityTitle)
         .accessibilityValue(isCompleted ? "Completed" : "Not completed")
         .accessibilityHint("Double tap to toggle")

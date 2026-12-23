@@ -2,13 +2,23 @@
 //  Buttons.swift
 //  Superset
 //
-//  Shared button styles: pills ("Start", "Done") and round icon buttons.
+//  Shared button styles: pills ("Start", "Done"), round icon buttons, and
+//  switches that change instantly (checkboxes, radios, superset links).
 //
 
 import SwiftUI
 
 /// How loud a button is. `.primary` is the one main action on a screen.
 enum ButtonProminence { case primary, secondary, outline }
+
+/// For anything that switches on and off. No press effect: even `.plain` fades a button while it's held down. Here the
+/// color change and the haptic are the feedback.
+struct InstantButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .transaction { $0.animation = nil }
+    }
+}
 
 /// A capsule button ("Start", "Finish", "Next").
 struct PillButtonStyle: ButtonStyle {
