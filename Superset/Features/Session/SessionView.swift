@@ -108,9 +108,7 @@ struct SessionView: View {
         return ListRow(title: entry.exercise?.name ?? "Exercise", subtitle: "\(done) of \(entry.sets.count) sets") {
             RowBadge(icon: .check, style: entry.isComplete ? .filled : .muted)
         } trailing: {
-            Icon.disclosure.image
-                .foregroundStyle(Theme.Colors.textTertiary)
-                .accessibilityHidden(true)
+            RowArrow()
         }
         .accessibilityValue(entry.isComplete ? "Complete" : "")
     }

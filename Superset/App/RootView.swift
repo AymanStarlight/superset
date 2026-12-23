@@ -26,6 +26,12 @@ struct RootView: View {
                 #if DEBUG
                 PreviewData.seedIfEmpty(context)
                 #endif
+                do {
+                    try StarterExercises.addOnFirstLaunch(to: context)
+                } catch {
+                    // Not marked as done, so the next launch tries again.
+                    assertionFailure("Adding the starter exercises failed: \(error)")
+                }
             }
     }
 

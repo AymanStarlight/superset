@@ -21,6 +21,7 @@ enum PreviewData {
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
             seed(container.mainContext)
+            try StarterExercises.addMissing(to: container.mainContext)
             _ = Session.start(from: pushDay(in: container.mainContext), in: container.mainContext)
             return container
         } catch {

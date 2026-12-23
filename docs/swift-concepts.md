@@ -309,3 +309,11 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **Generated asset names.** Adding `icon.close` to the asset catalog gives us `Image(.iconClose)`. A typo is a compile error, not a missing image.
 - **Protocol + constrained extension.** `SupersetMember` says "has a `supersetGroup`"; the extension on `Array where Element: SupersetMember` gives plans and sessions the same linking logic. Like a TypeScript generic `function toggleLink<T extends SupersetMember>(items: T[])`.
 - **Parameterized tests.** `@Test(arguments:)` runs one test per row of a table, like `it.each`.
+
+## 22. Pushing pages, and a redraw loop worth remembering
+
+- **`NavigationStack` + `navigationDestination(isPresented:)`**: a boolean decides whether a page is pushed, like a router outlet driven by state. Ours sits inside the sheet, so pages slide in under the same grabber.
+- **SwiftUI compares views by their values.** `ExerciseChooser(alreadyAdded: array, onDone: { … })` built directly in a destination gets a new array and closure on every update, so it always looks changed. The page and its navigation kept updating each other and the app froze. The fix is a small view holding only the `workout`. Same trap as passing `[]` or `() => {}` inline to a `React.memo` component.
+- **`Self._printChanges()`** at the top of `body` prints what caused each redraw. `@self changed` means the parent passed in something new. Debugging only.
+- **Hiding the navigation bar also turns off swiping back.** `SwipeBack.swift` turns it on again.
+- **`ScrollViewReader`** gives you `scrollTo(id)`, like `element.scrollIntoView()`. The letter strip uses it.

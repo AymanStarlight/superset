@@ -65,7 +65,7 @@ enum Theme {
     // MARK: - Typography
 
     enum TextStyle: CaseIterable {
-        case displayXL, displayL, metric, headline, title1, title3, bodyStrong, label, body, caption
+        case displayXL, displayL, metric, headline, title1, title2, title3, bodyStrong, label, body, caption, index
 
         /// Base size in points at the default Dynamic Type setting.
         var size: CGFloat {
@@ -75,17 +75,19 @@ enum Theme {
             case .metric: 36
             case .headline: 34
             case .title1: 32
+            case .title2: 26
             case .title3: 18
             case .bodyStrong: 17
             case .label: 15
             case .body: 15
             case .caption: 13
+            case .index: 11
             }
         }
 
         var weight: Font.Weight {
             switch self {
-            case .headline, .title1: .bold
+            case .headline, .title1, .title2: .bold
             case .body, .caption: .regular
             default: .semibold
             }
@@ -107,9 +109,9 @@ enum Theme {
             switch self {
             case .displayXL, .displayL, .metric: 1.0
             case .headline: 1.1
-            case .title1: 1.15
+            case .title1, .title2: 1.15
             case .title3: 1.25
-            case .bodyStrong, .label, .caption: 1.3
+            case .bodyStrong, .label, .caption, .index: 1.3
             case .body: 1.45
             }
         }
@@ -119,10 +121,12 @@ enum Theme {
             switch self {
             case .displayXL, .displayL, .metric, .headline: .largeTitle
             case .title1: .title
+            case .title2: .title2
             case .title3: .title3
             case .bodyStrong: .body
             case .label, .body: .subheadline
             case .caption: .footnote
+            case .index: .caption2
             }
         }
 
@@ -140,7 +144,7 @@ enum Theme {
         var maxScale: CGFloat {
             switch self {
             case .displayXL, .displayL: 1.2
-            case .metric, .headline, .title1: 1.5
+            case .metric, .headline, .title1, .title2: 1.5
             default: .infinity
             }
         }

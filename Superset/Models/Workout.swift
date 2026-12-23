@@ -37,6 +37,16 @@ final class Workout {
     var orderedExercises: [WorkoutExercise] {
         exercises.sorted { $0.order < $1.order }
     }
+
+    /// Adds exercises to the end of the plan, with three normal sets each.
+    func add(_ newExercises: [Exercise]) {
+        let next = (exercises.map(\.order).max() ?? -1) + 1
+        for (offset, exercise) in newExercises.enumerated() {
+            let row = WorkoutExercise(order: next + offset, exercise: exercise, plannedSets: [.normal, .normal, .normal])
+            modelContext?.insert(row)
+            row.workout = self
+        }
+    }
 }
 
 @Model

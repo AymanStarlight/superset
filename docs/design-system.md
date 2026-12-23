@@ -48,10 +48,12 @@ The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame 
 | `metric` | 36 / semibold | `190 lbs`, `3.200 lbs` |
 | `headline` | 34 / bold | Onboarding questions |
 | `title-1` | 32 / bold | Screen titles ("Bench press", "Add") |
-| `title-3` | 20 / semibold | List row titles |
+| `title-2` | 26 / bold | Letters in A–Z lists |
+| `title-3` | 18 / semibold | List row titles |
 | `body-strong` | 17 / semibold | Card titles, chips, buttons |
 | `body` | 15 / regular | Descriptions |
 | `caption` | 13 / regular | Subtitles ("Fridays", "31 min ago") |
+| `index` | 11 / semibold | Letter strip beside A–Z lists |
 
 **Unit suffixes** ("lbs", "kg") are set smaller and in secondary color, next to the big number. Use this as a reusable pattern (`MetricValue`).
 

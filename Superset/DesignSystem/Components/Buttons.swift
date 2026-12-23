@@ -70,6 +70,8 @@ struct CircleIconButton: View {
     let icon: Icon
     let label: String
     var isFilled = true
+    /// Turns the icon only, not the button.
+    var rotation: Angle = .zero
     let action: () -> Void
 
     var body: some View {
@@ -77,6 +79,7 @@ struct CircleIconButton: View {
             icon.image
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.Colors.textPrimary)
+                .rotationEffect(rotation)
                 // Without a disc, the icon itself lines up with the screen margin.
                 .frame(
                     width: Theme.Size.iconButton, height: Theme.Size.iconButton,

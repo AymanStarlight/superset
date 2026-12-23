@@ -14,20 +14,50 @@ struct WorkoutDetailView: View {
     let onStart: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var isChoosingExercises = false
+    @State private var selection = ExerciseSelection()
+    @State private var chooserPosition = PagePosition()
 
     var body: some View {
+        // The stack is inside the sheet's chrome, so the grabber stays put while
+        // the chooser slides in.
+        NavigationStack { content }
+            .overlay(alignment: .top) {
+                WorkoutTopBar(
+                    chooser: chooserPosition,
+                    isChoosing: isChoosingExercises,
+                    canStart: !workout.exercises.isEmpty,
+                    canFinish: !selection.exercises.isEmpty,
+                    onArrow: { if isChoosingExercises { isChoosingExercises = false } else { dismiss() } },
+                    onStart: onStart,
+                    onDone: addSelection
+                )
+            }
+            .stackedSheet()
+    }
+
+    private func addSelection() {
+        workout.add(selection.exercises)
+        workout.modelContext?.saveNow()
+        isChoosingExercises = false
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxl) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                    topBar
-                    header
-                }
+                header
                 exerciseList
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
-            .padding(.top, Theme.Spacing.xl + Theme.Spacing.xxs)
+            .padding(.bottom, Theme.Spacing.xxl)
         }
-        .stackedSheet()
+        .leavesRoomForTopBar()
+        .containerBackground(Theme.Colors.canvas, for: .navigation)
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        .allowsSwipeBack()
+        .navigationDestination(isPresented: $isChoosingExercises) {
+            AddExercisesPage(workout: workout, selection: selection, position: chooserPosition)
+        }
     }
 
     private var exerciseList: some View {
@@ -48,20 +78,25 @@ struct WorkoutDetailView: View {
                     }
                 }
             }
+            addExercisesRow
+                // The height of a superset link, so every row is evenly spaced.
+                .padding(.top, exercises.isEmpty ? 0 : Theme.Spacing.lg)
         }
     }
 
-    private var topBar: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            CircleIconButton(icon: .close, label: "Close", isFilled: false) { dismiss() }
-            Spacer()
-            // Not wired up yet: what they open still has to be decided.
-            CircleIconButton(icon: .settings, label: "Workout settings") {}
-            CircleIconButton(icon: .notes, label: "Workout notes") {}
-            Button("Start", action: onStart)
-                .buttonStyle(PillButtonStyle(prominence: .primary))
-                .disabled(workout.exercises.isEmpty)
+    private var addExercisesRow: some View {
+        Button {
+            // Cleared here, not on Done, so the ticks don't vanish while it slides out.
+            selection.exercises = []
+            isChoosingExercises = true
+        } label: {
+            ListRow(title: "Add exercises") {
+                RowBadge(icon: .add)
+            } trailing: {
+                RowArrow()
+            }
         }
+        .buttonStyle(.plain)
     }
 
     private var header: some View {
@@ -95,6 +130,21 @@ struct WorkoutDetailView: View {
             return "\(count) \(count == 1 ? one : many)"
         }
         .joined(separator: " · ")
+    }
+}
+
+/// The chooser, wired to a workout. A view of its own on purpose: SwiftUI rebuilds
+/// a navigation destination on every update, and a chooser made right there gets a
+/// new array and closure each time. That counts as a change and triggers the next
+/// update, which froze the app. This only holds the same three objects, so it stays equal.
+private struct AddExercisesPage: View {
+    let workout: Workout
+    let selection: ExerciseSelection
+    let position: PagePosition
+
+    var body: some View {
+        ExerciseChooser(alreadyAdded: workout.exercises.compactMap(\.exercise), selection: selection)
+            .reportsPosition(to: position)
     }
 }
 

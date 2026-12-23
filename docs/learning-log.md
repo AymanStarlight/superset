@@ -154,3 +154,15 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **In my own words:**
 > _(Ayman writes this)_
+
+## 2026-12-23 — Adding exercises to a workout
+
+**Built:** the "Add exercises" row, an A–Z chooser with multi-select and a letter strip, and 43 starter exercises added on first launch.
+
+**Lessons**
+- A pushed page that gets a fresh array or closure on every update can freeze the app. Found with a sample of the running app, then `_printChanges()` (swift-concepts §22).
+- Custom navigation bars cost you iOS behaviour: swiping back had to be turned on again.
+- One top bar is shared by both pages and follows the page's live position, so the arrow turns and the buttons swap in step with a push, a pop or a swipe back.
+- Release builds still compile every `#Preview`, so sample data can't be Debug-only. Build Release now and then: ours had stopped compiling without anyone noticing.
+
+**In my own words:** _(Ayman)_
