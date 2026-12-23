@@ -17,13 +17,15 @@ struct WorkoutDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                topBar
-                header
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxl) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+                    topBar
+                    header
+                }
                 exerciseList
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
-            .padding(.top, Theme.Spacing.xxl)
+            .padding(.top, Theme.Spacing.xl + Theme.Spacing.xxs)
         }
         .stackedSheet()
     }
@@ -34,7 +36,7 @@ struct WorkoutDetailView: View {
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, row in
                 ListRow(title: row.exercise?.name ?? "Exercise", subtitle: Self.summary(of: row.plannedSets)) {
-                    RowBadge(text: "\(index + 1)")
+                    RowBadge(icon: .check, style: .muted)
                 }
                 if index + 1 < exercises.count {
                     SupersetLink(
@@ -63,7 +65,7 @@ struct WorkoutDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             Text(workout.name)
                 .textStyle(.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
@@ -71,8 +73,8 @@ struct WorkoutDetailView: View {
             Text(workout.exercises.isEmpty
                  ? "Set up this workout by adding some exercises to it"
                  : exerciseCount)
-                .textStyle(.body)
-                .foregroundStyle(Theme.Colors.textSecondary)
+                .textStyle(.caption)
+                .foregroundStyle(Theme.Colors.textPrimary)
         }
     }
 

@@ -10,6 +10,7 @@ import SwiftUI
 
 enum Icon {
     // Ours, drawn by design/icons/generate.py
+    case check
     case close
     case settings
     /// Between two exercises that can become a superset.
@@ -18,7 +19,6 @@ enum Icon {
 
     // Apple's SF Symbols
     case add
-    case check
     case disclosure
     case more
     case nextBelow
@@ -27,12 +27,12 @@ enum Icon {
 
     var image: Image {
         switch self {
+        case .check: Image(.iconCheck)
         case .close: Image(.iconClose)
         case .settings: Image(.iconSliders)
         case .supersetOff: Image(.iconSupersetOff)
         case .supersetOn: Image(.iconSupersetOn)
         case .add: Image(systemName: "plus")
-        case .check: Image(systemName: "checkmark")
         case .disclosure: Image(systemName: "chevron.right")
         case .more: Image(systemName: "ellipsis")
         case .nextBelow: Image(systemName: "arrow.down")

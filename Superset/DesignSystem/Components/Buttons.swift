@@ -19,7 +19,7 @@ struct PillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .textStyle(.bodyStrong)
+            .textStyle(.label)
             .foregroundStyle(foreground)
             .padding(.horizontal, Theme.Spacing.lg)
             .frame(minHeight: Theme.Size.pillHeight)
@@ -65,7 +65,7 @@ struct ActionButtonStyle: ButtonStyle {
     }
 }
 
-/// A 44pt round icon button. Icon-only, so it requires an accessibility label.
+/// A round icon button. Icon-only, so it requires an accessibility label.
 struct CircleIconButton: View {
     let icon: Icon
     let label: String

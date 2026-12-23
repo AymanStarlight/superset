@@ -68,6 +68,7 @@ def arch(radius, top, foot, flip=1):
 HALVES = [arch(23, -46, -9), arch(23, -46, -9, flip=-1)]
 # name: (strokes, line thickness compared to the other icons)
 ICONS = {
+    "icon.check": ([line(-40, 2, -13, 29), line(-13, 29, 40, -29)], 1),
     "icon.close": ([line(0, -40, 0, 40), line(-43, -3, 0, 40), line(0, 40, 43, -3)], 1.3),
     "icon.sliders": ([
         line(-40, -20, -14, -20), line(-14, -36, -14, -4), line(6, -20, 40, -20),

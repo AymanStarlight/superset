@@ -18,14 +18,14 @@ struct ListRow<Leading: View, Trailing: View>: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.md) {
             leading
-                .frame(width: Theme.Size.chipHeight, height: Theme.Size.chipHeight)
+                .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(title)
                     .textStyle(.title3)
                     .foregroundStyle(Theme.Colors.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .textStyle(.body)
+                        .textStyle(.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
@@ -45,33 +45,34 @@ extension ListRow where Trailing == EmptyView {
     }
 }
 
-/// The round badge used as a row's leading view: a number or an icon.
+/// The round icon badge used as a row's leading view.
 struct RowBadge: View {
     enum Style {
-        /// Thin ring on the canvas: plan rows, "Add" rows.
+        /// Thin ring on the canvas: "Add" rows.
         case outline
-        /// Dark disc: something still to do.
+        /// Dark disc with a ring around it: an exercise.
         case muted
         /// White disc: done.
         case filled
     }
 
-    var text: String?
-    var icon: Icon?
+    let icon: Icon
     var style: Style = .outline
 
     var body: some View {
         ZStack {
             Circle().fill(fill)
-            Circle().strokeBorder(stroke, lineWidth: Theme.Size.border)
-            Group {
-                if let icon {
-                    icon.image.font(.title3.weight(.semibold))
-                } else if let text {
-                    Text(text).textStyle(.bodyStrong).monospacedDigit()
-                }
+            if style == .outline {
+                Circle().strokeBorder(Theme.Colors.borderStrong, lineWidth: Theme.Size.border)
+            } else {
+                // Sits outside the disc without taking up space in the row.
+                Circle()
+                    .strokeBorder(Theme.Colors.borderSubtle, lineWidth: 2)
+                    .padding(-Theme.Spacing.xxs)
             }
-            .foregroundStyle(style == .filled ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
+            icon.image
+                .font(.title3.weight(.medium))
+                .foregroundStyle(style == .filled ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
         }
         .accessibilityHidden(true)
     }
@@ -79,23 +80,15 @@ struct RowBadge: View {
     private var fill: Color {
         switch style {
         case .outline: .clear
-        case .muted: Theme.Colors.surface
+        case .muted: Theme.Colors.surfaceRaised
         case .filled: Theme.Colors.accent
-        }
-    }
-
-    private var stroke: Color {
-        switch style {
-        case .outline: Theme.Colors.borderStrong
-        case .muted: Theme.Colors.borderSubtle
-        case .filled: .clear
         }
     }
 }
 
 #Preview {
     VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-        ListRow(title: "Bench press", subtitle: "1 warm-up · 2 sets · 1 drop") { RowBadge(text: "1") }
+        ListRow(title: "Bench press", subtitle: "1 warm-up · 2 sets · 1 drop") { RowBadge(icon: .check, style: .muted) }
         ListRow(title: "Overhead press", subtitle: "3 of 3 sets done") {
             RowBadge(icon: .check, style: .filled)
         } trailing: {

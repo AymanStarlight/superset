@@ -112,7 +112,6 @@ struct SessionView: View {
                 .foregroundStyle(Theme.Colors.textTertiary)
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, Theme.Spacing.xxs)
         .accessibilityValue(entry.isComplete ? "Complete" : "")
     }
 

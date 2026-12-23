@@ -65,7 +65,7 @@ enum Theme {
     // MARK: - Typography
 
     enum TextStyle: CaseIterable {
-        case displayXL, displayL, metric, headline, title1, title3, bodyStrong, body, caption
+        case displayXL, displayL, metric, headline, title1, title3, bodyStrong, label, body, caption
 
         /// Base size in points at the default Dynamic Type setting.
         var size: CGFloat {
@@ -75,8 +75,9 @@ enum Theme {
             case .metric: 36
             case .headline: 34
             case .title1: 32
-            case .title3: 20
+            case .title3: 18
             case .bodyStrong: 17
+            case .label: 15
             case .body: 15
             case .caption: 13
             }
@@ -108,7 +109,7 @@ enum Theme {
             case .headline: 1.1
             case .title1: 1.15
             case .title3: 1.25
-            case .bodyStrong, .caption: 1.3
+            case .bodyStrong, .label, .caption: 1.3
             case .body: 1.45
             }
         }
@@ -120,7 +121,7 @@ enum Theme {
             case .title1: .title
             case .title3: .title3
             case .bodyStrong: .body
-            case .body: .subheadline
+            case .label, .body: .subheadline
             case .caption: .footnote
             }
         }
@@ -178,8 +179,8 @@ enum Theme {
     // MARK: - Size
 
     enum Size {
-        static let iconButton: CGFloat = 44
-        static let pillHeight: CGFloat = 44
+        static let iconButton: CGFloat = 46
+        static let pillHeight: CGFloat = 46
         static let chipHeight: CGFloat = 48
         static let border: CGFloat = 1
     }
