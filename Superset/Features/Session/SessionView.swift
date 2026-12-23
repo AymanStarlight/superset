@@ -44,7 +44,9 @@ struct SessionView: View {
                 isFinishing = true
             }
         }
-        .sheet(isPresented: $isFinishing, onDismiss: endIfChosen) {
+        // The bar stays at the bottom instead of riding up on the keyboard.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .bottomSheet(isPresented: $isFinishing, onDismiss: endIfChosen) {
             FinishSessionSheet(hasLoggedSets: session.hasCompletedSets) { choice in
                 pendingEnd = choice
                 isFinishing = false

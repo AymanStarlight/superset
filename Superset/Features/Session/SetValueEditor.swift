@@ -19,7 +19,7 @@ struct SetValueEditor: View {
     }
 
     let target: Target
-    @Environment(\.dismiss) private var dismiss
+    let onDone: () -> Void
     @State private var text = ""
     @FocusState private var isFocused: Bool
 
@@ -50,9 +50,7 @@ struct SetValueEditor: View {
                     .foregroundStyle(Theme.Colors.textSecondary)
             }
         }
-        .padding(Theme.Spacing.screenMargin)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.Colors.surface)
+        .padding(.horizontal, Theme.Spacing.screenMargin)
         .onAppear {
             text = initialText
             isFocused = true
@@ -86,6 +84,6 @@ struct SetValueEditor: View {
                 target.set.reps = value
             }
         }
-        dismiss()
+        onDone()
     }
 }

@@ -183,7 +183,6 @@ enum Theme {
         static let control: CGFloat = 12
         static let card: CGFloat = 20
         static let menu: CGFloat = 24
-        static let sheet: CGFloat = 28
         /// Full-height and bottom sheets. The page card behind uses it too, scaled to 90%.
         static let sheetFull: CGFloat = 32
         // Pills: use `Capsule()` rather than a large radius.

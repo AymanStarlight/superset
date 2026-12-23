@@ -62,7 +62,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 ## Spacing, radius, size
 
 - 4pt grid. Screen margin is 16, card padding is 16, widget grid gap is 12.
-- Radii: checkbox 12, cards 20, sheets 28 (full-height and bottom sheets 32), pills fully rounded. Sheets touch the screen edges and keep square bottom corners; the screen rounds them.
+- Radii: checkbox 12, cards 20, sheets 32, pills fully rounded. Sheets touch the screen edges and keep square bottom corners; the screen rounds them.
 - Icon buttons and row badges are 46pt circles, above the 44pt minimum touch target. Pills are 46 tall; onboarding chips are 48.
 - Icons are outline style with roughly a 2pt stroke and round ends: SF Symbols, plus our own drawn by `design/icons/generate.py` ([ADR 0008](decisions/0008-icons.md)). In code, always use `Icon`, never a symbol name.
 

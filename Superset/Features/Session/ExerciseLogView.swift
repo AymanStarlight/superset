@@ -31,9 +31,8 @@ struct ExerciseLogView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.Colors.canvas)
-        .sheet(item: $editing) { target in
-            SetValueEditor(target: target)
-                .presentationDetents([.height(240)])
+        .bottomSheet(item: $editing) { target in
+            SetValueEditor(target: target) { editing = nil }
         }
         .confirmationDialog(
             "Set options",

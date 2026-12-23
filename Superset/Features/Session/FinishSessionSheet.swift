@@ -35,24 +35,20 @@ struct FinishSessionSheet: View {
             }
         }
         .padding(.horizontal, Theme.Spacing.screenMargin)
-        .padding(.top, Theme.Spacing.xxl)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.height(300)])
-        .presentationCornerRadius(Theme.Radius.sheet)
-        .presentationBackground(Theme.Colors.surface)
-        .presentationDragIndicator(.visible)
     }
 }
 
 #Preview("Sets logged") {
-    Color.clear.sheet(isPresented: .constant(true)) {
+    @Previewable @State var isPresented = false
+    Color.clear.onAppear { isPresented = true }.bottomSheet(isPresented: $isPresented) {
         FinishSessionSheet(hasLoggedSets: true) { _ in }
     }
     .preferredColorScheme(.dark)
 }
 
 #Preview("Nothing logged") {
-    Color.clear.sheet(isPresented: .constant(true)) {
+    @Previewable @State var isPresented = false
+    Color.clear.onAppear { isPresented = true }.bottomSheet(isPresented: $isPresented) {
         FinishSessionSheet(hasLoggedSets: false) { _ in }
     }
     .preferredColorScheme(.dark)

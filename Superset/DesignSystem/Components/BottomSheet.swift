@@ -17,17 +17,48 @@ import SwiftUI
 
 extension View {
     /// As tall as its content, which scrolls if it doesn't fit. Closes with a drag
-    /// down, a tap outside, or by setting `isPresented` to false.
+    /// down, a tap outside, or by setting `isPresented` to false. Don't close it with
+    /// `dismiss`: that skips our animation. `onDismiss` runs once it's fully gone.
     func bottomSheet(
         isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
-        modifier(BottomSheetPresenter(isPresented: isPresented, sheet: content))
+        modifier(BottomSheetPresenter(isPresented: isPresented, onDismiss: onDismiss, sheet: content))
+    }
+
+    /// Open while `item` has a value.
+    func bottomSheet<Item: Identifiable>(
+        item: Binding<Item?>,
+        @ViewBuilder content: @escaping (Item) -> some View
+    ) -> some View {
+        modifier(BottomSheetItemPresenter(item: item, sheet: content))
+    }
+}
+
+private struct BottomSheetItemPresenter<Item: Identifiable, Sheet: View>: ViewModifier {
+    @Binding var item: Item?
+    @ViewBuilder let sheet: (Item) -> Sheet
+
+    /// Keeps the content on screen while the sheet closes, when `item` is already nil.
+    @State private var shown: Item?
+
+    func body(content: Content) -> some View {
+        // Read here, not inside the sheet's closure: only what `body` reads makes
+        // it run again, and the sheet would otherwise open empty.
+        let current = item ?? shown
+
+        content
+            .onChange(of: item?.id) { if let item { shown = item } }
+            .bottomSheet(isPresented: Binding(get: { item != nil }, set: { if !$0 { item = nil } })) {
+                if let current { sheet(current) }
+            }
     }
 }
 
 private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let onDismiss: (() -> Void)?
     @ViewBuilder let sheet: () -> Sheet
 
     /// Stays true until the closing animation is done, unlike `isPresented`.
@@ -36,7 +67,7 @@ private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: isPresented) { if isPresented { setCovering(true) } }
-            .fullScreenCover(isPresented: $isCovering) {
+            .fullScreenCover(isPresented: $isCovering, onDismiss: onDismiss) {
                 BottomSheet(isPresented: $isPresented, onClosed: { setCovering(false) }, content: sheet)
                     .presentationBackground(.clear)
             }
@@ -66,6 +97,7 @@ private struct BottomSheet<Content: View>: View {
         // Measured out here, where nothing moves. If the panel read the safe area
         // itself, its layout would change while it slides off the screen.
         GeometryReader { proxy in
+            // The home indicator, or the keyboard while it's up.
             let bottomInset = proxy.safeAreaInsets.bottom
             let maxHeight = proxy.size.height
             let height = min(contentHeight, maxHeight) + bottomInset
@@ -160,6 +192,8 @@ private struct BottomSheet<Content: View>: View {
     }
 
     private func close() {
+        // The keyboard leaves together with the sheet, not after it.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         // Carries on at the finger's speed. A spring counts speed in "whole distances
         // per second", so divide by what's left to travel.
         let remaining = max(contentHeight - drag, 1)
