@@ -12,8 +12,6 @@ import SwiftUI
 @Observable
 final class PagePosition {
     fileprivate(set) var value: CGFloat = 0
-    /// True once the page has settled. Any movement after that is on the way back.
-    fileprivate(set) var hasArrived = false
 }
 
 extension View {
@@ -58,7 +56,6 @@ private struct PagePositionReader: UIViewRepresentable {
 
             guard window != nil else {
                 position.value = 0
-                position.hasArrived = false
                 return
             }
             let link = CADisplayLink(target: self, selector: #selector(readPosition(_:)))
@@ -82,7 +79,6 @@ private struct PagePositionReader: UIViewRepresentable {
             let frame = link.targetTimestamp - link.timestamp
             let step = 1 - exp(-frame / Self.catchUpTime)
             position.value = abs(distance) < 0.002 ? target : position.value + distance * step
-            if !position.hasArrived, position.value > 0.995 { position.hasArrived = true }
         }
     }
 }

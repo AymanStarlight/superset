@@ -25,23 +25,15 @@ struct WorkoutTopBar: View {
     @State private var width: CGFloat = 0
     @State private var buttonsWidth: CGFloat = 0
 
-    /// How the workout's buttons look right now. Leaving and coming back differ in
-    /// timing and path. Both have a scale of 0 when the chooser is fully in, so
-    /// switching from one to the other never shows.
+    /// How the workout's buttons look right now. They shrink toward the middle of
+    /// the screen as the chooser comes in, and grow back out of it.
     private var buttonsLook: (scale: CGFloat, opacity: CGFloat, x: CGFloat) {
         let progress = chooser.value
-        if chooser.hasArrived {
-            // Powers below 1 rise fast at first: a tenth of the way into a swipe
-            // back they're already at a quarter of their size, so you see them
-            // respond to your finger right away.
-            // They start in the middle of the screen and end up in their place.
-            let center = width - Theme.Spacing.screenMargin - buttonsWidth / 2
-            return (pow(1 - progress, 0.6), pow(1 - progress, 0.5), (width / 2 - center) * progress)
-        }
-        // Gone before the chooser has settled, just as Done arrives.
-        let shown = 1 - min(progress / 0.85, 1)
-        // The page underneath also moves left by about a third.
-        return (shown, shown, -0.3 * width * progress)
+        let center = width - Theme.Spacing.screenMargin - buttonsWidth / 2
+        // Powers below 1 keep the buttons visible until the page has almost
+        // settled, so both take equally long. On a swipe back it's the reverse:
+        // they show up as soon as the finger moves.
+        return (pow(1 - progress, 0.6), pow(1 - progress, 0.5), (width / 2 - center) * progress)
     }
 
     var body: some View {
