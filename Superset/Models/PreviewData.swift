@@ -3,12 +3,12 @@
 //  Superset
 //
 //  Realistic sample data: a Push day plan and one finished past session (so
-//  "previous" values exist). Previews also get an active session. Debug builds
-//  only: `seedIfEmpty` gives a fresh install something to start (no plan
-//  editor yet), and Release builds don't contain this file at all.
+//  "previous" values exist). Previews also get an active session. `seedIfEmpty`
+//  gives a fresh install something to start (no plan editor yet); it's only
+//  called in Debug builds. The file itself can't be Debug-only: Release builds
+//  still compile every #Preview.
 //
 
-#if DEBUG
 import Foundation
 import SwiftData
 
@@ -87,4 +87,3 @@ enum PreviewData {
         past.finish(at: threeDaysAgo.addingTimeInterval(3_600))
     }
 }
-#endif
