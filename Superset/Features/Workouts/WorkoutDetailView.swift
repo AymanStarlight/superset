@@ -34,6 +34,8 @@ struct WorkoutDetailView: View {
                 )
             }
             .stackedSheet()
+            // Pulling down while choosing would close the workout and lose the ticks.
+            .interactiveDismissDisabled(isChoosingExercises)
     }
 
     private func addSelection() {
