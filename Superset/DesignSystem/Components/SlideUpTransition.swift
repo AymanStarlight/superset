@@ -12,7 +12,13 @@ struct SlideUpTransition: Transition {
         content
             .visualEffect { view, row in view.offset(y: phase.isIdentity ? 0 : -row.size.height) }
             .opacity(phase.isIdentity ? 1 : 0)
-            // Up to the screen's edges, for a row that was swiped aside.
-            .mask { Rectangle().padding(.horizontal, -Theme.Spacing.screenMargin) }
+            // Up to the screen's edges, for a row that was swiped aside. Only cuts while
+            // leaving: a row being dragged is far outside its own frame.
+            .mask {
+                Rectangle()
+                    .padding(.horizontal, -Theme.Spacing.screenMargin)
+                    .padding(.vertical, phase.isIdentity ? -10_000 : 0)
+                    .animation(nil, value: phase.isIdentity)
+            }
     }
 }

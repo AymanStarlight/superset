@@ -39,6 +39,8 @@ Accepted as recommended:
 
 **Clarified 2026-12-22 (Ayman):** any two neighbouring exercises can become a superset. The chain between them is always shown as a button: gray and open when off, white and joined when on. Each link switches independently, so linking next to a superset extends it and unlinking splits it. Group numbers are recalculated on every change (`Models/SupersetLinking.swift`). Changing a link during a session changes the session only, not the plan.
 
+**Reordering, 2026-12-23 (Ayman):** a moved exercise stays in its superset if it lands next to one of its members, joins another superset when dropped between two of its members, and is otherwise on its own (`Workout.move`).
+
 ## Consequences
 - ➕ All history queries ("previous", volume, PRs, charts) work on one uniform row shape.
 - ➖ Reordering a working set must move its drop rows with it. That rule lives in one place in the logging logic.

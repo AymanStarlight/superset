@@ -175,4 +175,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Our own bottom sheet:** iOS floats short sheets and dims unevenly over another sheet, so we built one. Matching iOS's spring exactly still felt slow, because this sheet travels a third of the way; 0.2s felt right. Good case-study material: measure first, then tune by feel.
 
+**Reordering:** press a row and its background lights up; hold it and that background becomes a card you can drag, with a slot where it will land. All sizes were measured from the reference (swift-concepts §25).
+
 **In my own words:** _(Ayman)_

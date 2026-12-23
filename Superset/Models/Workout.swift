@@ -63,6 +63,19 @@ final class Workout {
         row.exercise = exercise
     }
 
+    /// Moves an exercise to another place. It stays in its superset if it lands next to
+    /// it, and joins another one when dropped between two of its exercises.
+    func move(_ row: WorkoutExercise, to index: Int) {
+        var rows = orderedExercises
+        guard let from = rows.firstIndex(where: { $0 === row }), from != index, rows.indices.contains(index) else { return }
+        rows.remove(at: from)
+        if rows.isLinked(after: index - 1) { row.supersetGroup = rows[index].supersetGroup }
+        rows.insert(row, at: index)
+
+        for (index, row) in rows.enumerated() { row.order = index }
+        rows.tidyGroups()
+    }
+
     /// Takes an exercise out of the plan. The exercise itself and its history stay.
     /// Its neighbours stay linked only if all three were one superset.
     func remove(_ row: WorkoutExercise) {

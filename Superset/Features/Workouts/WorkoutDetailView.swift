@@ -103,44 +103,26 @@ struct WorkoutDetailView: View {
     }
 
     private var exerciseList: some View {
-        let exercises = workout.orderedExercises
+        let hasExercises = !workout.exercises.isEmpty
+        // Every row includes the half links around it, the first and last too, so
+        // its background is the same height everywhere. Here we take back the extra.
+        let halfLink = Theme.Spacing.lg / 2
 
         return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(exercises.enumerated()), id: \.element.id) { index, row in
-                WorkoutExerciseRow(
-                    title: name(of: row),
-                    subtitle: Self.summary(of: row.plannedSets),
-                    linkAbove: link(after: index - 1, in: exercises),
-                    linkBelow: link(after: index, in: exercises),
-                    isOpen: Binding { swipedRow == row.id } set: { isOpen in
-                        if isOpen { swipedRow = row.id } else if swipedRow == row.id { swipedRow = nil }
-                    },
-                    onSwipe: { if swipedRow != row.id { swipedRow = nil } },
-                    onMore: { openMenu(for: row, from: $0) },
-                    onReplace: { choose(replacing: row) },
-                    onRemove: { remove(row) }
-                )
-                // Above the next one, so the link's larger target wins over that row.
-                .zIndex(Double(exercises.count - index))
-                .transition(SlideUpTransition())
-            }
+            WorkoutExerciseList(
+                workout: workout,
+                swipedRow: $swipedRow,
+                onMore: openMenu,
+                onReplace: { choose(replacing: $0) },
+                onRemove: remove
+            )
+            // A picked-up row passes over "Add exercises".
+            .zIndex(1)
             addExercisesRow
                 // The height of a superset link, so every row is evenly spaced.
-                .padding(.top, exercises.isEmpty ? 0 : Theme.Spacing.lg)
+                .padding(.top, hasExercises ? halfLink : 0)
         }
-    }
-
-    private func name(of row: WorkoutExercise) -> String { row.exercise?.name ?? "Exercise" }
-
-    private func link(after index: Int, in exercises: [WorkoutExercise]) -> NeighborLink? {
-        guard index >= 0, index + 1 < exercises.count else { return nil }
-        return NeighborLink(
-            isLinked: exercises.isLinked(after: index),
-            names: (name(of: exercises[index]), name(of: exercises[index + 1]))
-        ) {
-            exercises.toggleLink(after: index)
-            workout.modelContext?.saveNow()
-        }
+        .padding(.top, hasExercises ? -halfLink : 0)
     }
 
     private var addExercisesRow: some View {

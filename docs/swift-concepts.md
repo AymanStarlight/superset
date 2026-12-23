@@ -343,3 +343,12 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **`highPriorityGesture`** lets a drag that starts on a button win over the button, so dragging the sheet never presses a chip.
 - **Corners at the screen's edge:** a panel that touches the edges keeps square bottom corners, and the screen's own rounding cuts them, so it fits every iPhone. Only something floating near a corner has to follow the phone's radius (`ConcentricRectangle` does that).
 - **`safeAreaInset(edge: .bottom)`** adds a bar the list scrolls behind and still leaves room for. Its background runs on under the home indicator while its buttons stay above it, like `padding-bottom: env(safe-area-inset-bottom)`.
+
+## 25. Dragging to reorder
+
+- **Don't reorder the data while the finger is down.** Rows keep their real order and only get an `offset`; `ReorderDrag.swift` works out who moves where. On drop, the real order replaces the offsets in one update with animations off, so nothing visibly changes. It's plain math in a struct, so it's tested without any UI.
+- **`Transaction`** carries "how to animate" along with a state change. `disablesAnimations = true` also silences `.animation(_:value:)` further down, which `withAnimation(nil)` doesn't.
+- **When a UIKit long press succeeds, it blocks the other gestures** (scrolling, pulling the sheet down). When a gesture should only watch, its delegate allows it to run alongside the rest (`PressAndLift.swift`).
+- **Measure a drag inside the scrolled page,** not on the screen. Then scrolling at the edge counts as movement and the row stays under the finger.
+- **"Unable to type-check this expression in reasonable time"** means Swift is trying too many combinations. Ours was `new == nil ? nil : .impact(…)` inside a long chain of modifiers. Move pieces into functions with a written return type.
+- **iOS 27 has `reorderable()`** for this. We didn't use it, because it goes through the system's drag and drop, and we wanted our own card and slot.

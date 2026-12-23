@@ -181,6 +181,8 @@ enum Theme {
 
     enum Radius {
         static let control: CGFloat = 12
+        /// A row picked up to be moved.
+        static let row: CGFloat = 16
         static let card: CGFloat = 20
         static let menu: CGFloat = 24
         /// Full-height and bottom sheets. The page card behind uses it too, scaled to 90%.
