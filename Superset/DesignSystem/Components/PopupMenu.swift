@@ -2,8 +2,8 @@
 //  PopupMenu.swift
 //  Superset
 //
-//  Our own dropdown menu. Apple's `Menu` can't be restyled, and this one has
-//  grouped rows on a solid panel. It grows out of the button that opened it.
+//  Our own dropdown menu. Apple's `Menu` can't be restyled, and this one is
+//  a solid panel. It grows out of the button that opened it.
 //
 
 import SwiftUI
@@ -20,8 +20,7 @@ struct MenuAction: Identifiable {
 struct PopupMenu {
     /// In global coordinates.
     let source: CGRect
-    /// Groups are separated by a thick gap, actions within one by a thin line.
-    let groups: [[MenuAction]]
+    let actions: [MenuAction]
 }
 
 extension View {
@@ -97,7 +96,7 @@ private struct PopupMenuPresenter: ViewModifier {
         let gap = opensUp ? Theme.Spacing.xs : Theme.Spacing.md
         let button = UnitPoint(x: source.midX / space.size.width, y: source.midY / space.size.height)
 
-        return PopupMenuPanel(groups: menu.groups, close: close)
+        return PopupMenuPanel(actions: menu.actions, close: close)
             .padding(.trailing, max(space.size.width - source.maxX, Theme.Spacing.screenMargin))
             .padding(opensUp ? .bottom : .top, opensUp ? space.size.height - source.minY + gap : source.maxY + gap)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: opensUp ? .bottomTrailing : .topTrailing)
@@ -110,30 +109,24 @@ private struct PopupMenuPresenter: ViewModifier {
 }
 
 private struct PopupMenuPanel: View {
-    let groups: [[MenuAction]]
+    let actions: [MenuAction]
     let close: () -> Void
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.menu)
 
-        // The gaps between the groups show the darker background.
-        VStack(spacing: Theme.Spacing.xs) {
-            ForEach(groups.indices, id: \.self) { group in
-                VStack(spacing: 0) {
-                    ForEach(groups[group]) { action in
-                        if action.id != groups[group].first?.id {
-                            Theme.Colors.separator
-                                .frame(height: Theme.Size.border)
-                                .padding(.horizontal, Theme.Spacing.lg)
-                        }
-                        row(action)
-                    }
+        VStack(spacing: 0) {
+            ForEach(actions) { action in
+                if action.id != actions.first?.id {
+                    Theme.Colors.separator
+                        .frame(height: Theme.Size.border)
+                        .padding(.horizontal, Theme.Spacing.lg)
                 }
-                .background(Theme.Colors.surfaceRaised)
+                row(action)
             }
         }
         .frame(width: Theme.Size.menuWidth)
-        .background(Theme.Colors.surface)
+        .background(Theme.Colors.surfaceRaised)
         .clipShape(shape)
         .overlay { shape.strokeBorder(Theme.Colors.separator, lineWidth: Theme.Size.border) }
         .accessibilityElement(children: .contain)
@@ -174,9 +167,9 @@ private struct MenuRowButtonStyle: ButtonStyle {
     @Previewable @State var menu: PopupMenu?
     MoreButton(label: "More") { frame in
         withAnimation(Theme.Motion.base) {
-            menu = PopupMenu(source: frame, groups: [
-                [MenuAction(icon: .settings, title: "First") {}, MenuAction(icon: .notes, title: "Second") {}],
-                [MenuAction(icon: .remove, title: "Remove") {}],
+            menu = PopupMenu(source: frame, actions: [
+                MenuAction(icon: .replace, title: "Replace") {},
+                MenuAction(icon: .remove, title: "Remove") {},
             ])
         }
     }

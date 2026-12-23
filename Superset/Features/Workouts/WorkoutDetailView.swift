@@ -69,9 +69,9 @@ struct WorkoutDetailView: View {
 
     private func openMenu(for row: WorkoutExercise, from source: CGRect) {
         withAnimation(Theme.Motion.base) {
-            menu = PopupMenu(source: source, groups: [
-                [MenuAction(icon: .replace, title: "Replace") { choose(replacing: row) }],
-                [MenuAction(icon: .remove, title: "Remove") { remove(row) }],
+            menu = PopupMenu(source: source, actions: [
+                MenuAction(icon: .replace, title: "Replace") { choose(replacing: row) },
+                MenuAction(icon: .remove, title: "Remove") { remove(row) },
             ])
         }
     }
