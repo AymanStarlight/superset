@@ -352,3 +352,4 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **Measure a drag inside the scrolled page,** not on the screen. Then scrolling at the edge counts as movement and the row stays under the finger.
 - **"Unable to type-check this expression in reasonable time"** means Swift is trying too many combinations. Ours was `new == nil ? nil : .impact(…)` inside a long chain of modifiers. Move pieces into functions with a written return type.
 - **iOS 27 has `reorderable()`** for this. We didn't use it, because it goes through the system's drag and drop, and we wanted our own card and slot.
+- **Haptics come in two levels.** `sensoryFeedback` plays iOS's standard ones, and a heavy impact is the strongest. For anything else, Core Haptics lets you build your own from taps and rumbles, each with an intensity and a sharpness (`LiftHaptic.swift`). Its engine needs a moment to start, so we wake it when the press begins.

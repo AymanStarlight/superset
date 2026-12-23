@@ -37,9 +37,8 @@ struct WorkoutExerciseList: View {
             }
         }
         .background(alignment: .top) { slot }
-        .sensoryFeedback(.impact(weight: .heavy), trigger: lifted) { _, new in new != nil }
-        // A tick for every place it passes.
-        .sensoryFeedback(.selection, trigger: drag?.destination) { old, new in old != nil && new != nil }
+        // A tap for every place it passes. Lighter than picking it up.
+        .sensoryFeedback(.impact(weight: .medium), trigger: drag?.destination) { old, new in old != nil && new != nil }
     }
 
     private func inDropOrder(_ exercises: [WorkoutExercise]) -> [WorkoutExercise] {
@@ -100,6 +99,7 @@ struct WorkoutExerciseList: View {
             swipedRow = nil
             drag = ReorderDrag(id: row.id, ids: ids, heights: ids.compactMap { heights[$0] })
             lifted = drag?.id
+            if lifted != nil { LiftHaptic.play() }
         case .moved(let distance):
             if drag?.id == row.id { drag?.translation = distance }
         case .dropped:

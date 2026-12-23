@@ -50,6 +50,7 @@ private struct PressAndLift: ViewModifier {
         highlight?.cancel()
         switch phase {
         case .down:
+            LiftHaptic.prepare()
             highlight = Task {
                 try? await Task.sleep(for: highlightDelay)
                 if !Task.isCancelled { isPressed = true }
