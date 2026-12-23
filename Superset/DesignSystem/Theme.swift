@@ -38,6 +38,8 @@ enum Theme {
         static let surfaceRaised = Palette.gray800
         /// Laid at 50% over the page behind a full-height sheet.
         static let recedingPage = Palette.mauve200
+        /// Dims everything behind an open menu.
+        static let scrim = Palette.black.opacity(0.3)
 
         // Text
         static let textPrimary = Palette.white
@@ -174,6 +176,7 @@ enum Theme {
     enum Radius {
         static let control: CGFloat = 12
         static let card: CGFloat = 20
+        static let menu: CGFloat = 24
         static let sheet: CGFloat = 28
         /// Full-height sheets. The page card behind uses it too, scaled to 90%.
         static let sheetFull: CGFloat = 32
@@ -186,6 +189,8 @@ enum Theme {
         static let iconButton: CGFloat = 46
         static let pillHeight: CGFloat = 46
         static let chipHeight: CGFloat = 48
+        static let menuWidth: CGFloat = 240
+        static let menuRow: CGFloat = 53
         static let border: CGFloat = 1
     }
 

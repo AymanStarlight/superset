@@ -317,3 +317,11 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **`Self._printChanges()`** at the top of `body` prints what caused each redraw. `@self changed` means the parent passed in something new. Debugging only.
 - **Hiding the navigation bar also turns off swiping back.** `SwipeBack.swift` turns it on again.
 - **`ScrollViewReader`** gives you `scrollTo(id)`, like `element.scrollIntoView()`. The letter strip uses it.
+
+## 23. Removing things, and custom transitions
+
+- **A `Transition`** describes how a view looks before it arrives, in place (`phase.isIdentity`), and after it leaves. SwiftUI keeps the removed view on screen until it's done. Like Angular's `:enter` / `:leave`, but written as a view (`SlideUpTransition.swift`).
+- **`withAnimation { workout.remove(row) }`** animates the *data change*. The row leaving, the rest moving up and the count updating all follow from it, in sync.
+- **Identity matters:** rows are matched by `id`. With the index as the id, the *last* row would animate out, whichever one you removed (`trackBy` in Angular).
+- **SwiftData:** `context.delete(row)` alone can leave the row in `workout.exercises` until the next save, so take it out of the array too.
+- **`.accessibilityHidden(false)` isn't neutral:** it un-hides things inside that were hidden on purpose. For a menu, mark the panel `.isModal` instead.

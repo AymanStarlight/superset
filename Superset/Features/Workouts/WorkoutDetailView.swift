@@ -17,6 +17,7 @@ struct WorkoutDetailView: View {
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
     @State private var chooserPosition = PagePosition()
+    @State private var menu: PopupMenu?
 
     var body: some View {
         // The stack is inside the sheet's chrome, so the grabber stays put while
@@ -34,6 +35,10 @@ struct WorkoutDetailView: View {
                 )
             }
             .stackedSheet()
+            .popupMenu($menu)
+            .sensoryFeedback(trigger: workout.exercises.count) { old, new in
+                new < old ? .impact(weight: .medium) : nil
+            }
             // Pulling down while choosing would close the workout and lose the ticks.
             .interactiveDismissDisabled(isChoosingExercises)
     }
@@ -42,6 +47,19 @@ struct WorkoutDetailView: View {
         workout.add(selection.exercises)
         workout.modelContext?.saveNow()
         isChoosingExercises = false
+    }
+
+    private func openMenu(for row: WorkoutExercise, from source: CGRect) {
+        withAnimation(Theme.Motion.base) {
+            menu = PopupMenu(source: source, groups: [
+                [MenuAction(icon: .remove, title: "Remove") { remove(row) }],
+            ])
+        }
+    }
+
+    private func remove(_ row: WorkoutExercise) {
+        withAnimation(Theme.Motion.slow) { workout.remove(row) }
+        workout.modelContext?.saveNow()
     }
 
     private var content: some View {
@@ -67,18 +85,26 @@ struct WorkoutDetailView: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, row in
-                ListRow(title: row.exercise?.name ?? "Exercise", subtitle: Self.summary(of: row.plannedSets)) {
-                    RowBadge(icon: .check, style: .muted)
-                }
-                if index + 1 < exercises.count {
-                    SupersetLink(
-                        isLinked: exercises.isLinked(after: index),
-                        names: (row.exercise?.name ?? "Exercise", exercises[index + 1].exercise?.name ?? "Exercise")
-                    ) {
-                        exercises.toggleLink(after: index)
-                        workout.modelContext?.saveNow()
+                // One view per exercise, so the row and its link leave together.
+                VStack(alignment: .leading, spacing: 0) {
+                    ListRow(title: row.exercise?.name ?? "Exercise", subtitle: Self.summary(of: row.plannedSets)) {
+                        RowBadge(icon: .check, style: .muted)
+                    } trailing: {
+                        MoreButton(label: "More options") { openMenu(for: row, from: $0) }
+                    }
+                    if index + 1 < exercises.count {
+                        SupersetLink(
+                            isLinked: exercises.isLinked(after: index),
+                            names: (row.exercise?.name ?? "Exercise", exercises[index + 1].exercise?.name ?? "Exercise")
+                        ) {
+                            exercises.toggleLink(after: index)
+                            workout.modelContext?.saveNow()
+                        }
                     }
                 }
+                // Above the next one, so the link's larger target wins over that row.
+                .zIndex(Double(exercises.count - index))
+                .transition(SlideUpTransition())
             }
             addExercisesRow
                 // The height of a superset link, so every row is evenly spaced.

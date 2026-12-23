@@ -12,6 +12,7 @@ enum Icon {
     // Ours, drawn by design/icons/generate.py
     case check
     case close
+    case remove
     case settings
     /// Between two exercises that can become a superset.
     case supersetOff
@@ -29,6 +30,7 @@ enum Icon {
         switch self {
         case .check: Image(.iconCheck)
         case .close: Image(.iconClose)
+        case .remove: Image(.iconTrash)
         case .settings: Image(.iconSliders)
         case .supersetOff: Image(.iconSupersetOff)
         case .supersetOn: Image(.iconSupersetOn)

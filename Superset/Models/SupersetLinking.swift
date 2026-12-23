@@ -29,8 +29,16 @@ extension Array where Element: SupersetMember {
         guard index >= 0, index + 1 < count else { return }
         var links = indices.map { isLinked(after: $0) }
         links[index].toggle()
+        number(links)
+    }
 
-        // Number every run of linked exercises again: 1, 2, 3…
+    /// Call after removing an exercise: one left alone is no longer in a superset.
+    nonisolated func tidyGroups() {
+        number(indices.map { isLinked(after: $0) })
+    }
+
+    /// Numbers every run of linked exercises again: 1, 2, 3…
+    private nonisolated func number(_ links: [Bool]) {
         var group = 0
         for i in indices {
             let joinsPrevious = i > 0 && links[i - 1]

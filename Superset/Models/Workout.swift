@@ -47,6 +47,18 @@ final class Workout {
             row.workout = self
         }
     }
+
+    /// Takes an exercise out of the plan. The exercise itself and its history stay.
+    /// Its neighbours stay linked only if all three were one superset.
+    func remove(_ row: WorkoutExercise) {
+        // Deleting alone would leave it in `exercises` until the next save.
+        exercises.removeAll { $0 === row }
+        modelContext?.delete(row)
+
+        let remaining = orderedExercises
+        for (index, row) in remaining.enumerated() { row.order = index }
+        remaining.tidyGroups()
+    }
 }
 
 @Model

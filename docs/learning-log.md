@@ -165,4 +165,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 - One top bar is shared by both pages and follows the page's live position, so the arrow turns and the buttons swap in step with a push, a pop or a swipe back.
 - Release builds still compile every `#Preview`, so sample data can't be Debug-only. Build Release now and then: ours had stopped compiling without anyone noticing.
 
+**Removing one:** a "•••" menu on each row, in our own style, with Remove. The row slides up behind its own top edge while the rest close the gap (swift-concepts §23).
+
 **In my own words:** _(Ayman)_
