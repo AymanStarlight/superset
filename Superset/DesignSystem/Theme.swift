@@ -37,9 +37,11 @@ enum Theme {
         static let inset = Palette.gray900
         static let surface = Palette.gray850
         static let surfaceRaised = Palette.gray800
+        /// Buttons and chips that sit on a surface: bottom bars and sheets.
+        static let surfaceTop = Palette.gray700
         /// Laid at 50% over the page behind a full-height sheet.
         static let recedingPage = Palette.mauve200
-        /// Dims everything behind an open menu.
+        /// Dims everything behind an open menu or bottom sheet.
         static let scrim = Palette.black.opacity(0.3)
 
         // Text
@@ -60,7 +62,7 @@ enum Theme {
         /// Behind a white icon, for actions that take something away.
         static let destructive = Palette.red500
 
-        // Inverse (interval timer "work" phase)
+        // Inverse (interval timer "work" phase, active filter bar)
         enum Inverse {
             static let canvas = Palette.white
             static let surfaceRaised = Palette.gray100
@@ -182,7 +184,7 @@ enum Theme {
         static let card: CGFloat = 20
         static let menu: CGFloat = 24
         static let sheet: CGFloat = 28
-        /// Full-height sheets. The page card behind uses it too, scaled to 90%.
+        /// Full-height and bottom sheets. The page card behind uses it too, scaled to 90%.
         static let sheetFull: CGFloat = 32
         // Pills: use `Capsule()` rather than a large radius.
     }
@@ -204,6 +206,9 @@ enum Theme {
         static let fast: Animation = .snappy(duration: 0.15)
         static let base: Animation = .smooth(duration: 0.25)
         static let slow: Animation = .smooth(duration: 0.4)
+        /// Bottom sheets. iOS uses 0.344 for its own (read from a running one on 27.2),
+        /// but ours travel a much shorter way, so that felt slow.
+        static let sheet = Spring(duration: 0.2, bounce: 0)
     }
 }
 

@@ -38,12 +38,7 @@ extension View {
     /// that gesture, not the indicator.
     func stackedSheet() -> some View {
         overlay(alignment: .top) {
-            Capsule()
-                .fill(Theme.Colors.accent)
-                .frame(width: 75, height: 4)
-                .padding(.top, Theme.Spacing.xs)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            SheetGrabber()
         }
         // Clips scrolled content to the panel's rounded top.
         .mask { panel.ignoresSafeArea(edges: .bottom) }
@@ -76,6 +71,18 @@ extension View {
     /// Goes on the page that presents the sheet.
     func recedes(behind openness: SheetOpenness) -> some View {
         modifier(RecedingPage(openness: openness))
+    }
+}
+
+/// The white handle at the top of our sheets. Only a hint: the sheet handles the drag.
+struct SheetGrabber: View {
+    var body: some View {
+        Capsule()
+            .fill(Theme.Colors.accent)
+            .frame(width: 75, height: 4)
+            .padding(.top, Theme.Spacing.xs)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

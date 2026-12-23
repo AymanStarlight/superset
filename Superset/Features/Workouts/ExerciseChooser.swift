@@ -46,10 +46,14 @@ final class ExerciseSelection {
 struct ExerciseChooser: View {
     let selection: ExerciseSelection
 
+    /// Shows only exercises for this muscle. Ticks on hidden exercises stay.
+    @State private var muscle: MuscleGroup?
+    @State private var isChoosingMuscle = false
     @Query(filter: #Predicate<Exercise> { !$0.isArchived }) private var exercises: [Exercise]
 
     var body: some View {
-        let sections = Self.sections(of: exercises)
+        let shown = Self.exercises(exercises, for: muscle)
+        let sections = Self.sections(of: shown)
 
         ScrollViewReader { scroll in
             ScrollView {
@@ -57,7 +61,7 @@ struct ExerciseChooser: View {
                 // letter: `scrollTo` can't find a row inside a group that isn't built yet.
                 // That's why the gaps are padding below each item.
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    header.padding(.bottom, Theme.Spacing.xxxl)
+                    header.padding(.bottom, Theme.Spacing.xxxl).id(Self.top)
                     ForEach(sections, id: \.letter) { section in
                         letterTitle(section.letter)
                             .padding(.bottom, Theme.Spacing.xl + Theme.Spacing.xxs)
@@ -79,11 +83,23 @@ struct ExerciseChooser: View {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, _ in
                 if let exercise = selection.replacing { scroll.scrollTo(exercise.id, anchor: .center) }
             }
-            .leavesRoomForTopBar()
+            // Before the bars, so the strip is centered in the space between them.
             .overlay(alignment: .trailing) {
                 SectionIndex(available: sections.map(\.letter)) { scroll.scrollTo($0, anchor: .top) }
             }
+            .leavesRoomForTopBar()
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                MuscleFilterBar(muscle: $muscle, count: shown.count) { isChoosingMuscle = true }
+            }
+            .onChange(of: muscle) { scroll.scrollTo(Self.top, anchor: .top) }
         }
+        .bottomSheet(isPresented: $isChoosingMuscle) {
+            MuscleFilterSheet(muscles: Self.muscles(in: exercises), selected: muscle) { choice in
+                muscle = choice
+                isChoosingMuscle = false
+            }
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: muscle)
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .sensoryFeedback(.impact(weight: .medium), trigger: selection.exercises)
@@ -134,6 +150,20 @@ struct ExerciseChooser: View {
         }
         .buttonStyle(InstantButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private static let top = "top"
+
+    /// All of them, or the ones that train `muscle`.
+    static func exercises(_ exercises: [Exercise], for muscle: MuscleGroup?) -> [Exercise] {
+        guard let muscle else { return exercises }
+        return exercises.filter { $0.muscleGroups.contains(muscle) }
+    }
+
+    /// The muscles worth offering as a filter, A–Z. Ones without exercises are left
+    /// out, so a filter never leads to an empty list.
+    static func muscles(in exercises: [Exercise]) -> [MuscleGroup] {
+        Set(exercises.flatMap(\.muscleGroups)).sorted { $0.name < $1.name }
     }
 
     struct LetterSection {

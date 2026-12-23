@@ -21,7 +21,10 @@ enum Icon {
 
     // Apple's SF Symbols
     case add
+    case clear
     case disclosure
+    /// On a button that opens choices.
+    case expand
     case more
     case nextBelow
     case nextForward
@@ -37,7 +40,9 @@ enum Icon {
         case .supersetOff: Image(.iconSupersetOff)
         case .supersetOn: Image(.iconSupersetOn)
         case .add: Image(systemName: "plus")
+        case .clear: Image(systemName: "xmark")
         case .disclosure: Image(systemName: "chevron.right")
+        case .expand: Image(systemName: "chevron.down")
         case .more: Image(systemName: "ellipsis")
         case .nextBelow: Image(systemName: "arrow.down")
         case .nextForward: Image(systemName: "arrow.right")

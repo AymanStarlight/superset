@@ -11,6 +11,13 @@ import SwiftData
 
 enum MuscleGroup: String, Codable, CaseIterable {
     case chest, back, shoulders, biceps, triceps, legs, glutes, core, fullBody, cardio
+
+    var name: String {
+        switch self {
+        case .fullBody: "Full body"
+        default: rawValue.capitalized
+        }
+    }
 }
 
 @Model

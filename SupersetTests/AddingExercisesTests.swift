@@ -61,6 +61,19 @@ struct AddingExercisesTests {
         #expect(Set(names).count == names.count)
     }
 
+    @Test func filteringKeepsEveryExerciseForTheMuscle() {
+        let row = Exercise(name: "Row", muscleGroups: [.back, .biceps])
+        let curl = Exercise(name: "Curl", muscleGroups: [.biceps])
+        let plank = Exercise(name: "Plank", muscleGroups: [.core])
+        let all = [row, curl, plank]
+
+        #expect(ExerciseChooser.exercises(all, for: .biceps) == [row, curl])
+        #expect(ExerciseChooser.exercises(all, for: .back) == [row])
+        #expect(ExerciseChooser.exercises(all, for: nil) == all)
+        // Only muscles that lead somewhere, A–Z.
+        #expect(ExerciseChooser.muscles(in: all) == [.back, .biceps, .core])
+    }
+
     @Test func sectionsAreAlphabetical() {
         let sections = ExerciseChooser.sections(of: ["Squat", "Bench press", "élévation", "Barbell row", "21s"].map(exercise))
         #expect(sections.map(\.letter) == ["#", "B", "E", "S"])

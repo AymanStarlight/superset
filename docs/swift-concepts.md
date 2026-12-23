@@ -329,3 +329,15 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **`UIGestureRecognizerRepresentable`** brings a UIKit gesture into SwiftUI. We need it because a UIKit gesture can refuse to start (`gestureRecognizerShouldBegin`): only sideways drags count, so scrolling and pulling the sheet down keep working (`SwipeOpen.swift`).
 - **Hand the finger's speed to the spring** (`initialVelocity`), or the row visibly changes pace when you let go.
 - **`.geometryGroup()`** makes a view move as one piece. Normally each child animates its own position, so a child with animations turned off jumps to the end while the rest slides.
+
+## 24. Writing your own layout, and sheets on sheets
+
+- **The `Layout` protocol** is how you build something like `flex-wrap`, which SwiftUI doesn't have. It asks two questions: how big are you in this much space (`sizeThatFits`), and where does each child go (`placeSubviews`). Used by `FlowLayout.swift` for the muscle chips.
+- **Layouts can run off the main thread**, so they can't read main-actor values like `Theme` as defaults. Pass the numbers in; Swift 6 refuses to compile it otherwise.
+- **iOS floats its own short sheets** with gaps around them, and there's no setting to turn that off. `BottomSheet.swift` is ours: a see-through `fullScreenCover` with a scrim and a panel we slide with `offset`.
+- **Keep the safe area out of anything that moves.** A panel that reads the safe area itself gets a new layout while it slides off screen (ours jumped 34pt). Measure it once in a `GeometryReader` outside and pass the number in.
+- **`.geometryGroup()`** makes a view move as one piece. Normally each child animates to its final place on its own, so a child with animations off (our instant chips) jumps there while its parent is still sliding.
+- **Matching a system animation:** print the running `CASpringAnimation` from the view's layer instead of guessing. iOS sheets use mass 3, stiffness 1000, and no bounce, which is `Spring(duration: 0.344, bounce: 0)` in SwiftUI. Our bottom sheet uses 0.2: it travels a third of the way, so the same time looked slow. `interpolatingSpring(_:initialVelocity:)` continues at the finger's speed after a flick.
+- **`highPriorityGesture`** lets a drag that starts on a button win over the button, so dragging the sheet never presses a chip.
+- **Corners at the screen's edge:** a panel that touches the edges keeps square bottom corners, and the screen's own rounding cuts them, so it fits every iPhone. Only something floating near a corner has to follow the phone's radius (`ConcentricRectangle` does that).
+- **`safeAreaInset(edge: .bottom)`** adds a bar the list scrolls behind and still leaves room for. Its background runs on under the home indicator while its buttons stay above it, like `padding-bottom: env(safe-area-inset-bottom)`.

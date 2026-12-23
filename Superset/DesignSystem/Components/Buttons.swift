@@ -11,8 +11,8 @@ import SwiftUI
 /// How loud a button is. `.primary` is the one main action on a screen.
 enum ButtonProminence { case primary, secondary, outline }
 
-/// For anything that switches on and off. No press effect: even `.plain` fades a button while it's held down. Here the
-/// color change and the haptic are the feedback.
+/// For anything that switches on and off. No press effect: even `.plain` fades a
+/// button while it's held down. Here the color change and the haptic are the feedback.
 struct InstantButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -30,6 +30,9 @@ struct PillButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .textStyle(.label)
+            // Always as wide as its text; whatever is beside it gives way instead.
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(foreground)
             .padding(.horizontal, Theme.Spacing.lg)
             .frame(minHeight: Theme.Size.pillHeight)
@@ -54,6 +57,21 @@ struct PillButtonStyle: ButtonStyle {
         case .secondary: Theme.Colors.surfaceRaised
         case .outline: .clear
         }
+    }
+}
+
+/// One of several choices in a sheet. Changes instantly, like a checkbox.
+struct ChipButtonStyle: ButtonStyle {
+    let isSelected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .textStyle(.label)
+            .foregroundStyle(isSelected ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
+            .padding(.horizontal, Theme.Spacing.lg)
+            .frame(minHeight: Theme.Size.pillHeight)
+            .background(isSelected ? Theme.Colors.accent : Theme.Colors.surfaceTop, in: .capsule)
+            .transaction { $0.animation = nil }
     }
 }
 

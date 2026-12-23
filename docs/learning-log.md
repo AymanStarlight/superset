@@ -171,4 +171,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Opening at a row:** two things stopped Replace from opening at the current exercise. `scrollTo` can't find a row nested in a group a lazy stack hasn't built, and adding the top bar's space resets the scroll position. Logging the scroll geometry showed both; guessing at timing didn't.
 
+**Muscle filter:** a bar under the list and a sheet of muscles. Ticks on hidden exercises stay, and only muscles that have exercises are offered, so there's no empty state (swift-concepts §24).
+
+**Our own bottom sheet:** iOS floats short sheets and dims unevenly over another sheet, so we built one. Matching iOS's spring exactly still felt slow, because this sheet travels a third of the way; 0.2s felt right. Good case-study material: measure first, then tune by feel.
+
 **In my own words:** _(Ayman)_
