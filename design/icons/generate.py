@@ -21,8 +21,8 @@ MEDIUM = 1.27
 K = 0.5523  # how far a Bezier handle sits to draw a quarter circle
 
 
-def line(x1, y1, x2, y2):
-    """A straight stroke with round ends."""
+def line(x1, y1, x2, y2, flat_start=False):
+    """A straight stroke with round ends. flat_start cuts the first end square."""
     def draw(w):
         r = w / 2
         length = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
@@ -31,11 +31,13 @@ def line(x1, y1, x2, y2):
         def p(x, y, a, n):
             return (x + (a * ux + n * nx) * r, y + (a * uy + n * ny) * r)
         s, e = (x1, y1), (x2, y2)
-        return [
+        path = [
             ("M", p(*s, 0, -1)), ("L", p(*e, 0, -1)),
             ("C", p(*e, K, -1), p(*e, 1, -K), p(*e, 1, 0)),
             ("C", p(*e, 1, K), p(*e, K, 1), p(*e, 0, 1)),
             ("L", p(*s, 0, 1)),
+        ]
+        return path if flat_start else path + [
             ("C", p(*s, -K, 1), p(*s, -1, K), p(*s, -1, 0)),
             ("C", p(*s, -1, -K), p(*s, -K, -1), p(*s, 0, -1)),
         ]
@@ -65,6 +67,27 @@ def arch(radius, top, foot, flip=1):
     return draw
 
 
+def bracket(half, closed, open, radius):
+    """Three sides of a box with round corners, from y=closed to flat ends at y=open."""
+    def draw(w):
+        h, d = w / 2, 1 if open > closed else -1
+        turn = closed + d * radius  # where the sides end and the corners begin
+        def side(offset, back):
+            reach, x = radius + offset, half - radius
+            quarter = [(reach, 0), (reach, K * reach), (K * reach, reach), (0, reach)]
+            left = [(-x - a, turn - d * b) for a, b in quarter]
+            right = [(x + a, turn - d * b) for a, b in reversed(quarter)]
+            points = [(-half - offset, open), *left, *right, (half + offset, open)]
+            return points[::-1] if back else points
+        def draw_side(points, start):
+            a, l0, l1, l2, l3, r0, r1, r2, r3, b = points
+            return [(start, a), ("L", l0), ("C", l1, l2, l3), ("L", r0), ("C", r1, r2, r3), ("L", b)]
+        path = draw_side(side(h, False), "M") + draw_side(side(-h, True), "L")
+        # Overlapping shapes must all run clockwise, or iOS cuts a hole where they meet.
+        return [(cmd, *[(x * d, y) for x, y in pts]) for cmd, *pts in path]
+    return draw
+
+
 HALVES = [arch(23, -46, -9), arch(23, -46, -9, flip=-1)]
 # name: (strokes, line thickness compared to the other icons)
 ICONS = {
@@ -75,13 +98,12 @@ ICONS = {
         line(-40, 20, -6, 20), line(14, 4, 14, 36), line(14, 20, 40, 20),
     ], 1),
     "icon.trash": ([
-        line(-39, -27, 39, -27), line(-15, -27, -15, -43), line(-15, -43, 15, -43), line(15, -43, 15, -27),
-        line(-29, -27, -29, 41), line(-29, 41, 29, 41), line(29, 41, 29, -27),
-    ], 1),
+        line(-41, -27, 41, -27), bracket(18, -45.5, -27, 8), bracket(32.5, 46, -27, 8.5),
+    ], 0.87),
     "icon.replace": ([
-        line(-23, -22, 45, -22), line(19, -44, 45, -22), line(45, -22, 19, 0),
-        line(23, 22, -45, 22), line(-19, 0, -45, 22), line(-45, 22, -19, 44),
-    ], 1),
+        line(-23, -22.7, 41, -22.7, flat_start=True), line(22.3, -41.4, 41, -22.7), line(41, -22.7, 22.3, -4),
+        line(23, 22.7, -41, 22.7, flat_start=True), line(-22.3, 4, -41, 22.7), line(-41, 22.7, -22.3, 41.4),
+    ], 0.87),
     "icon.superset.off": (HALVES, 1),
     "icon.superset.on": (HALVES + [line(0, -23, 0, 23)], 1),
 }
