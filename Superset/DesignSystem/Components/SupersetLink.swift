@@ -14,6 +14,8 @@ struct SupersetLink: View {
     let isLinked: Bool
     /// The exercises above and below, for VoiceOver.
     let names: (String, String)
+    /// Draws only this half, for lists where each row owns its side of the link.
+    var half: VerticalEdge?
     let action: () -> Void
 
     var body: some View {
@@ -22,16 +24,34 @@ struct SupersetLink: View {
                 .font(.title3.weight(.medium))
                 .foregroundStyle(isLinked ? Theme.Colors.accent : Theme.Colors.borderStrong)
                 .frame(width: Theme.Size.iconButton, height: Theme.Spacing.lg)
-                // Reaches into the gaps above and below, for a 44pt target.
-                .contentShape(.rect.inset(by: -Theme.Spacing.sm))
+                .frame(height: half == nil ? nil : Theme.Spacing.lg / 2, alignment: half == .bottom ? .bottom : .top)
+                // Cuts at the middle only, so large text sizes aren't clipped outside.
+                .mask { Rectangle().padding(outerEdges, -Theme.Spacing.lg) }
+                // Reaches into the gaps around it. Both halves together make 44pt.
+                .padding(outerEdges, Theme.Spacing.sm)
+                .contentShape(.rect)
+                .padding(outerEdges, -Theme.Spacing.sm)
         }
         .buttonStyle(InstantButtonStyle())
-        .sensoryFeedback(.impact(weight: .medium), trigger: isLinked)
+        .sensoryFeedback(trigger: isLinked) { _, _ in
+            // Two halves of one link: only one of them speaks and taps.
+            half == .bottom ? nil : .impact(weight: .medium)
+        }
         // Above its neighbours, so the larger target wins over the rows.
         .zIndex(1)
         .accessibilityLabel("Superset \(names.0) with \(names.1)")
         .accessibilityAddTraits(.isToggle)
         .accessibilityValue(isLinked ? "On" : "Off")
+        .accessibilityHidden(half == .bottom)
+    }
+
+    /// Every side but the one where the halves meet.
+    private var outerEdges: Edge.Set {
+        switch half {
+        case nil: .all
+        case .top: [.top, .horizontal]
+        case .bottom: [.bottom, .horizontal]
+        }
     }
 }
 

@@ -18,6 +18,8 @@ struct WorkoutDetailView: View {
     @State private var selection = ExerciseSelection()
     @State private var chooserPosition = PagePosition()
     @State private var menu: PopupMenu?
+    /// The row showing its swipe buttons.
+    @State private var swipedRow: WorkoutExercise.ID?
 
     var body: some View {
         // The stack is inside the sheet's chrome, so the grabber stays put while
@@ -71,6 +73,9 @@ struct WorkoutDetailView: View {
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.bottom, Theme.Spacing.xxl)
         }
+        // Touching anything else closes an open row.
+        .onScrollPhaseChange { _, phase in if phase == .interacting { swipedRow = nil } }
+        .simultaneousGesture(TapGesture().onEnded { swipedRow = nil })
         .leavesRoomForTopBar()
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -85,23 +90,20 @@ struct WorkoutDetailView: View {
 
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, row in
-                // One view per exercise, so the row and its link leave together.
-                VStack(alignment: .leading, spacing: 0) {
-                    ListRow(title: row.exercise?.name ?? "Exercise", subtitle: Self.summary(of: row.plannedSets)) {
-                        RowBadge(icon: .check, style: .muted)
-                    } trailing: {
-                        MoreButton(label: "More options") { openMenu(for: row, from: $0) }
-                    }
-                    if index + 1 < exercises.count {
-                        SupersetLink(
-                            isLinked: exercises.isLinked(after: index),
-                            names: (row.exercise?.name ?? "Exercise", exercises[index + 1].exercise?.name ?? "Exercise")
-                        ) {
-                            exercises.toggleLink(after: index)
-                            workout.modelContext?.saveNow()
-                        }
-                    }
-                }
+                WorkoutExerciseRow(
+                    title: name(of: row),
+                    subtitle: Self.summary(of: row.plannedSets),
+                    linkAbove: link(after: index - 1, in: exercises),
+                    linkBelow: link(after: index, in: exercises),
+                    isOpen: Binding { swipedRow == row.id } set: { isOpen in
+                        if isOpen { swipedRow = row.id } else if swipedRow == row.id { swipedRow = nil }
+                    },
+                    onSwipe: { if swipedRow != row.id { swipedRow = nil } },
+                    onMore: { openMenu(for: row, from: $0) },
+                    // Replacing comes next; for now it only closes the row.
+                    onReplace: { swipedRow = nil },
+                    onRemove: { remove(row) }
+                )
                 // Above the next one, so the link's larger target wins over that row.
                 .zIndex(Double(exercises.count - index))
                 .transition(SlideUpTransition())
@@ -109,6 +111,19 @@ struct WorkoutDetailView: View {
             addExercisesRow
                 // The height of a superset link, so every row is evenly spaced.
                 .padding(.top, exercises.isEmpty ? 0 : Theme.Spacing.lg)
+        }
+    }
+
+    private func name(of row: WorkoutExercise) -> String { row.exercise?.name ?? "Exercise" }
+
+    private func link(after index: Int, in exercises: [WorkoutExercise]) -> NeighborLink? {
+        guard index >= 0, index + 1 < exercises.count else { return nil }
+        return NeighborLink(
+            isLinked: exercises.isLinked(after: index),
+            names: (name(of: exercises[index]), name(of: exercises[index + 1]))
+        ) {
+            exercises.toggleLink(after: index)
+            workout.modelContext?.saveNow()
         }
     }
 

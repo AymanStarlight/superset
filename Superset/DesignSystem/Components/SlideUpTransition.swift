@@ -12,7 +12,7 @@ struct SlideUpTransition: Transition {
         content
             .visualEffect { view, row in view.offset(y: phase.isIdentity ? 0 : -row.size.height) }
             .opacity(phase.isIdentity ? 1 : 0)
-            // The badge's ring sticks out a little at the sides.
-            .mask { Rectangle().padding(.horizontal, -Theme.Spacing.xs) }
+            // Up to the screen's edges, for a row that was swiped aside.
+            .mask { Rectangle().padding(.horizontal, -Theme.Spacing.screenMargin) }
     }
 }

@@ -13,6 +13,7 @@ enum Icon {
     case check
     case close
     case remove
+    case replace
     case settings
     /// Between two exercises that can become a superset.
     case supersetOff
@@ -31,6 +32,7 @@ enum Icon {
         case .check: Image(.iconCheck)
         case .close: Image(.iconClose)
         case .remove: Image(.iconTrash)
+        case .replace: Image(.iconReplace)
         case .settings: Image(.iconSliders)
         case .supersetOff: Image(.iconSupersetOff)
         case .supersetOn: Image(.iconSupersetOn)

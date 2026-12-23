@@ -26,6 +26,7 @@ enum Theme {
         static let gray100 = Color(hex: 0xE9E9EB)
         static let white = Color(hex: 0xFFFFFF)
         static let mauve200 = Color(hex: 0xD6CEE6)
+        static let red500 = Color(hex: 0xDD2330)
     }
 
     // MARK: - Colors
@@ -55,6 +56,9 @@ enum Theme {
         // Accent
         static let accent = Palette.white
         static let accentTrack = Palette.gray800
+
+        /// Behind a white icon, for actions that take something away.
+        static let destructive = Palette.red500
 
         // Inverse (interval timer "work" phase)
         enum Inverse {

@@ -325,3 +325,7 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **Identity matters:** rows are matched by `id`. With the index as the id, the *last* row would animate out, whichever one you removed (`trackBy` in Angular).
 - **SwiftData:** `context.delete(row)` alone can leave the row in `workout.exercises` until the next save, so take it out of the array too.
 - **`.accessibilityHidden(false)` isn't neutral:** it un-hides things inside that were hidden on purpose. For a menu, mark the panel `.isModal` instead.
+- **Try the system version first.** Since iOS 27, `.swipeActionsContainer()` allows `.swipeActions` in any scroll view. It took five minutes to try and showed exactly what we couldn't change: the buttons always grow in. That's a good reason to write your own; "I didn't know it existed" isn't.
+- **`UIGestureRecognizerRepresentable`** brings a UIKit gesture into SwiftUI. We need it because a UIKit gesture can refuse to start (`gestureRecognizerShouldBegin`): only sideways drags count, so scrolling and pulling the sheet down keep working (`SwipeOpen.swift`).
+- **Hand the finger's speed to the spring** (`initialVelocity`), or the row visibly changes pace when you let go.
+- **`.geometryGroup()`** makes a view move as one piece. Normally each child animates its own position, so a child with animations turned off jumps to the end while the rest slides.
