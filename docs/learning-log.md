@@ -165,6 +165,10 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 - One top bar is shared by both pages and follows the page's live position, so the arrow turns and the buttons swap in step with a push, a pop or a swipe back.
 - Release builds still compile every `#Preview`, so sample data can't be Debug-only. Build Release now and then: ours had stopped compiling without anyone noticing.
 
-**Removing one:** a "•••" menu on each row, in our own style, with Remove. The row slides up behind its own top edge while the rest close the gap (swift-concepts §23). Swiping a row left uncovers Replace (not wired yet) and Remove. Apple's new `swipeActionsContainer()` worked at once, but always grows its buttons in, so we built our own.
+**Removing one:** a "•••" menu on each row, in our own style, with Remove. The row slides up behind its own top edge while the rest close the gap (swift-concepts §23). Swiping a row left uncovers Replace and Remove. Replace reuses the exercise list with radio buttons and keeps the planned sets (Ayman's call). Apple's new `swipeActionsContainer()` worked at once, but always grows its buttons in, so we built our own.
+
+**Editing the whole list:** "Add exercises" opens with the workout's exercises ticked, and unticking one removes it on Done. The page edits a copy, so going back changes nothing. Kept exercises keep their sets and supersets.
+
+**Opening at a row:** two things stopped Replace from opening at the current exercise. `scrollTo` can't find a row nested in a group a lazy stack hasn't built, and adding the top bar's space resets the scroll position. Logging the scroll geometry showed both; guessing at timing didn't.
 
 **In my own words:** _(Ayman)_

@@ -48,6 +48,21 @@ final class Workout {
         }
     }
 
+    /// Makes the plan hold exactly these exercises. Ones it already has keep their
+    /// place, sets and superset; new ones go at the end.
+    func setExercises(_ chosen: [Exercise]) {
+        for row in orderedExercises {
+            if let exercise = row.exercise, !chosen.contains(exercise) { remove(row) }
+        }
+        let current = exercises.compactMap(\.exercise)
+        add(chosen.filter { !current.contains($0) })
+    }
+
+    /// Swaps the exercise in a row. Its place, planned sets and superset stay.
+    func replace(_ row: WorkoutExercise, with exercise: Exercise) {
+        row.exercise = exercise
+    }
+
     /// Takes an exercise out of the plan. The exercise itself and its history stay.
     /// Its neighbours stay linked only if all three were one superset.
     func remove(_ row: WorkoutExercise) {

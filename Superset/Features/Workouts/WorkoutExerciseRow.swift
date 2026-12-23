@@ -61,6 +61,7 @@ struct WorkoutExerciseRow: View {
                 // Gone by halfway: next to the buttons it would look like a third one.
                 .opacity(1 - min(-offset / (distance / 2), 1))
         }
+        .accessibilityAction(named: "Replace", onReplace)
         .accessibilityAction(named: "Remove", onRemove)
         // While open, a tap anywhere on the row closes it.
         .overlay {

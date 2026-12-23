@@ -2,21 +2,41 @@
 //  ExerciseChooser.swift
 //  Superset
 //
-//  Pick one or more exercises from the A–Z list. Doesn't know about workouts:
-//  whoever shows it owns the selection, so a session can use it later too.
+//  The A–Z list of exercises: tick the ones a workout should have, or pick one
+//  replacement. Doesn't know about workouts: whoever shows it owns the
+//  selection, so a session can use it later too.
 //
 
 import SwiftData
 import SwiftUI
 
-/// The picked exercises, in the order they were tapped.
+/// The ticked exercises. New ones follow in the order they were tapped.
 @Observable
 final class ExerciseSelection {
-    var exercises: [Exercise] = []
+    private(set) var exercises: [Exercise] = []
+    /// The exercise to find a replacement for. When set, only one can be picked.
+    private(set) var replacing: Exercise?
+    /// What the workout had when the chooser opened. A copy, because Done changes
+    /// the workout while the page is still sliding out.
+    private(set) var current: [Exercise] = []
 
-    func toggle(_ exercise: Exercise) {
-        if let index = exercises.firstIndex(of: exercise) {
-            exercises.remove(at: index)
+    /// Call before showing the chooser. It opens on how things are now: the
+    /// workout's exercises ticked, or the one being replaced selected.
+    func start(with current: [Exercise], replacing exercise: Exercise? = nil) {
+        self.current = current
+        replacing = exercise
+        exercises = exercise.map { [$0] } ?? current
+    }
+
+    /// Only an empty workout with nothing ticked has nothing to finish.
+    var canFinish: Bool { !exercises.isEmpty || !current.isEmpty }
+
+    func pick(_ exercise: Exercise) {
+        if replacing != nil {
+            // Like any radio button: tapping it again doesn't switch it off.
+            exercises = [exercise]
+        } else if exercises.contains(exercise) {
+            exercises.removeAll { $0 == exercise }
         } else {
             exercises.append(exercise)
         }
@@ -24,8 +44,6 @@ final class ExerciseSelection {
 }
 
 struct ExerciseChooser: View {
-    /// Already in the workout. They're labelled, but can be picked again.
-    var alreadyAdded: [Exercise] = []
     let selection: ExerciseSelection
 
     @Query(filter: #Predicate<Exercise> { !$0.isArchived }) private var exercises: [Exercise]
@@ -35,18 +53,32 @@ struct ExerciseChooser: View {
 
         ScrollViewReader { scroll in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
-                    header
+                // Letters and rows sit directly in the lazy stack, not in a stack per
+                // letter: `scrollTo` can't find a row inside a group that isn't built yet.
+                // That's why the gaps are padding below each item.
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    header.padding(.bottom, Theme.Spacing.xxxl)
                     ForEach(sections, id: \.letter) { section in
-                        sectionView(section).id(section.letter)
+                        letterTitle(section.letter)
+                            .padding(.bottom, Theme.Spacing.xl + Theme.Spacing.xxs)
+                            .id(section.letter)
+                        ForEach(section.exercises) { exercise in
+                            row(exercise)
+                                .padding(.bottom, exercise == section.exercises.last ? Theme.Spacing.xxxl : Theme.Spacing.lg)
+                                .id(exercise.id)
+                        }
                     }
                 }
-                .padding(.bottom, Theme.Spacing.xxxl)
                 .padding(.leading, Theme.Spacing.screenMargin)
                 // Room for the letter strip.
                 .padding(.trailing, Theme.Spacing.screenMargin + Theme.Spacing.lg)
             }
             .scrollIndicators(.hidden)
+            // Opens at the exercise being replaced. Making room for the top bar puts the
+            // list back at the top, so anything earlier (`onAppear`, `task`) is undone.
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, _ in
+                if let exercise = selection.replacing { scroll.scrollTo(exercise.id, anchor: .center) }
+            }
             .leavesRoomForTopBar()
             .overlay(alignment: .trailing) {
                 SectionIndex(available: sections.map(\.letter)) { scroll.scrollTo($0, anchor: .top) }
@@ -59,38 +91,48 @@ struct ExerciseChooser: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("Add exercises")
+            Text(selection.replacing == nil ? "Add exercises" : "Replace exercise")
                 .textStyle(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text(selection.exercises.isEmpty ? "Pick the ones you want to add" : "\(selection.exercises.count) selected")
+            Text(hint)
                 .textStyle(.caption)
         }
         .foregroundStyle(Theme.Colors.textPrimary)
         .padding(.bottom, Theme.Spacing.xxs)
     }
 
-    private func sectionView(_ section: LetterSection) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xl + Theme.Spacing.xxs) {
-            Text(section.letter)
-                .textStyle(.title2)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                ForEach(section.exercises) { row($0) }
-            }
+    private var hint: String {
+        if let replacing = selection.replacing {
+            selection.exercises.first.flatMap { $0 == replacing ? nil : "\($0.name) selected" } ?? "Pick one to replace \(replacing.name)"
+        } else {
+            selection.exercises.isEmpty ? "Pick the ones you want to add" : "\(selection.exercises.count) selected"
         }
+    }
+
+    private func letterTitle(_ letter: String) -> some View {
+        Text(letter)
+            .textStyle(.title2)
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func row(_ exercise: Exercise) -> some View {
         let isSelected = selection.exercises.contains(exercise)
+        // While adding, the tick already says so.
+        let isElsewhereInWorkout = selection.replacing != nil && exercise != selection.replacing
+            && selection.current.contains(exercise)
 
-        return Button { selection.toggle(exercise) } label: {
-            ListRow(title: exercise.name, subtitle: alreadyAdded.contains(exercise) ? "In this workout" : nil) {
-                RowCheckbox(isOn: isSelected)
+        return Button { selection.pick(exercise) } label: {
+            ListRow(title: exercise.name, subtitle: isElsewhereInWorkout ? "In this workout" : nil) {
+                if selection.replacing == nil {
+                    RowCheckbox(isOn: isSelected)
+                } else {
+                    RowRadio(isOn: isSelected)
+                }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(InstantButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

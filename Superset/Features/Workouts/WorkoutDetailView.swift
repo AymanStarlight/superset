@@ -16,6 +16,8 @@ struct WorkoutDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
+    /// The row the chooser is finding a replacement for. nil when adding.
+    @State private var rowToReplace: WorkoutExercise?
     @State private var chooserPosition = PagePosition()
     @State private var menu: PopupMenu?
     /// The row showing its swipe buttons.
@@ -30,10 +32,10 @@ struct WorkoutDetailView: View {
                     chooser: chooserPosition,
                     isChoosing: isChoosingExercises,
                     canStart: !workout.exercises.isEmpty,
-                    canFinish: !selection.exercises.isEmpty,
+                    canFinish: selection.canFinish,
                     onArrow: { if isChoosingExercises { isChoosingExercises = false } else { dismiss() } },
                     onStart: onStart,
-                    onDone: addSelection
+                    onDone: useSelection
                 )
             }
             .stackedSheet()
@@ -45,8 +47,22 @@ struct WorkoutDetailView: View {
             .interactiveDismissDisabled(isChoosingExercises)
     }
 
-    private func addSelection() {
-        workout.add(selection.exercises)
+    /// Opens the chooser: to add and remove exercises, or to replace the one in `row`.
+    private func choose(replacing row: WorkoutExercise? = nil) {
+        // Set here, not on Done, so nothing changes while the page slides out.
+        selection.start(with: workout.orderedExercises.compactMap(\.exercise), replacing: row?.exercise)
+        rowToReplace = row
+        swipedRow = nil
+        isChoosingExercises = true
+    }
+
+    private func useSelection() {
+        if let rowToReplace {
+            guard let exercise = selection.exercises.first else { return }
+            workout.replace(rowToReplace, with: exercise)
+        } else {
+            workout.setExercises(selection.exercises)
+        }
         workout.modelContext?.saveNow()
         isChoosingExercises = false
     }
@@ -54,6 +70,7 @@ struct WorkoutDetailView: View {
     private func openMenu(for row: WorkoutExercise, from source: CGRect) {
         withAnimation(Theme.Motion.base) {
             menu = PopupMenu(source: source, groups: [
+                [MenuAction(icon: .replace, title: "Replace") { choose(replacing: row) }],
                 [MenuAction(icon: .remove, title: "Remove") { remove(row) }],
             ])
         }
@@ -81,7 +98,7 @@ struct WorkoutDetailView: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         .allowsSwipeBack()
         .navigationDestination(isPresented: $isChoosingExercises) {
-            AddExercisesPage(workout: workout, selection: selection, position: chooserPosition)
+            AddExercisesPage(selection: selection, position: chooserPosition)
         }
     }
 
@@ -100,8 +117,7 @@ struct WorkoutDetailView: View {
                     },
                     onSwipe: { if swipedRow != row.id { swipedRow = nil } },
                     onMore: { openMenu(for: row, from: $0) },
-                    // Replacing comes next; for now it only closes the row.
-                    onReplace: { swipedRow = nil },
+                    onReplace: { choose(replacing: row) },
                     onRemove: { remove(row) }
                 )
                 // Above the next one, so the link's larger target wins over that row.
@@ -129,9 +145,7 @@ struct WorkoutDetailView: View {
 
     private var addExercisesRow: some View {
         Button {
-            // Cleared here, not on Done, so the ticks don't vanish while it slides out.
-            selection.exercises = []
-            isChoosingExercises = true
+            choose()
         } label: {
             ListRow(title: "Add exercises") {
                 RowBadge(icon: .add)
@@ -181,12 +195,11 @@ struct WorkoutDetailView: View {
 /// new array and closure each time. That counts as a change and triggers the next
 /// update, which froze the app. This only holds the same three objects, so it stays equal.
 private struct AddExercisesPage: View {
-    let workout: Workout
     let selection: ExerciseSelection
     let position: PagePosition
 
     var body: some View {
-        ExerciseChooser(alreadyAdded: workout.exercises.compactMap(\.exercise), selection: selection)
+        ExerciseChooser(selection: selection)
             .reportsPosition(to: position)
     }
 }

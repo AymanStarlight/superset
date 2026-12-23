@@ -97,7 +97,7 @@ struct RowBadge: View {
     }
 }
 
-/// The square at the start of a row you can pick.
+/// The square at the start of a row, when you can pick several.
 struct RowCheckbox: View {
     let isOn: Bool
 
@@ -116,6 +116,23 @@ struct RowCheckbox: View {
     }
 }
 
+/// The circle at the start of a row, when you can pick only one.
+struct RowRadio: View {
+    let isOn: Bool
+
+    var body: some View {
+        Circle()
+            .fill(isOn ? Theme.Colors.accent : Theme.Colors.surfaceRaised)
+            .strokeBorder(isOn ? .clear : Theme.Colors.separator, lineWidth: 1.5)
+            .overlay {
+                if isOn {
+                    Circle().fill(Theme.Colors.textOnAccent).padding(Theme.Spacing.md)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
 #Preview {
     VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
         ListRow(title: "Bench press", subtitle: "1 warm-up · 2 sets · 1 drop") { RowBadge(icon: .check, style: .muted) }
@@ -126,6 +143,8 @@ struct RowCheckbox: View {
         }
         ListRow(title: "Squat") { RowCheckbox(isOn: false) }
         ListRow(title: "Dips") { RowCheckbox(isOn: true) }
+        ListRow(title: "Plank") { RowRadio(isOn: false) }
+        ListRow(title: "Pull up") { RowRadio(isOn: true) }
     }
     .padding(Theme.Spacing.screenMargin)
     .frame(maxHeight: .infinity, alignment: .top)
