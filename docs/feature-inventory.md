@@ -58,7 +58,7 @@ Preferred unit (kg/lbs), rest timer default, sound volume, reminders, Apple Heal
 
 ```
 Exercise          name, muscleGroups[], equipment, instructions[], isCustom, isArchived, notes
-Workout           name, notes, type (push/pull/…), schedule (weekdays | everyNDays), order      ← structure only, no weights/reps
+Workout           name, notes, targets (muscles), schedule (weekdays | everyNDays), order      ← structure only, no weights/reps
   └ WorkoutExercise   order, exercise → Exercise, supersetGroup?, plannedSets [kind]
 Session           title (snapshot), startedAt, endedAt, workout → Workout? (nullify)
   └ SessionExercise   order, exercise → Exercise, supersetGroup?        (cascade)
@@ -67,9 +67,11 @@ BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
-**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, alert in the Live Activity at the end), editing the exercises, Finish sheet with log or discard, which asks to update the plan when the workout differed from it; a bar on the home screen and a Live Activity while it runs, both switching to the rest between sets, and the Live Activity to the open exercise's sets; **not yet:** choosing the rest length, workout settings), notes per workout and per exercise that are there again next time, exercise logging (pull past the end or the top of an exercise to go to the next or previous one; the name moves into the top bar once half of the big title has scrolled away).
+**Screens built:** Workouts grid (streak, cooldown ring and what's up today; no folders or widgets yet), new workout (type, muscles for a custom one, name, schedule; **not yet:** editing or deleting a workout, choosing the layout), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, alert in the Live Activity at the end), editing the exercises, Finish sheet with log or discard, which asks to update the plan when the workout differed from it; a bar on the home screen and a Live Activity while it runs, both switching to the rest between sets, and the Live Activity to the open exercise's sets; **not yet:** choosing the rest length, workout settings), notes per workout and per exercise that are there again next time, exercise logging (pull past the end or the top of an exercise to go to the next or previous one; the name moves into the top bar once half of the big title has scrolled away).
 
-**Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. **Not yet:** workout type and schedule, `BodyMetric` and `Folder`. These get added with the screens that need them.
+**Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. A workout has `targets` (muscles) and a `schedule` ([ADR 0012](decisions/0012-schedule-streak-and-cooldown.md)). **Not yet:** `BodyMetric` and `Folder`. These get added with the screens that need them.
+
+**Before shipping:** write our own descriptions for the workout types (`WorkoutKind.summary`). They're the reference app's wording for now.
 
 Key distinction: **Workout = plan (structure)** and **Session = one performance (numbers)**. "Previous" values, progress charts and PRs are all queries over `SetEntry` per `Exercise`. See [ADR 0002](decisions/0002-workout-vs-session-model.md) (accepted) and [ADR 0004](decisions/0004-supersets-and-drop-sets.md) (accepted).
 

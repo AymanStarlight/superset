@@ -55,7 +55,12 @@ private struct PagePositionReader: UIViewRepresentable {
             displayLink = nil
 
             guard window != nil else {
-                position.value = 0
+                // UIKit also takes a page out for a moment when another one covers it.
+                // Only reset once it's really gone.
+                Task { [weak self, position] in
+                    try? await Task.sleep(for: .milliseconds(50))
+                    if self?.window == nil { position.value = 0 }
+                }
                 return
             }
             let link = CADisplayLink(target: self, selector: #selector(readPosition(_:)))

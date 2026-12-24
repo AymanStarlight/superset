@@ -22,6 +22,11 @@ final class Workout {
     var createdAt: Date
     /// About the whole workout. The value here is for plans from before there were notes.
     var notes: String = ""
+    /// The muscles it's for. Adding exercises starts with these. Empty means all.
+    var targets: [MuscleGroup] = []
+    /// Use `schedule`. At most one of these is set.
+    var scheduledWeekdays: [Int] = []
+    var scheduledInterval: Int?
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
     var exercises: [WorkoutExercise] = []

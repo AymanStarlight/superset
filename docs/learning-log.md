@@ -203,6 +203,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Notes:** one per workout and one per exercise, there again next time (ADR 0002, rule 5). Notes from old sessions move to their exercise at the first launch. Typing several lines showed that Return closed the field instead of starting a new line, and a recording showed the keyboard arriving before the page moved. Neither shows in a screenshot of the finished screen (swift-concepts §32).
 
+**New workout:** a few short steps on one sheet: type, muscles (custom only), name, schedule. The card then shows a streak and a ring that runs out until the next turn ([ADR 0012](decisions/0012-schedule-streak-and-cooldown.md)). Recordings of the slides showed what screenshots hid: the keyboard blocked the arrow's turn, and came in over the buttons on the way back (swift-concepts §33). The first version looked a bit too big everywhere: I had read screenshots from a 375 pt phone as if they were 402 pt wide. Measuring the height of capital letters in both showed the same 7% on every line.
+
 **A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
 
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.
@@ -211,6 +213,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–32): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values.
+**Concepts** (`docs/swift-concepts.md` §27–33): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping.
 
 **In my own words:** _(Ayman)_

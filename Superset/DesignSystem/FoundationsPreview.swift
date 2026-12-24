@@ -28,8 +28,10 @@ private struct FoundationsView: View {
         (.metric, "190"),
         (.headline, "What days of the week?"),
         (.title1, "Bench press"),
+        (.option, "Full body"),
         (.title3, "Tailored routine"),
         (.bodyStrong, "12 kg · 10 reps"),
+        (.callout, "Weekdays"),
         (.body, "Add or remove sets as you need. When you're ready, tick the checkbox to log it."),
         (.caption, "Fridays · 31 min ago"),
     ]

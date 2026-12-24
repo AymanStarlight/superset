@@ -2,20 +2,21 @@
 //  MuscleFilter.swift
 //  Superset
 //
-//  Narrows the exercise list to one muscle: a bar at the bottom that shows the
+//  Narrows the exercise list to some muscles: a bar at the bottom that shows the
 //  current filter, and the sheet it opens.
 //
 
 import SwiftUI
 
 struct MuscleFilterBar: View {
-    @Binding var muscle: MuscleGroup?
+    /// One picked here, or the few a workout is for. Empty shows everything.
+    @Binding var muscles: Set<MuscleGroup>
     /// How many exercises the list shows now. The page's own title scrolls away.
     let count: Int
     let onChoose: () -> Void
 
     // White while filtering: with half the list missing, it shouldn't be easy to overlook.
-    private var isActive: Bool { muscle != nil }
+    private var isActive: Bool { !muscles.isEmpty }
     private var buttonFill: Color { isActive ? Theme.Colors.Inverse.surfaceRaised : Theme.Colors.surfaceTop }
 
     var body: some View {
@@ -44,6 +45,13 @@ struct MuscleFilterBar: View {
         }
     }
 
+    private var names: [String] { MuscleGroup.allCases.filter(muscles.contains).map(\.name) }
+
+    /// "Chest", or "Chest +2".
+    private var label: String? {
+        names.first.map { names.count == 1 ? $0 : "\($0) +\(names.count - 1)" }
+    }
+
     private var title: some View {
         Text(isActive ? (count == 1 ? "1 exercise" : "\(count) exercises") : "All exercises")
             .textStyle(.title3)
@@ -54,7 +62,7 @@ struct MuscleFilterBar: View {
         HStack(spacing: Theme.Spacing.sm) {
             Button(action: onChoose) {
                 HStack(spacing: Theme.Spacing.md) {
-                    Text(muscle?.name ?? "Filter")
+                    Text(label ?? "Filter")
                         .textStyle(.label)
                         .lineLimit(1)
                     Icon.expand.image.font(.footnote.weight(.bold))
@@ -67,10 +75,10 @@ struct MuscleFilterBar: View {
             // First pick of the space, so its text is never squeezed.
             .layoutPriority(1)
             .accessibilityLabel("Filter by muscle")
-            .accessibilityValue(muscle?.name ?? "Off")
+            .accessibilityValue(isActive ? names.joined(separator: ", ") : "Off")
 
             if isActive {
-                Button { muscle = nil } label: {
+                Button { muscles = [] } label: {
                     Icon.clear.image
                         .font(.body.weight(.semibold))
                         .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
@@ -86,16 +94,16 @@ struct MuscleFilterBar: View {
 
 struct MuscleFilterSheet: View {
     let muscles: [MuscleGroup]
-    let selected: MuscleGroup?
-    /// Picking the selected one again removes the filter.
-    let onChoose: (MuscleGroup?) -> Void
+    let selected: Set<MuscleGroup>
+    /// Shows only the picked muscle. Picking it again removes the filter.
+    let onChoose: (Set<MuscleGroup>) -> Void
 
     var body: some View {
         FlowLayout(spacing: Theme.Spacing.sm, lineSpacing: Theme.Spacing.md) {
             ForEach(muscles, id: \.self) { muscle in
-                Button(muscle.name) { onChoose(muscle == selected ? nil : muscle) }
-                    .buttonStyle(ChipButtonStyle(isSelected: muscle == selected))
-                    .accessibilityAddTraits(muscle == selected ? .isSelected : [])
+                Button(muscle.name) { onChoose(selected == [muscle] ? [] : [muscle]) }
+                    .buttonStyle(ChipButtonStyle(isSelected: selected.contains(muscle)))
+                    .accessibilityAddTraits(selected.contains(muscle) ? .isSelected : [])
             }
         }
         .padding(.horizontal, Theme.Spacing.lg)
@@ -103,12 +111,12 @@ struct MuscleFilterSheet: View {
 }
 
 #Preview("Bars") {
-    @Previewable @State var muscle: MuscleGroup? = .back
+    @Previewable @State var muscles: Set<MuscleGroup> = [.back]
     VStack(spacing: Theme.Spacing.xl) {
-        MuscleFilterBar(muscle: .constant(nil), count: 43) {}
-        MuscleFilterBar(muscle: $muscle, count: 9) {}
-        // The longest name.
-        MuscleFilterBar(muscle: .constant(.shoulders), count: 12) {}
+        MuscleFilterBar(muscles: .constant([]), count: 43) {}
+        MuscleFilterBar(muscles: $muscles, count: 9) {}
+        // The longest one: a push workout's muscles without chest exercises.
+        MuscleFilterBar(muscles: .constant([.shoulders, .triceps]), count: 12) {}
     }
     .frame(maxHeight: .infinity)
     .background(Theme.Colors.canvas)
@@ -118,7 +126,7 @@ struct MuscleFilterSheet: View {
 #Preview("Sheet") {
     @Previewable @State var isPresented = false
     Color.clear.onAppear { isPresented = true }.bottomSheet(isPresented: $isPresented) {
-        MuscleFilterSheet(muscles: MuscleGroup.allCases, selected: .back) { _ in }
+        MuscleFilterSheet(muscles: MuscleGroup.allCases, selected: [.back]) { _ in }
     }
     .preferredColorScheme(.dark)
 }

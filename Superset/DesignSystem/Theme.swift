@@ -80,22 +80,24 @@ enum Theme {
     // MARK: - Typography
 
     enum TextStyle: CaseIterable {
-        case displayXL, input, displayL, metric, headline, title1, title2, key, panelTitle, title3, bodyStrong, label, body, caption, index
+        case displayXL, input, displayL, metric, headline, title1, option, title2, key, panelTitle, title3, bodyStrong, callout, label, body, caption, index
 
         /// Base size in points at the default Dynamic Type setting.
         var size: CGFloat {
             switch self {
-            case .displayXL: 96
+            case .displayXL: 90
             case .input: 56
             case .displayL: 48
             case .metric: 36
             case .headline: 34
             case .title1: 32
+            case .option: 30
             case .title2: 26
             case .key: 23
             case .panelTitle: 22
             case .title3: 18
             case .bodyStrong: 17
+            case .callout: 16
             case .label: 15
             case .body: 15
             case .caption: 13
@@ -105,7 +107,7 @@ enum Theme {
 
         var weight: Font.Weight {
             switch self {
-            case .headline, .title1, .title2: .bold
+            case .headline, .title1, .option, .title2: .bold
             case .key, .body, .caption: .regular
             default: .semibold
             }
@@ -117,7 +119,7 @@ enum Theme {
             case .displayXL: -2
             case .input, .displayL: -1
             case .metric, .headline: -0.5
-            case .title1: -0.4
+            case .title1, .option: -0.4
             default: 0
             }
         }
@@ -125,13 +127,14 @@ enum Theme {
         /// Line height as a multiple of the font size (tokens.json `lineHeight`).
         var lineHeight: CGFloat {
             switch self {
-            case .displayXL, .displayL: 1.0
+            case .displayL: 1.0
             // Roomier, so the digits sit in the middle of their line.
-            case .input, .metric: 1.2
+            case .displayXL, .input, .metric: 1.2
             case .headline: 1.1
-            case .title1, .title2: 1.15
+            case .title1, .option, .title2: 1.15
             case .key, .panelTitle, .title3: 1.25
             case .bodyStrong, .label, .caption, .index: 1.3
+            case .callout: 1.4
             case .body: 1.45
             }
         }
@@ -140,10 +143,11 @@ enum Theme {
         var relativeTo: Font.TextStyle {
             switch self {
             case .displayXL, .input, .displayL, .metric, .headline: .largeTitle
-            case .title1: .title
+            case .title1, .option: .title
             case .title2, .key, .panelTitle: .title2
             case .title3: .title3
             case .bodyStrong: .body
+            case .callout: .callout
             case .label, .body: .subheadline
             case .caption: .footnote
             case .index: .caption2
@@ -164,7 +168,7 @@ enum Theme {
         var maxScale: CGFloat {
             switch self {
             case .displayXL, .input, .displayL: 1.2
-            case .metric, .headline, .title1, .title2, .key, .panelTitle: 1.5
+            case .metric, .headline, .title1, .option, .title2, .key, .panelTitle: 1.5
             default: .infinity
             }
         }
@@ -214,6 +218,9 @@ enum Theme {
         static let wheel: CGFloat = 152
         static let wheelRow: CGFloat = 72
         static let key: CGFloat = 80
+        /// The new-workout wheels: a type, and a big number of days.
+        static let wheelLine: CGFloat = 56
+        static let wheelNumber: CGFloat = 90
         static let border: CGFloat = 1
     }
 
@@ -267,6 +274,16 @@ extension View {
     /// Applies a Superset text style: size, weight, tracking, line height and Dynamic Type scaling.
     func textStyle(_ style: Theme.TextStyle) -> some View {
         modifier(ThemeTextStyleModifier(style: style))
+    }
+
+    /// Centers one line by its digits or capitals. A font leaves more room above them than
+    /// below, so centering the whole line leaves big text visibly too low. Same style as the text.
+    func centersCapitals(of style: Theme.TextStyle) -> some View {
+        // San Francisco's capitals are 0.705 of the font size.
+        let capitals = 0.705 / style.lineHeight
+        return alignmentGuide(VerticalAlignment.center) { line in
+            line[.firstTextBaseline] - line.height * capitals / 2
+        }
     }
 }
 

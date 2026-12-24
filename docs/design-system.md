@@ -44,15 +44,17 @@ The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame 
 
 | Token | Size / weight | Example |
 |---|---|---|
-| `display-xl` | 96 / semibold, mono digits | `0:16` interval timer |
+| `display-xl` | 90 / semibold, mono digits | `0:16` interval timer |
 | `display-l` | 48 / semibold | Wheel pickers (`75 .0`) |
 | `metric` | 36 / semibold | `190 lbs`, `3.200 lbs`, rest timer |
 | `headline` | 34 / bold | Onboarding questions |
 | `title-1` | 32 / bold | Screen titles ("Bench press", "Add") |
+| `option` | 30 / bold | Choices in a full-page wheel ("Full body") |
 | `title-2` | 26 / bold | Letters in A–Z lists |
 | `panel-title` | 22 / semibold | Sheet titles, the bar under a running workout |
 | `title-3` | 18 / semibold | List row titles |
 | `body-strong` | 17 / semibold | Card titles, chips, buttons |
+| `callout` | 16 / semibold | Tabs, questions in a flow |
 | `body` | 15 / regular | Descriptions |
 | `caption` | 13 / regular | Subtitles ("Fridays", "31 min ago") |
 | `index` | 11 / semibold | Letter strip beside A–Z lists |
@@ -86,6 +88,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 | Timer Bar | dark · inverse, progress fill | Bottom of active workout |
 | Tab Bar | 4 tabs: dashboard · calendar · progress · chat | Root |
 | Wheel Picker | integer · decimal | Onboarding, keypad (built: `NumberPicker`) |
+| Snap Wheel | text · number | New workout: type and number of days (built: `SnapWheel`) |
 | Line Chart | with grid + right-side axis labels | Progress |
 
 ## Open decisions (for you)

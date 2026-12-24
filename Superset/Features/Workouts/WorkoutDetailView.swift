@@ -195,7 +195,11 @@ struct WorkoutDetailView: View {
     /// Opens the chooser: to add and remove exercises, or to replace the one in `row`.
     private func choose<C: ExerciseContainer>(for container: C, replacing row: C.Row? = nil) {
         // Set here, not on Done, so nothing changes while the page slides out.
-        selection.start(with: container.orderedExercises.compactMap(\.exercise), replacing: row?.exercise)
+        selection.start(
+            with: container.orderedExercises.compactMap(\.exercise), replacing: row?.exercise,
+            // Not when replacing: that list opens at the current exercise, which may train something else.
+            targets: row == nil ? workout.targets : []
+        )
         useChosen = { chosen in
             if let row {
                 if let exercise = chosen.first { container.replace(row, with: exercise) }

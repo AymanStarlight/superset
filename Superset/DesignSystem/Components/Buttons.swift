@@ -71,6 +71,8 @@ struct PillButtonStyle: ButtonStyle {
 /// One of several choices in a sheet. Changes instantly, like a checkbox.
 struct ChipButtonStyle: ButtonStyle {
     let isSelected: Bool
+    /// Off on the canvas, where the lighter gray would be too much.
+    var isOnSurface = true
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -78,8 +80,13 @@ struct ChipButtonStyle: ButtonStyle {
             .foregroundStyle(isSelected ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
             .padding(.horizontal, Theme.Spacing.lg)
             .frame(minHeight: Theme.Size.pillHeight)
-            .background(isSelected ? Theme.Colors.accent : Theme.Colors.surfaceTop, in: .capsule)
+            .background(fill, in: .capsule)
             .transaction { $0.animation = nil }
+    }
+
+    private var fill: Color {
+        if isSelected { return Theme.Colors.accent }
+        return isOnSurface ? Theme.Colors.surfaceTop : Theme.Colors.surfaceRaised
     }
 }
 

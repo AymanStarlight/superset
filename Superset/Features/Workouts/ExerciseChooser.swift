@@ -19,11 +19,14 @@ final class ExerciseSelection {
     /// What the workout had when the chooser opened. A copy, because Done changes
     /// the workout while the page is still sliding out.
     private(set) var current: [Exercise] = []
+    /// The muscles to show first. Empty shows everything.
+    private(set) var targets: Set<MuscleGroup> = []
 
     /// Call before showing the chooser. It opens on how things are now: the
     /// workout's exercises ticked, or the one being replaced selected.
-    func start(with current: [Exercise], replacing exercise: Exercise? = nil) {
+    func start(with current: [Exercise], replacing exercise: Exercise? = nil, targets: [MuscleGroup] = []) {
         self.current = current
+        self.targets = Set(targets)
         replacing = exercise
         exercises = exercise.map { [$0] } ?? current
     }
@@ -46,13 +49,18 @@ final class ExerciseSelection {
 struct ExerciseChooser: View {
     let selection: ExerciseSelection
 
-    /// Shows only exercises for this muscle. Ticks on hidden exercises stay.
-    @State private var muscle: MuscleGroup?
+    /// Shows only exercises for these. Ticks on hidden exercises stay.
+    @State private var muscles: Set<MuscleGroup>
     @State private var isChoosingMuscle = false
     @Query(filter: #Predicate<Exercise> { !$0.isArchived }) private var exercises: [Exercise]
 
+    init(selection: ExerciseSelection) {
+        self.selection = selection
+        _muscles = State(initialValue: selection.targets)
+    }
+
     var body: some View {
-        let shown = Self.exercises(exercises, for: muscle)
+        let shown = Self.exercises(exercises, for: muscles)
         let sections = Self.sections(of: shown)
 
         ScrollViewReader { scroll in
@@ -89,17 +97,17 @@ struct ExerciseChooser: View {
             }
             .leavesRoomForTopBar()
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                MuscleFilterBar(muscle: $muscle, count: shown.count) { isChoosingMuscle = true }
+                MuscleFilterBar(muscles: $muscles, count: shown.count) { isChoosingMuscle = true }
             }
-            .onChange(of: muscle) { scroll.scrollTo(Self.top, anchor: .top) }
+            .onChange(of: muscles) { scroll.scrollTo(Self.top, anchor: .top) }
         }
         .bottomSheet(isPresented: $isChoosingMuscle) {
-            MuscleFilterSheet(muscles: Self.muscles(in: exercises), selected: muscle) { choice in
-                muscle = choice
+            MuscleFilterSheet(muscles: Self.muscles(in: exercises), selected: muscles) { choice in
+                muscles = choice
                 isChoosingMuscle = false
             }
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: muscle)
+        .sensoryFeedback(.impact(weight: .medium), trigger: muscles)
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .sensoryFeedback(.impact(weight: .medium), trigger: selection.exercises)
@@ -154,10 +162,10 @@ struct ExerciseChooser: View {
 
     private static let top = "top"
 
-    /// All of them, or the ones that train `muscle`.
-    static func exercises(_ exercises: [Exercise], for muscle: MuscleGroup?) -> [Exercise] {
-        guard let muscle else { return exercises }
-        return exercises.filter { $0.muscleGroups.contains(muscle) }
+    /// All of them, or the ones that train any of `muscles`.
+    static func exercises(_ exercises: [Exercise], for muscles: Set<MuscleGroup>) -> [Exercise] {
+        guard !muscles.isEmpty else { return exercises }
+        return exercises.filter { !muscles.isDisjoint(with: $0.muscleGroups) }
     }
 
     /// The muscles worth offering as a filter, A–Z. Ones without exercises are left

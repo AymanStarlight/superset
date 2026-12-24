@@ -190,6 +190,9 @@ private struct SessionBarRoom: ViewModifier {
                     VStack(spacing: 0) {
                         if let notesFocus {
                             HideKeyboardButton { notesFocus.wrappedValue = false }
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.horizontal, Theme.Spacing.screenMargin)
+                                .padding(.vertical, Theme.Spacing.sm)
                         }
                         // The keyboard covers the bar, so there's nothing left to stay clear of.
                         Color.clear.frame(height: max(0, height - max(0, bottomInset - screenBottomInset)))

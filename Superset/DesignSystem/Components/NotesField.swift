@@ -70,7 +70,7 @@ extension FocusedValues {
     @Entry var notesFocus: FocusState<Bool>.Binding?
 }
 
-/// Sits right above the keyboard, on the side of the thumb.
+/// Goes right above the keyboard, on the side of the thumb.
 struct HideKeyboardButton: View {
     let action: () -> Void
 
@@ -81,9 +81,6 @@ struct HideKeyboardButton: View {
                     .strokeBorder(Theme.Colors.borderStrong, lineWidth: Theme.Size.border)
                     .allowsHitTesting(false)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.horizontal, Theme.Spacing.screenMargin)
-            .padding(.vertical, Theme.Spacing.sm)
     }
 }
 

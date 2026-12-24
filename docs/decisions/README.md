@@ -19,6 +19,7 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0009](0009-one-sheet-for-plan-and-session.md) | One sheet for the plan and the workout in progress | 📱 UI | Accepted |
 | [0010](0010-live-activity-in-a-widget-extension.md) | The Live Activity gets copies, not the database | 📱 UI | Accepted |
 | [0011](0011-health-workout-keeps-the-app-awake.md) | A Health workout keeps Superset awake | 📱 UI | Accepted |
+| [0012](0012-schedule-streak-and-cooldown.md) | Schedule, streak and cooldown | 📱 UI | Accepted |
 
 ## Template
 

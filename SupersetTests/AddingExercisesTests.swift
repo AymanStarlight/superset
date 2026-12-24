@@ -67,9 +67,10 @@ struct AddingExercisesTests {
         let plank = Exercise(name: "Plank", muscleGroups: [.core])
         let all = [row, curl, plank]
 
-        #expect(ExerciseChooser.exercises(all, for: .biceps) == [row, curl])
-        #expect(ExerciseChooser.exercises(all, for: .back) == [row])
-        #expect(ExerciseChooser.exercises(all, for: nil) == all)
+        #expect(ExerciseChooser.exercises(all, for: [.biceps]) == [row, curl])
+        #expect(ExerciseChooser.exercises(all, for: [.back]) == [row])
+        #expect(ExerciseChooser.exercises(all, for: []) == all)
+        #expect(ExerciseChooser.exercises(all, for: [.back, .core]).count == 2)
         // Only muscles that lead somewhere, A–Z.
         #expect(ExerciseChooser.muscles(in: all) == [.back, .biceps, .core])
     }
