@@ -122,6 +122,8 @@ struct ExercisePage: View {
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .reportsPosition(to: position)
+        // A running workout reopens right here.
+        .allowsSwipeBack()
     }
 }
 

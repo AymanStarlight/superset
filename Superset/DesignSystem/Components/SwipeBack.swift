@@ -9,7 +9,8 @@
 import SwiftUI
 
 extension View {
-    /// Goes on the first page of a NavigationStack, so it lives as long as the stack.
+    /// Goes on the first page of a NavigationStack, and on any page the stack can open on:
+    /// the first page doesn't appear then, so it can't turn the gesture on.
     func allowsSwipeBack() -> some View {
         background {
             SwipeBackEnabler()
@@ -23,19 +24,55 @@ private struct SwipeBackEnabler: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Controller { Controller() }
     func updateUIViewController(_ controller: Controller, context: Context) {}
 
-    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+    final class Controller: UIViewController {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
-            // iOS's own delegate is what refuses the gesture without a bar.
-            // The first starts at the screen edge, the second anywhere on the page.
-            navigationController?.interactivePopGestureRecognizer?.delegate = self
-            navigationController?.interactiveContentPopGestureRecognizer?.delegate = self
+            if let navigationController { SwipeBackRules.apply(to: navigationController) }
         }
+    }
+}
 
-        /// Swiping back on the first page would leave the stack stuck.
-        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-            guard let stack = navigationController else { return false }
-            return stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
-        }
+/// Decides when a swipe goes back. One per stack, kept alive by the stack: recognizers don't
+/// keep their delegate, and pages come and go.
+private final class SwipeBackRules: NSObject, UIGestureRecognizerDelegate {
+    private static var key: UInt8 = 0
+    private weak var stack: UINavigationController?
+    private weak var finger: UITouch?
+    /// Where the finger touched down.
+    private var start = CGPoint.zero
+
+    static func apply(to stack: UINavigationController) {
+        let rules = objc_getAssociatedObject(stack, &key) as? SwipeBackRules ?? SwipeBackRules()
+        rules.stack = stack
+        objc_setAssociatedObject(stack, &key, rules, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        // iOS's own delegate is what refuses the gesture without a bar.
+        // The first starts at the screen edge, the second anywhere on the page.
+        stack.interactivePopGestureRecognizer?.delegate = rules
+        stack.interactiveContentPopGestureRecognizer?.delegate = rules
+    }
+
+    /// Swiping back on the first page would leave the stack stuck. Refusing the touch
+    /// also means that nothing there has to wait for it.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let stack else { return false }
+        finger = touch
+        start = touch.location(in: stack.view)
+        return stack.viewControllers.count > 1 && stack.transitionCoordinator == nil
+    }
+
+    /// More sideways than up or down. A thumb moves in an arc, so not only straight.
+    /// Asks the finger: on a quick swipe the gesture's own speed and position lag behind here.
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard let now = finger?.location(in: stack?.view) else { return false }
+        return now.x - start.x > abs(now.y - start.y)
+    }
+
+    /// Scrolling and the drag that closes a sheet wait for that answer. Otherwise one of
+    /// them claims every swipe that slants a little. A row's own swipe doesn't wait.
+    func gestureRecognizer(
+        _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+    ) -> Bool {
+        guard other is UIPanGestureRecognizer, let view = other.view, let stack else { return false }
+        return view is UIScrollView || (view !== stack.view && stack.view.isDescendant(of: view))
     }
 }
