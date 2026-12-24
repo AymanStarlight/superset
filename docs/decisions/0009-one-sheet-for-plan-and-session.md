@@ -1,6 +1,6 @@
 # 0009 — One sheet for the plan and the workout in progress
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-24
 - **Discipline:** 📱 UI · 🗄️ Data
 

@@ -1,6 +1,6 @@
 # 0007 — The active session is shown full-screen from the app root
 
-- **Status:** Superseded by [0009](0009-one-sheet-for-plan-and-session.md) once that is accepted
+- **Status:** Superseded by [0009](0009-one-sheet-for-plan-and-session.md)
 - **Date:** 2026-12-08
 - **Discipline:** 📱 UI · 🗄️ Data
 
