@@ -43,7 +43,7 @@ struct WorkoutsView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Theme.Spacing.gridGap) {
                         ForEach(workouts) { workout in
-                            Button { selected = OpenWorkout(workout: workout) } label: { WorkoutCard(workout: workout) }
+                            Button { open(workout) } label: { WorkoutCard(workout: workout) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -70,6 +70,13 @@ struct WorkoutsView: View {
             guard selected == nil, let workout = activeSessions.first?.workout else { return }
             selected = OpenWorkout(workout: workout, resumes: true)
         }
+    }
+
+    /// Not while the last sheet is still closing: its session is about to end, and a new
+    /// sheet would show it while it's being deleted.
+    private func open(_ workout: Workout) {
+        guard sessionToEnd == nil else { return }
+        selected = OpenWorkout(workout: workout)
     }
 
     /// Ends the session only now, so the sheet doesn't change back to the plan, or show

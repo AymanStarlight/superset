@@ -189,6 +189,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Built:** Start turns the plan's own sheet into the workout in progress: the title becomes the clock, Start becomes Finish, and a bar with the next exercise slides up. Exercises can be added, replaced, removed and reordered mid-workout. Discarding logged sets asks twice. Checking off a set starts the workout if needed, and a one-minute rest that fills the bar, with a notification at the end when the phone is locked.
 
+**Crash fixed:** tapping a workout while its discarded session's sheet was still closing opened a new sheet on a session that was then deleted. Reading a deleted SwiftData object crashes. The card now waits until the session has ended.
+
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
 **Concepts** (`docs/swift-concepts.md` §27–28): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications.
