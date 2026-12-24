@@ -191,12 +191,16 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Also:** supersets take turns. Checking off a set slides to the linked exercise, with one rest per round.
 
+**Pull between exercises:** pull past the end or the top of an exercise, the circle snaps to full with a sharp tap, let go to switch. Pulling back snaps it small again with a dull one. SwiftUI reports letting go a frame late, and a sheet follows its page's scrolling at the top, so both needed UIKit (swift-concepts §30).
+
+**A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
+
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.
 
 **Crash fixed:** tapping a workout while its discarded session's sheet was still closing opened a new sheet on a session that was then deleted. Reading a deleted SwiftData object crashes. The card now waits until the session has ended.
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–28): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications.
+**Concepts** (`docs/swift-concepts.md` §27–30): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications.
 
 **In my own words:** _(Ayman)_

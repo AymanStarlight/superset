@@ -37,6 +37,13 @@ final class OpenExercise {
         step += 1
     }
 
+    /// Another exercise of a plan that hasn't started.
+    func show(_ row: WorkoutExercise) {
+        movesUp = row.isAbove(planned)
+        planned = row
+        step += 1
+    }
+
     /// After checking off a set: goes to the linked exercise whose turn it is. Returns
     /// whether it did.
     @discardableResult
@@ -53,16 +60,13 @@ nonisolated extension OpenExercise: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
-extension SessionExercise {
-    /// Whether it comes earlier in the workout than `other`.
-    func isAbove(_ other: SessionExercise?) -> Bool { other.map { order < $0.order } ?? false }
-}
-
 /// Slides as if the exercises were stacked in list order: the next one comes from below,
 /// an earlier one from above. `.push(from:)` can't do this: the page that leaves would
-/// still use the direction from when it arrived. This one asks when it moves.
+/// still use the direction from when it arrived. This one asks when it moves. The page does
+/// the moving itself, see `pageSlide`.
 private struct ListOrderSlide: Transition {
     let open: OpenExercise
+    let height: CGFloat
     /// Only fades, for people who get dizzy from large movements.
     let reduceMotion: Bool
 
@@ -70,7 +74,7 @@ private struct ListOrderSlide: Transition {
         // -1 before it arrives, 0 in place, 1 once it's gone.
         let pages = reduceMotion ? 0 : open.movesUp ? phase.value : -phase.value
         content
-            .visualEffect { page, proxy in page.offset(y: pages * proxy.size.height) }
+            .environment(\.pageSlide, pages * height)
             .opacity(phase.isIdentity ? 1 : 0)
     }
 }
@@ -89,13 +93,15 @@ struct ExercisePage: View {
     let menus: PopupMenuState
     let start: StartRequest
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var height: CGFloat = 0
 
     var body: some View {
         ZStack {
             ExerciseSets(planned: open.planned, logged: open.logged, open: open, menus: menus, start: start)
                 .id(open.step)
-                .transition(ListOrderSlide(open: open, reduceMotion: reduceMotion))
+                .transition(ListOrderSlide(open: open, height: height, reduceMotion: reduceMotion))
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .clipped()
         .leavesRoomForTopBar()
         .leavesRoomForSessionBar()
@@ -116,23 +122,34 @@ private struct ExerciseSets: View {
 
     var body: some View {
         if let entry = logged {
-            page(entry.exercise, subtitle: entry.progressText, isSuperset: entry.supersetGroup != nil, items: items(of: entry)) { perform($0, on: entry) }
+            page(entry.exercise, subtitle: entry.progressText, isSuperset: entry.supersetGroup != nil, items: items(of: entry), neighbours: neighbours(of: entry, in: entry.session) { open.show($0) }) { perform($0, on: entry) }
         } else if let row = planned {
-            page(row.exercise, subtitle: nil, isSuperset: row.supersetGroup != nil, items: items(of: row)) { perform($0, on: row) }
+            page(row.exercise, subtitle: nil, isSuperset: row.supersetGroup != nil, items: items(of: row), neighbours: neighbours(of: row, in: row.workout) { open.show($0) }) { perform($0, on: row) }
         }
     }
 
     private func page(
         _ exercise: Exercise?, subtitle: String?, isSuperset: Bool, items: [SetItem<SetID>],
-        perform: @escaping (SetAction<SetID>) -> Void
+        neighbours: PullTargets, perform: @escaping (SetAction<SetID>) -> Void
     ) -> some View {
         // Shorter in a superset, to leave room for the pill.
         let hint = isSuperset ? "\(items.count) \(items.count == 1 ? "set" : "sets")" : "Check off each set once it's done"
         return SetsPage(
             title: exercise?.name ?? "Exercise", subtitle: subtitle ?? hint, tag: isSuperset ? "Superset" : nil,
-            sets: items, menus: menus, perform: perform
+            sets: items, menus: menus, neighbours: neighbours, perform: perform
         ) {
             if let logged { ExerciseNotes(entry: logged) }
+        }
+    }
+
+    private func neighbours<C: ExerciseContainer>(
+        of row: C.Row, in container: C?, show: @escaping (C.Row) -> Void
+    ) -> PullTargets {
+        guard let (above, below) = container?.neighbours(of: row) else { return PullTargets() }
+        return PullTargets(above: above?.exercise?.name, below: below?.exercise?.name) { edge in
+            guard let next = edge == .top ? above : below else { return }
+            withAnimation(Theme.Motion.page) { show(next) }
+            AccessibilityNotification.ScreenChanged().post()
         }
     }
 

@@ -1,19 +1,24 @@
 //
-//  LiftHaptic.swift
+//  TapHaptic.swift
 //  Superset
 //
-//  The tap when a row is picked up. A heavy impact is the strongest of iOS's
-//  standard haptics, but dull. This one is at full strength and crisper. Only a
-//  tap: adding even a short rumble felt like the phone buzzing.
+//  Our strongest taps. A heavy impact is the strongest of iOS's standard haptics, but
+//  dull. These are all at full strength and differ in sharpness. Only taps: adding even
+//  a short rumble felt like the phone buzzing.
 //
 
 import CoreHaptics
 import UIKit
 
 @MainActor
-enum LiftHaptic {
-    /// 0 is a dull thud, 1 a sharp click.
-    private static let sharpness: Float = 0.5
+enum TapHaptic: Float {
+    // The sharpness: 0 is a dull thud, 1 a sharp click.
+    /// A row is picked up.
+    case lift = 0.5
+    /// A pull is far enough.
+    case snapIn = 0.7
+    /// And no longer is.
+    case snapOut = 0.1
 
     private static let engine: CHHapticEngine? = {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
@@ -24,17 +29,17 @@ enum LiftHaptic {
         return engine
     }()
 
-    /// Call when a press starts, so the haptic isn't late.
+    /// Call when a press or drag starts, so the haptic isn't late.
     static func prepare() {
         engine?.start(completionHandler: nil)
     }
 
-    static func play() {
+    func play() {
         do {
-            guard let engine else { return }
+            guard let engine = Self.engine else { return }
             let tap = CHHapticEvent(eventType: .hapticTransient, parameters: [
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: rawValue),
             ], relativeTime: 0)
             let pattern = try CHHapticPattern(events: [tap], parameters: [])
             try engine.start()

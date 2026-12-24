@@ -129,7 +129,7 @@ struct ReorderableList<Item: Identifiable, Row: View>: View where Item.ID: Senda
             lifted = drag?.id
             carded = lifted
             guard lifted != nil else { return }
-            LiftHaptic.play()
+            TapHaptic.lift.play()
             onPickUp()
         case .moved(let distance):
             if drag?.id == item.id { drag?.translation = distance }

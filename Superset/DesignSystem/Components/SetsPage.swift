@@ -47,6 +47,8 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let sets: [SetItem<ID>]
     /// Shown by the screen around the page, so the menu can dim all of it.
     let menus: PopupMenuState
+    /// The exercises before and after this one.
+    var neighbours = PullTargets()
     let perform: (SetAction<ID>) -> Void
     @ViewBuilder let footer: Footer
 
@@ -119,8 +121,10 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.bottom, Theme.Spacing.xxxl)
+            .pullContent()
         }
         .scrollPosition($position)
+        .pullsToSwitch(neighbours, isEnabled: !hasPickerRoom)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { scrolled.now = $1 }
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, phase in
@@ -130,7 +134,6 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
             if phase == .idle, editing == nil { hasPickerRoom = false }
         }
         .simultaneousGesture(TapGesture().onEnded { swipedSet = nil })
-        .background(Theme.Colors.canvas)
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.count) { old, new in new < old }
         // Here and not in the row, so a set and its drop sets give one tap together.
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.map(\.isCompleted), condition: Self.wasChecked)
@@ -150,6 +153,11 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
                 .textStyle(.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                // VoiceOver can't pull.
+                .accessibilityActions {
+                    if let name = neighbours.above { Button("Previous exercise, \(name)") { neighbours.onSwitch(.top) } }
+                    if let name = neighbours.below { Button("Next exercise, \(name)") { neighbours.onSwitch(.bottom) } }
+                }
             HStack(spacing: Theme.Spacing.sm) {
                 Text(subtitle)
                     .textStyle(.caption)

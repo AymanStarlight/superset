@@ -352,7 +352,7 @@ From the first session flow. The session has since moved into the workout's shee
 - **Measure a drag inside the scrolled page,** not on the screen. Then scrolling at the edge counts as movement and the row stays under the finger.
 - **"Unable to type-check this expression in reasonable time"** means Swift is trying too many combinations. Ours was `new == nil ? nil : .impact(…)` inside a long chain of modifiers. Move pieces into functions with a written return type.
 - **iOS 27 has `reorderable()`** for this. We didn't use it, because it goes through the system's drag and drop, and we wanted our own card and slot.
-- **Haptics come in two levels.** `sensoryFeedback` plays iOS's standard ones, and a heavy impact is the strongest. For anything else, Core Haptics lets you build your own from taps and rumbles, each with an intensity and a sharpness (`LiftHaptic.swift`). Its engine needs a moment to start, so we wake it when the press begins.
+- **Haptics come in two levels.** `sensoryFeedback` plays iOS's standard ones, and a heavy impact is the strongest. For anything else, Core Haptics lets you build your own from taps and rumbles, each with an intensity and a sharpness (`TapHaptic.swift`). Its engine needs a moment to start, so we wake it when the press begins.
 
 ## 26. One page for two data sources, and a custom number picker
 - **Sharing a screen without sharing its data (`SetsPage.swift`).** The plan stores `PlannedSet` structs, a session stores `SetEntry` models. The page knows neither: it takes plain `SetItem` values in and sends one `SetAction` out (`.setWeight(id, 60)`). That's a presentational component plus a discriminated union, like `{ type: 'setWeight', id, value }` in a reducer. `switch` won't compile until every case is handled.
@@ -390,3 +390,17 @@ Used by supersets (`SupersetTurns.swift`) and the workout bar (`SessionBar.swift
 - **Safe areas stop at a `NavigationStack`.** A bar added around it isn't known to the pages inside. The bar's height is measured, passed down as an environment value (like a provider at a parent in Angular's DI), and each page adds the room itself.
 - **A transition is frozen when its view was last drawn.** With `.push(from: direction)`, the page that leaves keeps its old direction. A custom `Transition` that reads an object asks for the direction at the moment it moves (`ListOrderSlide`).
 - **A spring's `duration` sets its character, not only its length.** Without bounce, top speed comes at about a sixth of it (0.38 s → 0.06 s) and the rest is glide. The further something travels, the longer it needs: 0.25 s suits a button, but a whole page looks thrown (`Theme.Motion.page`).
+
+## 30. Reaching the scroll view underneath SwiftUI
+Used by the pull between exercises (`PullToSwitch.swift`).
+
+- **`onScrollGeometryChange` tells you where a scroll view is.** The first closure turns the geometry into one value, the second runs only when that value changes. Like a `scroll` listener with `distinctUntilChanged()`. Use `containerSize` for the visible part: with bars on screen, `bounds` gave us the wrong end of the page.
+- **`UIViewRepresentable` puts a UIKit view inside SwiftUI.** Ours draws nothing. It sits behind the content, walks up its `superview`s to the `UIScrollView` and listens to its drag. We need that because SwiftUI says the finger lifted a frame late, when the page is already springing back.
+- **Gesture recognizers compete.** `require(toFail:)` makes one wait until another has given up. Our drag at the top goes first; if it doesn't want the touch, the page scrolls as usual.
+- **An invisible view can still catch touches.** UIKit also asks the touched view whether a gesture may begin, even one that belongs to a parent. Ours said no to everything but its own, so drags on blank spots did nothing. `isUserInteractionEnabled = false` fixes it, like `pointer-events: none` in CSS.
+- **Don't move what measures the finger.** A scroll view measures a drag against itself. While a new page slid up under the finger, that movement cancelled out most of a second swipe. Now the scroll view is in place from the start and only its content slides (`pageSlide`, passed down through the environment).
+- **`.geometryGroup()`** lets a parent settle its position before its children animate. Without it, the circle's snap animation also caught its position, and it drifted away from its name.
+- **Intensity and sharpness are separate.** Both snaps are at full intensity; 0.7 sharpness clicks, 0.1 thuds. Same strength, but you can tell them apart.
+- **Two thresholds instead of one.** Ready at 100 pt, cancelled at 88. With a single number, a finger resting right on it would flicker and buzz. It's called hysteresis, and thermostats do it too.
+- **Rubber band.** Past its end a page moves less and less: `(1 - 1 / (finger * 0.55 / height + 1)) * height`. We use the same formula, so our pull feels like iOS's.
+- **Small objects for values that change every frame.** The distance lives in an `@Observable` class, so only the views that read it redraw. Like reading a signal in one small component instead of the whole page.

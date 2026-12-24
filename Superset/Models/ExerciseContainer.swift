@@ -25,6 +25,11 @@ nonisolated protocol ExerciseContainer: PersistentModel {
     func replace(_ row: Row, with exercise: Exercise)
 }
 
+nonisolated extension ExerciseRow {
+    /// Whether it comes earlier in the workout than `other`.
+    func isAbove(_ other: Self?) -> Bool { other.map { order < $0.order } ?? false }
+}
+
 extension WorkoutExercise: ExerciseRow {}
 extension SessionExercise: ExerciseRow {}
 extension Workout: ExerciseContainer {}
@@ -34,6 +39,13 @@ nonisolated extension ExerciseContainer {
     /// SwiftData to-many relationships are unordered, so order is stored explicitly.
     var orderedExercises: [Row] {
         exercises.sorted { $0.order < $1.order }
+    }
+
+    /// The exercises just before and after a row.
+    func neighbours(of row: Row) -> (above: Row?, below: Row?) {
+        let rows = orderedExercises
+        guard let index = rows.firstIndex(where: { $0 === row }) else { return (nil, nil) }
+        return (index > 0 ? rows[index - 1] : nil, index < rows.count - 1 ? rows[index + 1] : nil)
     }
 
     var nextOrder: Int { (exercises.map(\.order).max() ?? -1) + 1 }

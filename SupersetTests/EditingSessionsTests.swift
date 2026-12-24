@@ -96,6 +96,16 @@ struct EditingSessionsTests {
         #expect(session.upNext() === rows[1])
     }
 
+    @Test func neighboursFollowTheOrder() {
+        let rows = session.orderedExercises
+        #expect(session.neighbours(of: rows[0]).above == nil)
+        #expect(session.neighbours(of: rows[0]).below === rows[1])
+        #expect(session.neighbours(of: rows[1]).above === rows[0])
+        #expect(session.neighbours(of: rows[rows.count - 1]).below == nil)
+        #expect(rows[0].isAbove(rows[1]))
+        #expect(!rows[1].isAbove(rows[0]))
+    }
+
     @Test func progressText() {
         let row = session.orderedExercises[0]
         #expect(row.progressText == nil)

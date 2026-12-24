@@ -53,7 +53,7 @@ private struct PressAndLift: ViewModifier {
         content
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .modifier(PressFeedback(
-                area: area, flashesOnTap: flashesOnTap, isPressed: $isPressed, onTouchDown: LiftHaptic.prepare
+                area: area, flashesOnTap: flashesOnTap, isPressed: $isPressed, onTouchDown: TapHaptic.prepare
             ))
             .gesture(HoldAndDrag(area: area, onChange: onLift))
     }
