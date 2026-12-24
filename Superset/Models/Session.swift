@@ -38,13 +38,32 @@ final class Session {
         exercises.contains { $0.hasCompletedSets }
     }
 
+    /// The plan's targets were for this session. From now on "last time" takes over.
     func finish(at date: Date = .now) {
         endedAt = date
+        for entry in exercises where entry.hasCompletedSets {
+            for row in workout?.exercises ?? [] where row.exercise === entry.exercise { row.clearTargets() }
+        }
     }
 
-    /// Starts a session from a plan: copies its structure, and pre-fills each
-    /// set with the weight and reps from the last time that exercise was done.
-    static func start(from workout: Workout, in context: ModelContext, at date: Date = .now) -> Session {
+    /// Where the user was: the exercise of the set ticked last.
+    var lastWorkedOn: SessionExercise? {
+        exercises.flatMap(\.sets)
+            .max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
+            .flatMap { $0.isCompleted ? $0.sessionExercise : nil }
+    }
+
+    /// A set by its position in the plan.
+    struct SetPlace {
+        let exercise: Int
+        let set: Int
+    }
+
+    /// Starts a session from a plan: copies its structure, and pre-fills each set
+    /// with its target or the numbers from last time. `done` is ticked right away.
+    static func start(
+        from workout: Workout, in context: ModelContext, at date: Date = .now, done: SetPlace? = nil
+    ) -> Session {
         let session = Session(title: workout.name, startedAt: date, workout: workout)
         context.insert(session)
 
@@ -56,13 +75,11 @@ final class Session {
             entry.exercise = exercise
             entry.session = session
 
-            let previousSets = exercise.previousEntry(excluding: session)?.orderedSets ?? []
-            let matches = previousSets.matched(to: planned.plannedSets)
-            for (index, kind) in planned.plannedSets.enumerated() {
-                let previous = matches[index]
-                let set = SetEntry(order: index, kind: kind, weightKg: previous?.weightKg, reps: previous?.reps)
+            for (index, start) in planned.startingSets(excluding: session).enumerated() {
+                let set = SetEntry(order: index, kind: start.kind, weightKg: start.weightKg, reps: start.reps)
                 context.insert(set)
                 set.sessionExercise = entry
+                if planned.order == done?.exercise, index == done?.set { set.setCompleted(true, at: date) }
             }
         }
         return session
@@ -97,6 +114,38 @@ final class SessionExercise {
     /// Every set ticked (and there is at least one).
     var isComplete: Bool {
         !sets.isEmpty && sets.allSatisfy(\.isCompleted)
+    }
+
+    /// Sets from the last time this exercise was done, in order. Pair them with
+    /// today's using `matched(to:)`.
+    var previousSets: [SetEntry] {
+        exercise?.previousEntry(excluding: session)?.orderedSets ?? []
+    }
+
+    /// A new working set copies last session's matching working set, or else
+    /// today's last working set, or else today's last set of any kind.
+    func addSet() {
+        let ordered = orderedSets
+        // `.last` of an array of optionals is a double optional; `?? nil` flattens it.
+        let fromLastTime = previousSets.matched(to: ordered.map(\.kind) + [.normal]).last ?? nil
+        let template = fromLastTime ?? ordered.last { $0.kind == .normal } ?? ordered.last
+        let set = SetEntry(order: ordered.count, kind: .normal, weightKg: template?.weightKg, reps: template?.reps)
+        modelContext?.insert(set)
+        set.sessionExercise = self
+    }
+
+    func removeSet(_ set: SetEntry) {
+        sets.removeAll { $0 === set }
+        modelContext?.delete(set)
+        reorderSets(orderedSets)
+    }
+
+    /// Also corrects types that aren't possible in their new place (`SetOrder`).
+    func reorderSets(_ ordered: [SetEntry]) {
+        for (index, kind) in ordered.map(\.kind).corrected.enumerated() {
+            ordered[index].order = index
+            ordered[index].kind = kind
+        }
     }
 }
 

@@ -14,7 +14,7 @@ struct WorkoutsView: View {
 
     @State private var selected: Workout?
     /// Set by the detail sheet's Start button; acted on once the sheet is gone.
-    @State private var workoutToStart: Workout?
+    @State private var workoutToStart: (workout: Workout, done: Session.SetPlace?)?
     @State private var sheetOpenness = SheetOpenness()
 
     private let columns = [
@@ -49,8 +49,8 @@ struct WorkoutsView: View {
         .background(Theme.Colors.canvas)
         .recedes(behind: sheetOpenness)
         .sheet(item: $selected, onDismiss: startPendingWorkout) { workout in
-            WorkoutDetailView(workout: workout) {
-                workoutToStart = workout
+            WorkoutDetailView(workout: workout) { done in
+                workoutToStart = (workout, done)
                 selected = nil
             }
             .reportsOpenness(to: sheetOpenness)
@@ -60,9 +60,9 @@ struct WorkoutsView: View {
     /// SwiftUI can't show the session's full-screen cover while this sheet is
     /// still up, so the session starts only after the sheet has closed (ADR 0007).
     private func startPendingWorkout() {
-        guard let workout = workoutToStart else { return }
+        guard let (workout, done) = workoutToStart else { return }
         workoutToStart = nil
-        _ = Session.start(from: workout, in: context)
+        _ = Session.start(from: workout, in: context, done: done)
         context.saveNow()
     }
 }

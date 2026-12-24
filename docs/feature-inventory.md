@@ -10,7 +10,7 @@ Priorities: **P0** = needed to log a workout end-to-end · **P1** = makes it a r
 | Workout detail | Ordered exercise list. Each exercise shows a completion check, "sets × reps", and a "more" menu. Ends with "Add exercises". |
 | Active session | Session clock (32:08), current exercise highlighted, "Next" button. |
 | Exercise logging | Set Rows (checkbox · weight chip · reps chip · more), "Add set", free-text notes. |
-| Number keypad | Custom keypad over a wheel for entering weight or reps. |
+| Number keypad | Custom keypad over a wheel for entering weight or reps. **Built** (`NumberPicker`). |
 | Rest timer bar | Bottom bar that fills as time passes, with Pause and Stop. |
 | Interval timer | Inverted (white) screen: phase ("Work"), exercise, huge countdown, "Round 2 of 4". |
 

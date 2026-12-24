@@ -33,7 +33,7 @@ struct AddingExercisesTests {
         workout.add([exercise("Plank"), exercise("Dips")])
 
         #expect(workout.orderedExercises.map { $0.exercise?.name } == ["Squat", "Plank", "Dips"])
-        #expect(workout.orderedExercises.allSatisfy { $0.plannedSets == [.normal, .normal, .normal] })
+        #expect(workout.orderedExercises.allSatisfy { $0.setKinds == [.normal, .normal, .normal] })
         #expect(workout.orderedExercises.allSatisfy { $0.supersetGroup == nil })
     }
 

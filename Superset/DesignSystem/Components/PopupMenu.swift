@@ -11,6 +11,9 @@ import SwiftUI
 struct MenuAction: Identifiable {
     let icon: Icon
     let title: String
+    /// Shows a dot, for actions that switch something on and off.
+    var isOn = false
+    var isEnabled = true
     let perform: () -> Void
 
     var id: String { title }
@@ -21,6 +24,13 @@ struct PopupMenu {
     /// In global coordinates.
     let source: CGRect
     let actions: [MenuAction]
+}
+
+/// Lets a page open a menu that the screen around it shows. An object, so handing
+/// it to a pushed page never counts as a change (docs/swift-concepts.md §22).
+@Observable
+final class PopupMenuState {
+    var menu: PopupMenu?
 }
 
 extension View {
@@ -46,6 +56,7 @@ struct MoreButton: View {
             Icon.more.image
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.Colors.textTertiary)
+                .fitsFixedBox()
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
@@ -146,13 +157,20 @@ private struct PopupMenuPanel: View {
                     .accessibilityHidden(true)
                 Text(action.title).textStyle(.label)
                 Spacer(minLength: 0)
+                if action.isOn {
+                    Circle()
+                        .fill(Theme.Colors.accent)
+                        .frame(width: Theme.Spacing.xs, height: Theme.Spacing.xs)
+                }
             }
-            .foregroundStyle(Theme.Colors.textPrimary)
+            .foregroundStyle(action.isEnabled ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
             .padding(.horizontal, Theme.Spacing.md)
             .frame(minHeight: Theme.Size.menuRow)
             .contentShape(.rect)
         }
         .buttonStyle(MenuRowButtonStyle())
+        .disabled(!action.isEnabled)
+        .accessibilityAddTraits(action.isOn ? .isSelected : [])
     }
 }
 

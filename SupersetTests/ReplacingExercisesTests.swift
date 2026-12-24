@@ -30,14 +30,14 @@ struct ReplacingExercisesTests {
         context.insert(workout)
         workout.add(["A", "B", "C"].map(exercise))
         let row = workout.orderedExercises[1]
-        row.plannedSets = [.warmup, .normal, .drop]
+        row.sets = [.warmup, .normal, .drop].map { PlannedSet(kind: $0) }
         workout.orderedExercises.toggleLink(after: 1)
 
         workout.replace(row, with: exercise("New"))
         try context.save()
 
         #expect(workout.orderedExercises.map { $0.exercise?.name } == ["A", "New", "C"])
-        #expect(workout.orderedExercises[1].plannedSets == [.warmup, .normal, .drop])
+        #expect(workout.orderedExercises[1].setKinds == [.warmup, .normal, .drop])
         #expect(workout.orderedExercises.map(\.supersetGroup) == [nil, 1, 1])
         // The old exercise stays in the library, but no longer belongs to the plan.
         let old = try #require(try context.fetch(FetchDescriptor<Exercise>()).first { $0.name == "B" })

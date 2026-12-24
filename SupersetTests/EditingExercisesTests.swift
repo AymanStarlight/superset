@@ -25,7 +25,7 @@ struct EditingExercisesTests {
         workout = Workout(name: "Push day")
         container.mainContext.insert(workout)
         workout.add(["A", "B", "C"].map { Exercise(name: $0) })
-        workout.orderedExercises[1].plannedSets = [.warmup, .normal]
+        workout.orderedExercises[1].sets = [.warmup, .normal].map { PlannedSet(kind: $0) }
         workout.orderedExercises.toggleLink(after: 1)
     }
 
@@ -49,7 +49,7 @@ struct EditingExercisesTests {
         try context.save()
 
         #expect(names == ["B", "C", "D"])
-        #expect(workout.orderedExercises[0].plannedSets == [.warmup, .normal])
+        #expect(workout.orderedExercises[0].setKinds == [.warmup, .normal])
         #expect(workout.orderedExercises.map(\.supersetGroup) == [1, 1, nil])
         #expect(try context.fetchCount(FetchDescriptor<WorkoutExercise>()) == 3)
     }
@@ -63,7 +63,7 @@ struct EditingExercisesTests {
         workout.setExercises(selection.exercises)
 
         #expect(names == ["A", "B", "C"])
-        #expect(workout.orderedExercises[1].plannedSets == [.warmup, .normal])
+        #expect(workout.orderedExercises[1].setKinds == [.warmup, .normal])
         #expect(workout.orderedExercises.map(\.supersetGroup) == [nil, 1, 1])
     }
 

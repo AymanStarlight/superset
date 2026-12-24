@@ -73,17 +73,19 @@ enum Theme {
     // MARK: - Typography
 
     enum TextStyle: CaseIterable {
-        case displayXL, displayL, metric, headline, title1, title2, title3, bodyStrong, label, body, caption, index
+        case displayXL, input, displayL, metric, headline, title1, title2, key, title3, bodyStrong, label, body, caption, index
 
         /// Base size in points at the default Dynamic Type setting.
         var size: CGFloat {
             switch self {
             case .displayXL: 96
+            case .input: 56
             case .displayL: 48
             case .metric: 36
             case .headline: 34
             case .title1: 32
             case .title2: 26
+            case .key: 23
             case .title3: 18
             case .bodyStrong: 17
             case .label: 15
@@ -96,7 +98,7 @@ enum Theme {
         var weight: Font.Weight {
             switch self {
             case .headline, .title1, .title2: .bold
-            case .body, .caption: .regular
+            case .key, .body, .caption: .regular
             default: .semibold
             }
         }
@@ -105,7 +107,7 @@ enum Theme {
         var tracking: CGFloat {
             switch self {
             case .displayXL: -2
-            case .displayL: -1
+            case .input, .displayL: -1
             case .metric, .headline: -0.5
             case .title1: -0.4
             default: 0
@@ -116,9 +118,11 @@ enum Theme {
         var lineHeight: CGFloat {
             switch self {
             case .displayXL, .displayL, .metric: 1.0
+            // Roomier, so the digits sit in the middle of their line.
+            case .input: 1.2
             case .headline: 1.1
             case .title1, .title2: 1.15
-            case .title3: 1.25
+            case .key, .title3: 1.25
             case .bodyStrong, .label, .caption, .index: 1.3
             case .body: 1.45
             }
@@ -127,9 +131,9 @@ enum Theme {
         /// The system text style this one scales alongside under Dynamic Type.
         var relativeTo: Font.TextStyle {
             switch self {
-            case .displayXL, .displayL, .metric, .headline: .largeTitle
+            case .displayXL, .input, .displayL, .metric, .headline: .largeTitle
             case .title1: .title
-            case .title2: .title2
+            case .title2, .key: .title2
             case .title3: .title3
             case .bodyStrong: .body
             case .label, .body: .subheadline
@@ -142,7 +146,7 @@ enum Theme {
         /// so the text doesn't jitter as values update.
         var usesMonospacedDigits: Bool {
             switch self {
-            case .displayXL, .displayL, .metric: true
+            case .displayXL, .input, .displayL, .metric: true
             default: false
             }
         }
@@ -151,8 +155,8 @@ enum Theme {
         /// layouts at accessibility sizes, so they stop growing earlier.
         var maxScale: CGFloat {
             switch self {
-            case .displayXL, .displayL: 1.2
-            case .metric, .headline, .title1, .title2: 1.5
+            case .displayXL, .input, .displayL: 1.2
+            case .metric, .headline, .title1, .title2, .key: 1.5
             default: .infinity
             }
         }
@@ -174,7 +178,7 @@ enum Theme {
         static let cardPadding = md
         static let gridGap = sm
         /// How far a drop set is indented under its working set (ADR 0004).
-        static let dropIndent: CGFloat = 28
+        static let dropIndent = xl
     }
 
     // MARK: - Radius
@@ -198,6 +202,10 @@ enum Theme {
         static let chipHeight: CGFloat = 48
         static let menuWidth: CGFloat = 240
         static let menuRow: CGFloat = 53
+        /// The number picker: the window onto its wheel, one number on it, and a key.
+        static let wheel: CGFloat = 152
+        static let wheelRow: CGFloat = 72
+        static let key: CGFloat = 80
         static let border: CGFloat = 1
     }
 

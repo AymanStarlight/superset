@@ -15,10 +15,18 @@ struct SessionView: View {
 
     /// The navigation stack as plain data: empty = the exercise list,
     /// `[bench]` = bench press's logging screen. "Next" just replaces it.
-    @State private var path: [SessionExercise] = []
+    @State private var path: [SessionExercise]
+    @State private var menus = PopupMenuState()
     @State private var isFinishing = false
     /// Chosen in the finish sheet; carried out once the sheet has closed.
     @State private var pendingEnd: FinishSessionSheet.Choice?
+
+    /// Opens where you were: after checking off the first set in the plan, or after
+    /// the app was closed halfway.
+    init(session: Session) {
+        self.session = session
+        _path = State(initialValue: session.lastWorkedOn.map { [$0] } ?? [])
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -35,7 +43,7 @@ struct SessionView: View {
             .background(Theme.Colors.canvas)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: SessionExercise.self) { entry in
-                ExerciseLogView(entry: entry)
+                ExerciseLogView(entry: entry, menus: menus)
             }
         }
         // Outside the stack, so the bar stays put on every pushed screen.
@@ -46,6 +54,7 @@ struct SessionView: View {
         }
         // The bar stays at the bottom instead of riding up on the keyboard.
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .popupMenu($menus.menu)
         .bottomSheet(isPresented: $isFinishing, onDismiss: endIfChosen) {
             FinishSessionSheet(hasLoggedSets: session.hasCompletedSets) { choice in
                 pendingEnd = choice

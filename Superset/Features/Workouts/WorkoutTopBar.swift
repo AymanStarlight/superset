@@ -2,9 +2,9 @@
 //  WorkoutTopBar.swift
 //  Superset
 //
-//  One top bar for the workout sheet and the exercise chooser. It stays put
-//  while the pages slide: the arrow turns, Done arrives with the chooser, and
-//  the workout's own buttons leave.
+//  One top bar for the workout sheet and the pages pushed inside it. It stays put
+//  while they slide: the arrow turns, the workout's own buttons leave, and Done
+//  arrives with the exercise chooser.
 //
 
 import SwiftUI
@@ -13,11 +13,14 @@ struct WorkoutTopBar: View {
     /// How much room the pages leave for the bar.
     static let height = Theme.Spacing.xl + Theme.Spacing.xxs + Theme.Size.iconButton + Theme.Spacing.md
 
-    let chooser: PagePosition
-    let isChoosing: Bool
+    /// Of whichever page is on top.
+    let page: PagePosition
+    let isPagePushed: Bool
+    /// Stays true while the chooser slides out.
+    let hasDone: Bool
     let canStart: Bool
     let canFinish: Bool
-    /// The arrow: closes the sheet, or goes back from the chooser.
+    /// The arrow: closes the sheet, or goes back a page.
     let onArrow: () -> Void
     let onStart: () -> Void
     let onDone: () -> Void
@@ -26,9 +29,9 @@ struct WorkoutTopBar: View {
     @State private var buttonsWidth: CGFloat = 0
 
     /// How the workout's buttons look right now. They shrink toward the middle of
-    /// the screen as the chooser comes in, and grow back out of it.
+    /// the screen as a page comes in, and grow back out of it.
     private var buttonsLook: (scale: CGFloat, opacity: CGFloat, x: CGFloat) {
-        let progress = chooser.value
+        let progress = page.value
         let center = width - Theme.Spacing.screenMargin - buttonsWidth / 2
         // Powers below 1 keep the buttons visible until the page has almost
         // settled, so both take equally long. On a swipe back it's the reverse:
@@ -38,12 +41,12 @@ struct WorkoutTopBar: View {
 
     var body: some View {
         // Follows the page itself rather than a timer, so it's always in step.
-        let progress = chooser.value
+        let progress = page.value
         let buttons = buttonsLook
 
         HStack {
             CircleIconButton(
-                icon: .close, label: isChoosing ? "Back" : "Close", isFilled: false,
+                icon: .close, label: isPagePushed ? "Back" : "Close", isFilled: false,
                 rotation: .degrees(90 * progress), action: onArrow
             )
             Spacer()
@@ -54,14 +57,15 @@ struct WorkoutTopBar: View {
                     .scaleEffect(buttons.scale)
                     .offset(x: buttons.x)
                     .opacity(buttons.opacity)
-                    .allowsHitTesting(!isChoosing)
-                    .accessibilityHidden(isChoosing)
+                    .allowsHitTesting(!isPagePushed)
+                    .accessibilityHidden(isPagePushed)
                 Button("Done", action: onDone)
                     .buttonStyle(PillButtonStyle(prominence: .primary))
                     .disabled(!canFinish)
                     .offset(x: width * (1 - progress))
-                    .allowsHitTesting(isChoosing)
-                    .accessibilityHidden(!isChoosing)
+                    .opacity(hasDone ? 1 : 0)
+                    .allowsHitTesting(isPagePushed && hasDone)
+                    .accessibilityHidden(!isPagePushed || !hasDone)
             }
         }
         .padding(.horizontal, Theme.Spacing.screenMargin)

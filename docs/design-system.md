@@ -83,7 +83,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 | List Row | icon + title + subtitle + trailing (button / chevron) | Add, Settings |
 | Timer Bar | dark · inverse, progress fill | Bottom of active workout |
 | Tab Bar | 4 tabs: dashboard · calendar · progress · chat | Root |
-| Wheel Picker | integer · decimal | Onboarding, keypad |
+| Wheel Picker | integer · decimal | Onboarding, keypad (built: `NumberPicker`) |
 | Line Chart | with grid + right-side axis labels | Progress |
 
 ## Open decisions (for you)

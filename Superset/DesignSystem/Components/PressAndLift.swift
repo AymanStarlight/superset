@@ -17,47 +17,80 @@ enum LiftPhase {
 }
 
 extension View {
-    /// `trailingInset` is left alone, for a button at the end of the row.
+    /// A button near the end of the row is left alone: `buttonWidth` wide, and
+    /// `buttonInset` from the right side. `flashesOnTap` is for rows that open something.
     func pressAndLift(
-        isEnabled: Bool, trailingInset: CGFloat, isPressed: Binding<Bool>, onLift: @escaping (LiftPhase) -> Void
+        isEnabled: Bool, buttonWidth: CGFloat, buttonInset: CGFloat = 0, flashesOnTap: Bool = true,
+        isPressed: Binding<Bool>, onLift: @escaping (LiftPhase) -> Void
     ) -> some View {
-        modifier(PressAndLift(isEnabled: isEnabled, trailingInset: trailingInset, isPressed: isPressed, onLift: onLift))
+        modifier(PressAndLift(
+            isEnabled: isEnabled, buttonWidth: buttonWidth, buttonInset: buttonInset, flashesOnTap: flashesOnTap,
+            isPressed: isPressed, onLift: onLift
+        ))
+    }
+
+    /// Only the press, for rows that can't be picked up.
+    func pressFeedback(isPressed: Binding<Bool>) -> some View {
+        modifier(PressFeedback(area: RowTouchArea(width: .infinity), isPressed: isPressed))
     }
 }
 
 private struct PressAndLift: ViewModifier {
     let isEnabled: Bool
-    let trailingInset: CGFloat
+    let buttonWidth: CGFloat
+    let buttonInset: CGFloat
+    let flashesOnTap: Bool
     @Binding var isPressed: Bool
     let onLift: (LiftPhase) -> Void
 
     @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let area = RowTouchArea(
+            width: isEnabled ? width : 0,
+            button: (width - buttonInset - buttonWidth)..<max(width - buttonInset, width - buttonInset - buttonWidth)
+        )
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .modifier(PressFeedback(
+                area: area, flashesOnTap: flashesOnTap, isPressed: $isPressed, onTouchDown: LiftHaptic.prepare
+            ))
+            .gesture(HoldAndDrag(area: area, onChange: onLift))
+    }
+}
+
+/// Knows when a row should look pressed. A button's own `isPressed` misses quick
+/// taps in a page that scrolls.
+private struct PressFeedback: ViewModifier {
+    let area: RowTouchArea
+    var flashesOnTap = true
+    @Binding var isPressed: Bool
+    var onTouchDown: () -> Void = {}
+
     @State private var highlight: Task<Void, Never>?
 
-    /// Long enough that scrolling past a row doesn't light it up.
-    private let highlightDelay = Duration.milliseconds(80)
+    /// Long enough that scrolling past a row doesn't light it up. Where a tap
+    /// shouldn't either, it waits until this can't be a tap anymore.
+    private var highlightDelay: Duration { .milliseconds(flashesOnTap ? 80 : 180) }
     private let tapFlash = Duration.milliseconds(100)
 
     func body(content: Content) -> some View {
-        let activeWidth = isEnabled ? width - trailingInset : 0
-        content
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .gesture(TouchDown(activeWidth: activeWidth, onChange: touch))
-            .gesture(HoldAndDrag(activeWidth: activeWidth, onChange: onLift))
+        content.gesture(TouchDown(area: area, onChange: touch))
     }
 
     private func touch(_ phase: TouchDown.Phase) {
         highlight?.cancel()
         switch phase {
         case .down:
-            LiftHaptic.prepare()
+            onTouchDown()
             highlight = Task {
                 try? await Task.sleep(for: highlightDelay)
                 if !Task.isCancelled { isPressed = true }
             }
         case .up:
-            // A quick tap can be over before the highlight shows. Flash it anyway.
             let wasShown = isPressed
+            guard flashesOnTap || wasShown else { return }
+            // A quick tap can be over before the highlight shows. Flash it anyway.
             isPressed = true
             highlight = Task {
                 if !wasShown { try? await Task.sleep(for: tapFlash) }
@@ -77,7 +110,7 @@ private struct PressAndLift: ViewModifier {
 private struct TouchDown: UIGestureRecognizerRepresentable {
     enum Phase { case down, up, cancelled }
 
-    let activeWidth: CGFloat
+    let area: RowTouchArea
     let onChange: (Phase) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(converter: converter) }
@@ -87,12 +120,12 @@ private struct TouchDown: UIGestureRecognizerRepresentable {
         press.minimumPressDuration = 0
         press.cancelsTouchesInView = false
         press.delegate = context.coordinator
-        context.coordinator.activeWidth = activeWidth
+        context.coordinator.area = area
         return press
     }
 
     func updateUIGestureRecognizer(_ press: UILongPressGestureRecognizer, context: Context) {
-        context.coordinator.activeWidth = activeWidth
+        context.coordinator.area = area
     }
 
     func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
@@ -129,7 +162,7 @@ private struct TouchDown: UIGestureRecognizerRepresentable {
 
 /// Hold to pick up, then drag. Near the top or bottom edge the page scrolls along.
 private struct HoldAndDrag: UIGestureRecognizerRepresentable {
-    let activeWidth: CGFloat
+    let area: RowTouchArea
     let onChange: (LiftPhase) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(converter: converter) }
@@ -138,12 +171,12 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
         let hold = UILongPressGestureRecognizer()
         hold.minimumPressDuration = 0.4
         hold.delegate = context.coordinator
-        context.coordinator.activeWidth = activeWidth
+        context.coordinator.area = area
         return hold
     }
 
     func updateUIGestureRecognizer(_ hold: UILongPressGestureRecognizer, context: Context) {
-        context.coordinator.activeWidth = activeWidth
+        context.coordinator.area = area
         context.coordinator.onChange = onChange
     }
 
@@ -171,6 +204,15 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
         private let edgeZone: CGFloat = 80
         /// Points per second, with the finger right at the edge.
         private let topSpeed: CGFloat = 700
+
+        /// Buttons inside the row wait until this can't be a hold anymore, which is as
+        /// soon as the finger lifts. Otherwise they would take the touch, and fire after a drag.
+        func gestureRecognizer(
+            _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+        ) -> Bool {
+            // Scrolling and swiping start right away. So does the highlight.
+            !(other is UIPanGestureRecognizer) && !(other.delegate is TouchDown.Coordinator)
+        }
 
         func begin(_ hold: UILongPressGestureRecognizer) {
             self.hold = hold
@@ -229,9 +271,17 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Ignores touches that start on the button at the end of the row.
+/// The part of a row that reacts to touches: all of it, except the button.
+private struct RowTouchArea {
+    var width: CGFloat = 0
+    var button: Range<CGFloat> = 0..<0
+
+    func contains(_ x: CGFloat) -> Bool { x < width && !button.contains(x) }
+}
+
+/// Ignores touches that start on the button near the end of the row.
 private class RowTouchFilter: NSObject, UIGestureRecognizerDelegate {
-    var activeWidth: CGFloat = 0
+    var area = RowTouchArea()
     private let converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter
 
     init(converter: UIGestureRecognizerRepresentableCoordinateSpaceConverter) {
@@ -239,6 +289,6 @@ private class RowTouchFilter: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        converter.convert(globalPoint: touch.location(in: nil)).x < activeWidth
+        area.contains(converter.convert(globalPoint: touch.location(in: nil)).x)
     }
 }

@@ -2,7 +2,8 @@
 //  WorkoutDetailView.swift
 //  Superset
 //
-//  A plan's exercises and the Start button. Presented as a sheet.
+//  A plan's exercises and the Start button. Presented as a sheet. Tapping an
+//  exercise pushes a page with its sets.
 //
 
 import SwiftData
@@ -11,15 +12,20 @@ import SwiftUI
 struct WorkoutDetailView: View {
     let workout: Workout
     /// Starting is the caller's job: it has to wait for this sheet to close (ADR 0007).
-    let onStart: () -> Void
+    /// A set that was checked off to start is passed along.
+    let onStart: (Session.SetPlace?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
     /// The row the chooser is finding a replacement for. nil when adding.
     @State private var rowToReplace: WorkoutExercise?
-    @State private var chooserPosition = PagePosition()
-    @State private var menu: PopupMenu?
+    @State private var openExercise: WorkoutExercise?
+    /// Shared by the pushed pages: only one is ever open.
+    @State private var pagePosition = PagePosition()
+    @State private var barHasDone = false
+    @State private var menus = PopupMenuState()
+    @State private var start = StartRequest()
     /// The row showing its swipe buttons.
     @State private var swipedRow: WorkoutExercise.ID?
 
@@ -29,22 +35,49 @@ struct WorkoutDetailView: View {
         NavigationStack { content }
             .overlay(alignment: .top) {
                 WorkoutTopBar(
-                    chooser: chooserPosition,
-                    isChoosing: isChoosingExercises,
+                    page: pagePosition,
+                    isPagePushed: isChoosingExercises || openExercise != nil,
+                    hasDone: barHasDone,
                     canStart: !workout.exercises.isEmpty,
                     canFinish: selection.canFinish,
-                    onArrow: { if isChoosingExercises { isChoosingExercises = false } else { dismiss() } },
-                    onStart: onStart,
+                    onArrow: goBack,
+                    onStart: { onStart(nil) },
                     onDone: useSelection
                 )
             }
             .stackedSheet()
-            .popupMenu($menu)
+            .popupMenu($menus.menu)
+            .bottomSheet(isPresented: $start.isAsking, onDismiss: startIfConfirmed) {
+                StartWorkoutSheet {
+                    start.isConfirmed = $0
+                    start.isAsking = false
+                }
+            }
             .sensoryFeedback(trigger: workout.exercises.count) { old, new in
                 new < old ? .impact(weight: .medium) : nil
             }
             // Pulling down while choosing would close the workout and lose the ticks.
             .interactiveDismissDisabled(isChoosingExercises)
+    }
+
+    private func goBack() {
+        if isChoosingExercises {
+            isChoosingExercises = false
+        } else if openExercise != nil {
+            openExercise = nil
+        } else {
+            dismiss()
+        }
+    }
+
+    private func open(_ row: WorkoutExercise) {
+        barHasDone = false
+        openExercise = row
+    }
+
+    private func startIfConfirmed() {
+        if start.isConfirmed { onStart(start.set) }
+        start.isConfirmed = false
     }
 
     /// Opens the chooser: to add and remove exercises, or to replace the one in `row`.
@@ -53,6 +86,7 @@ struct WorkoutDetailView: View {
         selection.start(with: workout.orderedExercises.compactMap(\.exercise), replacing: row?.exercise)
         rowToReplace = row
         swipedRow = nil
+        barHasDone = true
         isChoosingExercises = true
     }
 
@@ -69,7 +103,7 @@ struct WorkoutDetailView: View {
 
     private func openMenu(for row: WorkoutExercise, from source: CGRect) {
         withAnimation(Theme.Motion.base) {
-            menu = PopupMenu(source: source, actions: [
+            menus.menu = PopupMenu(source: source, actions: [
                 MenuAction(icon: .replace, title: "Replace") { choose(replacing: row) },
                 MenuAction(icon: .remove, title: "Remove") { remove(row) },
             ])
@@ -98,13 +132,15 @@ struct WorkoutDetailView: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         .allowsSwipeBack()
         .navigationDestination(isPresented: $isChoosingExercises) {
-            AddExercisesPage(selection: selection, position: chooserPosition)
+            AddExercisesPage(selection: selection, position: pagePosition)
+        }
+        .navigationDestination(item: $openExercise) { row in
+            PlannedExercisePage(row: row, position: pagePosition, menus: menus, start: start)
         }
     }
 
     private var exerciseList: some View {
-        let hasExercises = !workout.exercises.isEmpty
-        // Every row includes the half links around it, the first and last too, so
+        // Every row includes the half links around it, "Add exercises" too, so
         // its background is the same height everywhere. Here we take back the extra.
         let halfLink = Theme.Spacing.lg / 2
 
@@ -112,20 +148,19 @@ struct WorkoutDetailView: View {
             WorkoutExerciseList(
                 workout: workout,
                 swipedRow: $swipedRow,
+                onOpen: open,
                 onMore: openMenu,
                 onReplace: { choose(replacing: $0) },
                 onRemove: remove
             )
             // A picked-up row passes over "Add exercises".
             .zIndex(1)
-            addExercisesRow
-                // The height of a superset link, so every row is evenly spaced.
-                .padding(.top, hasExercises ? halfLink : 0)
+            addExercisesRow(halfLink: halfLink)
         }
-        .padding(.top, hasExercises ? -halfLink : 0)
+        .padding(.vertical, -halfLink)
     }
 
-    private var addExercisesRow: some View {
+    private func addExercisesRow(halfLink: CGFloat) -> some View {
         Button {
             choose()
         } label: {
@@ -134,8 +169,10 @@ struct WorkoutDetailView: View {
             } trailing: {
                 RowArrow()
             }
+            .padding(.vertical, halfLink)
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowButtonStyle())
     }
 
     private var header: some View {
@@ -192,7 +229,7 @@ private struct AddExercisesPage: View {
 
     Color.clear
         .sheet(isPresented: .constant(true)) {
-            WorkoutDetailView(workout: workout) {}
+            WorkoutDetailView(workout: workout) { _ in }
         }
         .modelContainer(container)
         .preferredColorScheme(.dark)

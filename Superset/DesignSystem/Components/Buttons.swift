@@ -11,6 +11,12 @@ import SwiftUI
 /// How loud a button is. `.primary` is the one main action on a screen.
 enum ButtonProminence { case primary, secondary, outline }
 
+extension View {
+    /// For icons in a box that can't grow: they stop growing with the text size
+    /// before they'd stick out.
+    func fitsFixedBox() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+}
+
 /// For anything that switches on and off. No press effect: even `.plain` fades a
 /// button while it's held down. Here the color change and the haptic are the feedback.
 struct InstantButtonStyle: ButtonStyle {
@@ -85,9 +91,15 @@ struct ActionButtonStyle: ButtonStyle {
             .foregroundStyle(prominence == .primary ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
             .frame(maxWidth: .infinity, minHeight: Theme.Size.chipHeight)
             .background(
-                prominence == .primary ? Theme.Colors.accent : Theme.Colors.surfaceRaised,
+                prominence == .primary ? Theme.Colors.accent : prominence == .outline ? .clear : Theme.Colors.surfaceRaised,
                 in: .rect(cornerRadius: Theme.Radius.control)
             )
+            .overlay {
+                if prominence == .outline {
+                    RoundedRectangle(cornerRadius: Theme.Radius.control)
+                        .strokeBorder(Theme.Colors.borderStrong, lineWidth: Theme.Size.border)
+                }
+            }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(Theme.Motion.fast, value: configuration.isPressed)
     }
@@ -99,27 +111,37 @@ struct CircleIconButton: View {
     let label: String
     var isFilled = true
     var fill = Theme.Colors.surfaceRaised
+    /// White, for a button that shows something is switched on.
+    var isOn = false
     var iconFont = Font.title3
     /// Turns the icon only, not the button.
     var rotation: Angle = .zero
     let action: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
         Button(action: action) {
             icon.image
                 .font(iconFont.weight(.semibold))
-                .foregroundStyle(Theme.Colors.textPrimary)
+                .foregroundStyle(iconColor)
                 .rotationEffect(rotation)
+                .fitsFixedBox()
                 // Without a disc, the icon itself lines up with the screen margin.
                 .frame(
                     width: Theme.Size.iconButton, height: Theme.Size.iconButton,
                     alignment: isFilled ? .center : .leading
                 )
-                .background(isFilled ? fill : .clear, in: .circle)
+                .background(isOn ? Theme.Colors.accent : isFilled ? fill : .clear, in: .circle)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+
+    private var iconColor: Color {
+        guard isEnabled else { return Theme.Colors.textTertiary }
+        return isOn ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary
     }
 }
 

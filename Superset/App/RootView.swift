@@ -27,10 +27,11 @@ struct RootView: View {
                 PreviewData.seedIfEmpty(context)
                 #endif
                 do {
+                    try WorkoutExercise.upgradeOldSets(in: context)
                     try StarterExercises.addOnFirstLaunch(to: context)
                 } catch {
                     // Not marked as done, so the next launch tries again.
-                    assertionFailure("Adding the starter exercises failed: \(error)")
+                    assertionFailure("Preparing the data failed: \(error)")
                 }
             }
     }

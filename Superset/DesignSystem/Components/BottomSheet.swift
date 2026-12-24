@@ -21,23 +21,29 @@ extension View {
     /// `dismiss`: that skips our animation. `onDismiss` runs once it's fully gone.
     func bottomSheet(
         isPresented: Binding<Bool>,
+        isEdgeToEdge: Bool = false,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
-        modifier(BottomSheetPresenter(isPresented: isPresented, onDismiss: onDismiss, sheet: content))
+        modifier(BottomSheetPresenter(isPresented: isPresented, isEdgeToEdge: isEdgeToEdge, onDismiss: onDismiss, sheet: content))
     }
 
-    /// Open while `item` has a value.
+    /// Open while `item` has a value. `isEdgeToEdge` leaves out the padding, for content
+    /// with its own backgrounds and gestures; that sheet is only dragged by its top.
     func bottomSheet<Item: Identifiable>(
         item: Binding<Item?>,
+        isEdgeToEdge: Bool = false,
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (Item) -> some View
     ) -> some View {
-        modifier(BottomSheetItemPresenter(item: item, sheet: content))
+        modifier(BottomSheetItemPresenter(item: item, isEdgeToEdge: isEdgeToEdge, onDismiss: onDismiss, sheet: content))
     }
 }
 
 private struct BottomSheetItemPresenter<Item: Identifiable, Sheet: View>: ViewModifier {
     @Binding var item: Item?
+    let isEdgeToEdge: Bool
+    let onDismiss: (() -> Void)?
     @ViewBuilder let sheet: (Item) -> Sheet
 
     /// Keeps the content on screen while the sheet closes, when `item` is already nil.
@@ -50,7 +56,10 @@ private struct BottomSheetItemPresenter<Item: Identifiable, Sheet: View>: ViewMo
 
         content
             .onChange(of: item?.id) { if let item { shown = item } }
-            .bottomSheet(isPresented: Binding(get: { item != nil }, set: { if !$0 { item = nil } })) {
+            .bottomSheet(
+                isPresented: Binding(get: { item != nil }, set: { if !$0 { item = nil } }),
+                isEdgeToEdge: isEdgeToEdge, onDismiss: onDismiss
+            ) {
                 if let current { sheet(current) }
             }
     }
@@ -58,6 +67,7 @@ private struct BottomSheetItemPresenter<Item: Identifiable, Sheet: View>: ViewMo
 
 private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
     @Binding var isPresented: Bool
+    let isEdgeToEdge: Bool
     let onDismiss: (() -> Void)?
     @ViewBuilder let sheet: () -> Sheet
 
@@ -68,7 +78,10 @@ private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
         content
             .onChange(of: isPresented) { if isPresented { setCovering(true) } }
             .fullScreenCover(isPresented: $isCovering, onDismiss: onDismiss) {
-                BottomSheet(isPresented: $isPresented, onClosed: { setCovering(false) }, content: sheet)
+                BottomSheet(
+                    isPresented: $isPresented, isEdgeToEdge: isEdgeToEdge,
+                    onClosed: { setCovering(false) }, content: sheet
+                )
                     .presentationBackground(.clear)
             }
     }
@@ -83,6 +96,7 @@ private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
 
 private struct BottomSheet<Content: View>: View {
     @Binding var isPresented: Bool
+    let isEdgeToEdge: Bool
     let onClosed: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -137,12 +151,11 @@ private struct BottomSheet<Content: View>: View {
             if scrolls {
                 ScrollView { padded }
                     .frame(height: maxHeight)
-                    .overlay(alignment: .top) {
-                        Color.clear
-                            .frame(height: Theme.Spacing.xxxl)
-                            .contentShape(.rect)
-                            .gesture(dragToClose)
-                    }
+                    .overlay(alignment: .top) { dragStrip }
+            } else if isEdgeToEdge {
+                padded
+                    .clipShape(shape)
+                    .overlay(alignment: .top) { dragStrip }
             } else {
                 padded
                     .contentShape(.rect)
@@ -151,22 +164,30 @@ private struct BottomSheet<Content: View>: View {
         }
         .padding(.bottom, bottomInset)
         .background {
-            UnevenRoundedRectangle(
-                topLeadingRadius: Theme.Radius.sheetFull,
-                topTrailingRadius: Theme.Radius.sheetFull
-            )
-            .fill(Theme.Colors.surface)
-            // Longer than the screen, so pulling the panel up never shows its end.
-            .padding(.bottom, -200)
+            shape
+                .fill(Theme.Colors.surface)
+                // Longer than the screen, so pulling the panel up never shows its end.
+                .padding(.bottom, -200)
         }
         .overlay(alignment: .top) { SheetGrabber() }
+    }
+
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.sheetFull, topTrailingRadius: Theme.Radius.sheetFull)
+    }
+
+    private var dragStrip: some View {
+        Color.clear
+            .frame(height: Theme.Spacing.xxxl)
+            .contentShape(.rect)
+            .gesture(dragToClose)
     }
 
     private var padded: some View {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, Theme.Spacing.xxxl)
-            .padding(.bottom, Theme.Spacing.lg)
+            .padding(.top, isEdgeToEdge ? 0 : Theme.Spacing.xxxl)
+            .padding(.bottom, isEdgeToEdge ? 0 : Theme.Spacing.lg)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
     }

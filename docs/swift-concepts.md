@@ -198,19 +198,19 @@ SwiftUI's rule: **every piece of data has exactly one owner.** Everyone else eit
 
 ```swift
 // The owner (a screen) holds the truth:
-@State private var isDone = false
+@State private var isOpen = false
 
 // The child (SetRow) gets a two-way connection to it:
-SetRow(..., isCompleted: $isDone, ...)
+SetRow(..., isOpen: $isOpen, ...)
 
 struct SetRow: View {
-    @Binding var isCompleted: Bool   // not a copy: a reference to the owner's value
+    @Binding var isOpen: Bool   // not a copy: a reference to the owner's value
     …
-    isCompleted.toggle()             // changes the owner's @State, so both re-render
+    isOpen.toggle()             // changes the owner's @State, so both re-render
 }
 ```
 - **`@State`** = "this view owns this value, and changing it re-renders the view". Angular analogy: a component field that triggers change detection.
-- **`@Binding`** = "someone else owns this; I can read *and write* it". `$isDone` (the dollar sign) produces the binding. Angular analogy: two-way `[(ngModel)]`, or an `@Input()` and `@Output()` pair in one.
+- **`@Binding`** = "someone else owns this; I can read *and write* it". `$isOpen` (the dollar sign) produces the binding. Angular analogy: two-way `[(ngModel)]`, or an `@Input()` and `@Output()` pair in one.
 - **Closures for events.** `onWeightTap: () -> Void` is how a child reports "something happened" without knowing what the parent will do. It's the Angular `@Output() EventEmitter` pattern, but just a function.
 - **`.constant(false)`** is a fake binding for previews, when nothing needs to change.
 - **`@Previewable @State`** lets a `#Preview` hold real state, so you can tap checkboxes in Xcode's canvas.
@@ -353,3 +353,11 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **"Unable to type-check this expression in reasonable time"** means Swift is trying too many combinations. Ours was `new == nil ? nil : .impact(…)` inside a long chain of modifiers. Move pieces into functions with a written return type.
 - **iOS 27 has `reorderable()`** for this. We didn't use it, because it goes through the system's drag and drop, and we wanted our own card and slot.
 - **Haptics come in two levels.** `sensoryFeedback` plays iOS's standard ones, and a heavy impact is the strongest. For anything else, Core Haptics lets you build your own from taps and rumbles, each with an intensity and a sharpness (`LiftHaptic.swift`). Its engine needs a moment to start, so we wake it when the press begins.
+
+## 26. One page for two data sources, and a custom number picker
+- **Sharing a screen without sharing its data (`SetsPage.swift`).** The plan stores `PlannedSet` structs, a session stores `SetEntry` models. The page knows neither: it takes plain `SetItem` values in and sends one `SetAction` out (`.setWeight(id, 60)`). That's a presentational component plus a discriminated union, like `{ type: 'setWeight', id, value }` in a reducer. `switch` won't compile until every case is handled.
+- **Generics.** `SetsPage<ID, Footer>` works with any kind of id: `UUID` for the plan, SwiftData's id for a session. Same idea as `SetsPage<ID>` in TypeScript.
+- **`Codable` structs inside a model.** `PlannedSet` is saved inside its `WorkoutExercise`, not as its own model. Good for small values nothing else points to.
+- **`Animatable` (`NumberWheel`).** Normally SwiftUI runs `body` once and animates between the two results, so numbers in between would be skipped. An `Animatable` view gets its `body` run for every frame with the in-between `position`, so they scroll by.
+- **Rules without UI.** `NumberInput` decides what each key does and where the wheel stops. It has no SwiftUI in it, so tests can type "1.2.5" and check the result.
+- **Who gets the touch?** A button inside a row beats a gesture on the row. UIKit's delegate can reverse that: `shouldBeRequiredToFailBy` makes buttons wait until a hold is ruled out. Buttons also catch touches just outside their edges, so a small target next to one needs its own gesture.

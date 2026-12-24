@@ -16,13 +16,17 @@ struct ReorderDrag<ID: Hashable> {
     private let ids: [ID]
     private let heights: [CGFloat]
     private let from: Int
+    /// The places it may land in.
+    private var places: [Int] = []
 
-    init?(id: ID, ids: [ID], heights: [CGFloat]) {
+    /// `isAllowed` gets the order a drop would give. Where it says no, the row can't land.
+    init?(id: ID, ids: [ID], heights: [CGFloat], isAllowed: ([ID]) -> Bool = { _ in true }) {
         guard ids.count == heights.count, let from = ids.firstIndex(of: id) else { return nil }
         self.id = id
         self.ids = ids
         self.heights = heights
         self.from = from
+        places = ids.indices.filter { $0 == from || isAllowed(order(at: $0)) }
     }
 
     var height: CGFloat { heights[from] }
@@ -30,7 +34,7 @@ struct ReorderDrag<ID: Hashable> {
     /// Where the row would land now: the place whose top is nearest to its own.
     var destination: Int {
         let top = startTop + translation
-        return ids.indices.min { abs(self.top(at: $0) - top) < abs(self.top(at: $1) - top) } ?? from
+        return places.min { abs(self.top(at: $0) - top) < abs(self.top(at: $1) - top) } ?? from
     }
 
     /// Top of the open slot, measured from the top of the list.
@@ -40,10 +44,12 @@ struct ReorderDrag<ID: Hashable> {
     var settledTranslation: CGFloat { slotTop - startTop }
 
     /// The order if the row were dropped now.
-    var order: [ID] {
+    var order: [ID] { order(at: destination) }
+
+    private func order(at place: Int) -> [ID] {
         var order = ids
         order.remove(at: from)
-        order.insert(id, at: destination)
+        order.insert(id, at: place)
         return order
     }
 

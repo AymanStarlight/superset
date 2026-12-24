@@ -84,6 +84,7 @@ struct RowBadge: View {
             icon.image
                 .font(.title3.weight(.medium))
                 .foregroundStyle(style == .filled ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
+                .fitsFixedBox()
         }
         .accessibilityHidden(true)
     }
@@ -100,6 +101,8 @@ struct RowBadge: View {
 /// The square at the start of a row, when you can pick several.
 struct RowCheckbox: View {
     let isOn: Bool
+    /// Shown while it's off.
+    var icon: Icon?
 
     var body: some View {
         RoundedRectangle(cornerRadius: Theme.Radius.control)
@@ -110,6 +113,12 @@ struct RowCheckbox: View {
                     Icon.check.image
                         .font(.title3.weight(.medium))
                         .foregroundStyle(Theme.Colors.textOnAccent)
+                        .fitsFixedBox()
+                } else if let icon {
+                    icon.image
+                        .font(.title2.weight(.medium))
+                        .foregroundStyle(Theme.Colors.textTertiary)
+                        .fitsFixedBox()
                 }
             }
             .accessibilityHidden(true)

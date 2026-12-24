@@ -3,8 +3,8 @@
 //  Superset
 //
 //  One exercise in a plan: the row, its half of the superset links above and
-//  below, the background while it's pressed or picked up, and the buttons a
-//  swipe to the left uncovers.
+//  below, and the buttons a swipe to the left uncovers. Tap it to open it, hold
+//  it to move it.
 //
 
 import SwiftUI
@@ -30,6 +30,7 @@ struct WorkoutExerciseRow: View {
     /// For VoiceOver, which can't drag. nil when it's already at that end.
     let onMoveUp: (() -> Void)?
     let onMoveDown: (() -> Void)?
+    let onOpen: () -> Void
     let onMore: (CGRect) -> Void
     let onReplace: () -> Void
     let onRemove: () -> Void
@@ -38,11 +39,8 @@ struct WorkoutExerciseRow: View {
     @State private var isLeaving = false
     @State private var isPressed = false
 
-    private let buttonGap = Theme.Spacing.md
-    private var buttonsWidth: CGFloat { 2 * Theme.Size.iconButton + buttonGap }
-    /// Between the row's right side and the buttons: just enough to start off screen.
-    private var buttonsInset: CGFloat { Theme.Spacing.screenMargin * 2 }
-    private var distance: CGFloat { buttonsWidth + buttonsInset }
+    private let arrowWidth = Theme.Spacing.xl
+    private let distance = SwipeButtons.distance(for: 2)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -50,7 +48,7 @@ struct WorkoutExerciseRow: View {
             row
             halfLink(linkBelow, .top)
         }
-        .background { highlight }
+        .rowHighlight(isPressed: isPressed, isLifted: isLifted)
         // Any tap closes an open row, the one on Remove too. A row on its way out
         // stays as it is, so it only moves up.
         .swipeOpen(isOpen: isLeaving ? .constant(true) : $isOpen, offset: $offset, distance: distance, onStart: onSwipe)
@@ -70,58 +68,40 @@ struct WorkoutExerciseRow: View {
         .zIndex(1)
     }
 
-    /// Fills the row's band edge to edge while pressed. Picking the row up turns
-    /// that same background into a card.
-    private var highlight: some View {
-        RoundedRectangle(cornerRadius: isLifted ? Theme.Radius.row : 0)
-            .fill(Theme.Colors.inset)
-            .strokeBorder(Theme.Colors.borderSubtle.opacity(isLifted ? 1 : 0), lineWidth: Theme.Size.border)
-            // Slow enough to see the press become a card.
-            .animation(isLifted ? Theme.Motion.slow : Theme.Motion.fast, value: isLifted)
-            .opacity(isPressed || isLifted ? 1 : 0)
-            .padding(.horizontal, -Theme.Spacing.screenMargin)
-            .accessibilityHidden(true)
-    }
-
     private var row: some View {
         ListRow(title: title, subtitle: subtitle) {
             RowBadge(icon: .check, style: .muted)
         } trailing: {
-            MoreButton(label: "More options", action: onMore)
-                // Gone by halfway: next to the buttons it would look like a third one.
-                .opacity(1 - min(-offset / (distance / 2), 1))
+            HStack(spacing: 0) {
+                MoreButton(label: "More options", action: onMore)
+                    .opacity(SwipeButtons.moreOpacity(at: offset, distance: distance))
+                RowArrow()
+                    .frame(width: arrowWidth, height: Theme.Size.iconButton, alignment: .trailing)
+                    // Its own target: buttons also take touches just beside them, so
+                    // ••• would win here.
+                    .contentShape(.rect)
+                    .onTapGesture(perform: onOpen)
+            }
         }
+        .onTapGesture(perform: onOpen)
         .pressAndLift(
-            isEnabled: !isOpen, trailingInset: Theme.Size.iconButton, isPressed: $isPressed, onLift: onLift
+            isEnabled: !isOpen, buttonWidth: Theme.Size.iconButton, buttonInset: arrowWidth,
+            isPressed: $isPressed, onLift: onLift
         )
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, onOpen)
         .accessibilityAction(named: "Replace", onReplace)
         .accessibilityAction(named: "Remove", onRemove)
         .accessibilityActions {
             if let onMoveUp { Button("Move up", action: onMoveUp) }
             if let onMoveDown { Button("Move down", action: onMoveDown) }
         }
-        // While open, a tap anywhere on the row closes it.
-        .overlay {
-            if isOpen {
-                Color.clear
-                    .contentShape(.rect)
-                    .onTapGesture { isOpen = false }
-                    .accessibilityHidden(true)
+        .swipeButtons(isOpen: $isOpen, count: 2) {
+            CircleIconButton(icon: .replace, label: "Replace", iconFont: .title2, action: onReplace)
+            CircleIconButton(icon: .remove, label: "Remove", fill: Theme.Colors.destructive, iconFont: .title2) {
+                isLeaving = true
+                onRemove()
             }
-        }
-        .overlay(alignment: .trailing) {
-            HStack(spacing: buttonGap) {
-                CircleIconButton(icon: .replace, label: "Replace", iconFont: .title2, action: onReplace)
-                CircleIconButton(
-                    icon: .remove, label: "Remove", fill: Theme.Colors.destructive, iconFont: .title2
-                ) {
-                    isLeaving = true
-                    onRemove()
-                }
-            }
-            .fixedSize()
-            .offset(x: distance)
-            .accessibilityHidden(!isOpen)
         }
     }
 }
@@ -132,7 +112,7 @@ struct WorkoutExerciseRow: View {
         title: "Bench press", subtitle: "3 sets",
         linkAbove: nil, linkBelow: NeighborLink(isLinked: true, names: ("Bench press", "Dips")) {},
         isLifted: false, isOpen: $isOpen, onSwipe: {}, onLift: { _ in }, onMoveUp: nil, onMoveDown: nil,
-        onMore: { _ in }, onReplace: {}, onRemove: {}
+        onOpen: {}, onMore: { _ in }, onReplace: {}, onRemove: {}
     )
     .padding(Theme.Spacing.screenMargin)
     .frame(maxHeight: .infinity)

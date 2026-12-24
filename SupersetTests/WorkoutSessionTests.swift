@@ -86,7 +86,7 @@ struct WorkoutSessionTests {
         extraSet.sessionExercise = session.orderedExercises[0]
 
         #expect(session.orderedExercises[0].sets.count == 4)
-        #expect(workout.orderedExercises[0].plannedSets.count == 3)
+        #expect(workout.orderedExercises[0].setKinds.count == 3)
     }
 
     @Test func renamingPlanKeepsSessionTitle() {

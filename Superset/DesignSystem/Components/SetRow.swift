@@ -2,11 +2,11 @@
 //  SetRow.swift
 //  Superset
 //
-//  One set in the logging screen. Mirrors the "Set Row" component in
-//  Superset.sketch (State: Default/Completed × Kind: Normal/Warmup/Drop).
+//  One set: a checkbox that also shows its type, weight, reps and a ••• button.
+//  Hold it to move it; swipe it left for warm-up, drop set and delete.
 //
-//  Presentational only: it shows values and reports taps. Editing values
-//  and saving to SwiftData happen in the screen that owns it.
+//  Presentational only: it shows values and reports what the user did. Saving
+//  happens in the page that owns the data.
 //
 
 import SwiftUI
@@ -15,134 +15,182 @@ struct SetRow: View {
     /// 1-based position, used for VoiceOver ("Set 2").
     let number: Int
     let kind: SetKind
-    @Binding var isCompleted: Bool
-    /// Formatted values, e.g. "12 kg" / "10 reps". `nil` shows a placeholder chip.
+    let isCompleted: Bool
+    /// Formatted values, e.g. "12 kg" and "10 reps". nil shows as zero.
     let weight: String?
     let reps: String?
-    /// What was done last time, e.g. "60 × 8". `nil` hides it.
+    /// What was done last time, e.g. "60 × 8". nil hides it.
     let previous: String?
+    /// Depends on the sets above it (`SetOrder`).
+    let canBeWarmup: Bool
+    let canBeDropSet: Bool
 
-    var onWeightTap: () -> Void = {}
-    var onRepsTap: () -> Void = {}
-    var onMoreTap: () -> Void = {}
+    let isLifted: Bool
+    /// Height of the drop sets traveling along while it's picked up.
+    let extraHeight: CGFloat
+    @Binding var isOpen: Bool
+    let onSwipe: () -> Void
+    let onLift: (LiftPhase) -> Void
+    /// For VoiceOver, which can't drag. nil when it's already at that end.
+    let onMoveUp: (() -> Void)?
+    let onMoveDown: (() -> Void)?
+
+    let onCheck: () -> Void
+    let onWeight: () -> Void
+    let onReps: () -> Void
+    let onMore: (CGRect) -> Void
+    /// Switches this type on, or back to a normal set.
+    let onToggle: (SetKind) -> Void
+    let onDelete: () -> Void
+
+    @State private var offset: CGFloat = 0
+    @State private var isPressed = false
+    @State private var isLeaving = false
+
+    private let distance = SwipeButtons.distance(for: 3)
 
     var body: some View {
-        HStack(spacing: Theme.Spacing.xs) {
+        values
+            .padding(.vertical, Theme.Spacing.md)
+            .contentShape(.rect)
+            .pressAndLift(
+                isEnabled: !isOpen, buttonWidth: Theme.Size.iconButton, flashesOnTap: false,
+                isPressed: $isPressed, onLift: onLift
+            )
+            .swipeButtons(isOpen: $isOpen, count: 3) {
+                kindButton(.warmup, label: "Warm-up")
+                    .disabled(!canBeWarmup)
+                kindButton(.drop, label: "Drop set")
+                    .disabled(!canBeDropSet)
+                CircleIconButton(
+                    icon: .remove, label: "Delete", fill: Theme.Colors.destructive, iconFont: .title2
+                ) {
+                    isLeaving = true
+                    onDelete()
+                }
+            }
+            .rowHighlight(isPressed: isPressed, isLifted: isLifted, extraHeight: extraHeight)
+            // A row on its way out stays as it is, so it only moves up.
+            .swipeOpen(
+                isOpen: isLeaving ? .constant(true) : $isOpen, offset: $offset, distance: distance, onStart: onSwipe
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityActions {
+                if let onMoveUp { Button("Move up", action: onMoveUp) }
+                if let onMoveDown { Button("Move down", action: onMoveDown) }
+            }
+    }
+
+    private var values: some View {
+        HStack(spacing: Theme.Spacing.sm) {
             checkbox
-
             HStack(spacing: Theme.Spacing.xs) {
-                ValueChip(text: weight, placeholder: "kg", accessibilityName: "Weight", action: onWeightTap)
-                ValueChip(text: reps, placeholder: "reps", accessibilityName: "Reps", action: onRepsTap)
+                ValueChip(text: weight ?? "0 kg", accessibilityName: "Weight", action: onWeight)
+                ValueChip(text: reps ?? "0 reps", accessibilityName: "Reps", action: onReps)
             }
-
-            Spacer(minLength: 0)
-
-            if let previous {
-                Text(previous)
-                    .textStyle(.caption)
-                    .foregroundStyle(Theme.Colors.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .layoutPriority(-1)
-                    .accessibilityLabel("Previous: \(previous)")
+            Group {
+                lastTime
+                MoreButton(label: "More options for set \(number)", action: onMore)
             }
-
-            Button(action: onMoreTap) {
-                Icon.more.image
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.textSecondary)
-                    .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("More options for set \(number)")
+            .opacity(SwipeButtons.moreOpacity(at: offset, distance: distance))
         }
         .padding(.leading, kind == .drop ? Theme.Spacing.dropIndent : 0)
     }
 
+    /// Takes what's left of the row. Gives way first: only shown where it fits.
+    private var lastTime: some View {
+        ViewThatFits(in: .horizontal) {
+            if let previous {
+                Text(previous)
+                    .textStyle(.caption)
+                    .foregroundStyle(Theme.Colors.textTertiary)
+                    .fixedSize()
+                    .accessibilityLabel("Previous: \(previous)")
+            }
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        // The ••• button has empty space around its dots.
+        .padding(.trailing, -Theme.Spacing.xs)
+        .layoutPriority(-1)
+    }
+
+    private func kindButton(_ kind: SetKind, label: String) -> some View {
+        CircleIconButton(icon: kind.icon, label: label, isOn: self.kind == kind, iconFont: .title2) {
+            isOpen = false
+            onToggle(kind)
+        }
+        .accessibilityAddTraits(self.kind == kind ? .isSelected : [])
+    }
+
     private var checkbox: some View {
-        Button {
-            isCompleted.toggle()
-        } label: {
-            RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
-                .fill(isCompleted ? Theme.Colors.accent : Theme.Colors.surfaceRaised)
+        Button(action: onCheck) {
+            RowCheckbox(isOn: isCompleted, icon: kind == .normal ? nil : kind.icon)
                 .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
-                .overlay { checkboxContent }
         }
         .buttonStyle(InstantButtonStyle())
         .sensoryFeedback(.impact(weight: .medium), trigger: isCompleted)
-        .accessibilityLabel(accessibilityTitle)
+        .accessibilityLabel("\(kind.name) \(number)")
         .accessibilityValue(isCompleted ? "Completed" : "Not completed")
-        .accessibilityHint("Double tap to toggle")
     }
+}
 
-    @ViewBuilder
-    private var checkboxContent: some View {
-        if isCompleted {
-            Icon.check.image
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Theme.Colors.textOnAccent)
-        } else if kind == .warmup {
-            Text("W")
-                .textStyle(.bodyStrong)
-                .foregroundStyle(Theme.Colors.textSecondary)
+extension SetKind {
+    var name: String {
+        switch self {
+        case .normal: "Set"
+        case .warmup: "Warm-up set"
+        case .drop: "Drop set"
         }
     }
 
-    private var accessibilityTitle: String {
-        switch kind {
-        case .normal: "Set \(number)"
-        case .warmup: "Warm-up set \(number)"
-        case .drop: "Drop set \(number)"
+    var icon: Icon {
+        switch self {
+        case .normal: .check
+        case .warmup: .warmup
+        case .drop: .dropSet
         }
     }
 }
 
 /// The outlined pill holding a weight or reps value.
 private struct ValueChip: View {
-    let text: String?
-    let placeholder: String
+    let text: String
     let accessibilityName: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(text ?? placeholder)
+            Text(text)
                 .textStyle(.bodyStrong)
-                .foregroundStyle(text == nil ? Theme.Colors.textTertiary : Theme.Colors.textPrimary)
+                .foregroundStyle(Theme.Colors.textPrimary)
                 .lineLimit(1)
-                .fixedSize()
+                // Very large text shrinks to fit rather than pushing the row off screen.
+                .minimumScaleFactor(0.4)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .padding(.horizontal, Theme.Spacing.md)
                 .frame(minHeight: Theme.Size.pillHeight)
-                .background(Theme.Colors.inset, in: .capsule)
                 .overlay {
-                    Capsule().strokeBorder(Theme.Colors.borderStrong, lineWidth: Theme.Size.border)
+                    Capsule().strokeBorder(Theme.Colors.separator, lineWidth: Theme.Size.border)
                 }
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityName)
-        .accessibilityValue(text ?? "Empty")
+        .accessibilityValue(text)
     }
 }
 
 #Preview("All variants") {
-    @Previewable @State var sets: [(kind: SetKind, done: Bool)] = [
-        (.warmup, true), (.normal, true), (.normal, false), (.drop, false),
-    ]
-
-    VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-        ForEach(sets.indices, id: \.self) { index in
+    VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array([SetKind.warmup, .normal, .drop, .normal].enumerated()), id: \.offset) { index, kind in
             SetRow(
-                number: index + 1,
-                kind: sets[index].kind,
-                isCompleted: $sets[index].done,
-                weight: "12 kg",
-                reps: "10 reps",
-                previous: "60 × 8"
+                number: index + 1, kind: kind, isCompleted: index == 1, weight: "102.5 kg", reps: "10 reps",
+                previous: "60 × 8", canBeWarmup: index == 0, canBeDropSet: index > 0, isLifted: false, extraHeight: 0,
+                isOpen: .constant(false), onSwipe: {}, onLift: { _ in }, onMoveUp: nil, onMoveDown: nil,
+                onCheck: {}, onWeight: {}, onReps: {}, onMore: { _ in }, onToggle: { _ in }, onDelete: {}
             )
         }
-        SetRow(number: 5, kind: .normal, isCompleted: .constant(false), weight: nil, reps: nil, previous: nil)
     }
     .padding(Theme.Spacing.screenMargin)
     .frame(maxHeight: .infinity, alignment: .top)

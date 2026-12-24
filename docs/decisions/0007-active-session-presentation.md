@@ -24,3 +24,5 @@ Starting a plan opens the session flow (session screen → exercise logging → 
 - ➕ "Start" can never be tapped during a session, because the cover hides every other screen. No "Resume" state is needed.
 - ➖ SwiftUI can't present the cover while a sheet is up, so the plan sheet closes first and the session starts in its `onDismiss`.
 - Revisit if we ever want to minimise a session into a mini-player (like Music), for example to browse the library mid-workout. That would replace the cover with an overlay, still driven by the same query.
+- **2026-12-23:** a session can also start by checking off a set in the plan (after a confirmation). It then opens on that exercise, and so does a relaunch: `Session.lastWorkedOn` finds the set ticked last.
+- **Under review (Ayman, 2026-12-23):** starting should keep the workout sheet in place and change its look, instead of covering it. The plan and the session already share one page (`SetsPage`) to prepare for that. Waiting for the reference of the started state.

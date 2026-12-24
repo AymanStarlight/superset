@@ -2,14 +2,14 @@
 //  Workout.swift
 //  Superset
 //
-//  The plan. Stores structure only — which exercises, their order, set types
-//  and superset groups. Never weights or reps: those live in history (ADR 0002).
+//  The plan: which exercises, their order, sets and superset groups. A set can
+//  carry a target for the next session; what was lifted lives in history (ADR 0002).
 //
 
 import Foundation
 import SwiftData
 
-enum SetKind: String, Codable, CaseIterable {
+nonisolated enum SetKind: String, Codable, CaseIterable {
     case normal
     case warmup
     /// A lighter set done straight after the working set before it (ADR 0004).
@@ -58,9 +58,12 @@ final class Workout {
         add(chosen.filter { !current.contains($0) })
     }
 
-    /// Swaps the exercise in a row. Its place, planned sets and superset stay.
+    /// Swaps the exercise in a row. Its place, planned sets and superset stay, but
+    /// target numbers don't: they were meant for the other exercise.
     func replace(_ row: WorkoutExercise, with exercise: Exercise) {
+        guard row.exercise !== exercise else { return }
         row.exercise = exercise
+        row.clearTargets()
     }
 
     /// Moves an exercise to another place. It stays in its superset if it lands next to
@@ -96,13 +99,23 @@ final class WorkoutExercise {
     var workout: Workout?
     /// Rows sharing a group number are alternated as a superset (ADR 0004).
     var supersetGroup: Int?
-    /// One entry per planned set, e.g. [.warmup, .normal, .normal, .drop].
-    var plannedSets: [SetKind]
+    var sets: [PlannedSet] = []
+    /// How sets were saved before they could have targets. Emptied by `upgradeOldSets`.
+    @Attribute(originalName: "plannedSets") private var oldSets: [SetKind] = []
 
     init(order: Int, exercise: Exercise, supersetGroup: Int? = nil, plannedSets: [SetKind]) {
         self.order = order
         self.exercise = exercise
         self.supersetGroup = supersetGroup
-        self.plannedSets = plannedSets
+        self.sets = plannedSets.map { PlannedSet(kind: $0) }
+    }
+
+    /// Runs at every launch, but only does something the first time after the update.
+    static func upgradeOldSets(in context: ModelContext) throws {
+        for row in try context.fetch(FetchDescriptor<WorkoutExercise>()) where !row.oldSets.isEmpty {
+            if row.sets.isEmpty { row.sets = row.oldSets.map { PlannedSet(kind: $0) } }
+            row.oldSets = []
+        }
+        try context.save()
     }
 }

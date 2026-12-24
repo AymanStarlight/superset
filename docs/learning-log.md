@@ -177,4 +177,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Reordering:** press a row and its background lights up; hold it and that background becomes a card you can drag, with a slot where it will land. All sizes were measured from the reference (swift-concepts §25).
 
+**The exercise page:** tap an exercise to see its sets. Warm-ups and drop sets, a ••• menu, swiping, reordering (a working set takes its drop sets along) and a custom number picker with a wheel and keypad. The plan and a running workout share the page (swift-concepts §26).
+
+**Decision:** a plan can hold a target for next time (ADR 0002, amended). Found while testing: moving a set changed its reps, because last time's numbers are matched by position. The rule that came out of it: numbers only change when you change them.
+
 **In my own words:** _(Ayman)_
