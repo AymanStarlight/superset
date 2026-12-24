@@ -95,6 +95,8 @@ struct ActionButtonStyle: ButtonStyle {
     var prominence: ButtonProminence = .secondary
     /// Red, for the last step before something is gone.
     var isDestructive = false
+    /// Lighter, to stand out from a surface instead of the canvas.
+    var isOnSurface = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -116,7 +118,7 @@ struct ActionButtonStyle: ButtonStyle {
         if isDestructive { return Theme.Colors.destructive }
         return switch prominence {
         case .primary: Theme.Colors.accent
-        case .secondary: Theme.Colors.surfaceRaised
+        case .secondary: isOnSurface ? Theme.Colors.surfaceTop : Theme.Colors.surfaceRaised
         case .outline: .clear
         }
     }

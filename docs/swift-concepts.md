@@ -444,3 +444,11 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **`geometryGroup()` makes children travel together.** The tabs' pages slide with one animated offset, but the chips on them switch their own animations off, and could jump ahead to the end position. The group resolves the movement once, for the page as a whole.
 - **Centered isn't always centered.** SwiftUI centers a text's line box, and a font leaves more room above its digits than below. Small text hides that, a 90 pt number doesn't. `alignmentGuide` lets a view say where its own middle is, so ours answers "halfway up the digits" (`centersCapitals` in `Theme.swift`). Web browsers now have `text-box-trim` for the same problem.
 - **Do heavy work when nothing moves.** Opening the keyboard blocks the main thread for a moment. We wait until the page stands still, so the arrow and progress bar don't hang.
+
+## 34. A grid you can rearrange (`ReorderableGrid.swift`, `GridDrag.swift`)
+
+- **`Layout`** is a protocol for your own containers: say how big you are, then place each child. Ours is about 20 lines. Like CSS grid with equal columns, but you write the placement yourself. `LazyVGrid` was no option: it removes cards that scroll away, and a dragged card's place can do that while your finger still holds it.
+- **`nonisolated`** on `GridCells`: SwiftUI may run layouts off the main actor, and our types are on it by default. Plain math has no reason to be tied to it.
+- **State belongs to a place, not to your data.** SwiftUI keeps `@State` as long as a view stays in the same spot. Give that spot another workout and the old state is still there. `.id(workout.id)` says "this is a different one": like `track` in Angular's `@for`, or `key` in React.
+- **Copy what you show if it can be deleted.** A card fades out after its workout is gone, and reading a deleted SwiftData object crashes. So the card gets a small struct with the texts and numbers, not the workout.
+- **Animate the change, not the action.** `withAnimation { delete }` did nothing: `@Query` reports the change a moment later, outside of it. `.animation(_, value: items.count)` waits for the change itself.

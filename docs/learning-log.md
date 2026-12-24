@@ -205,6 +205,10 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **New workout:** a few short steps on one sheet: type, muscles (custom only), name, schedule. The card then shows a streak and a ring that runs out until the next turn ([ADR 0012](decisions/0012-schedule-streak-and-cooldown.md)). Recordings of the slides showed what screenshots hid: the keyboard blocked the arrow's turn, and came in over the buttons on the way back (swift-concepts §33). The first version looked a bit too big everywhere: I had read screenshots from a 375 pt phone as if they were 402 pt wide. Measuring the height of capital letters in both showed the same 7% on every line.
 
+**Editing, moving and deleting workouts:** hold a card to drag it to another place or onto the trash. Settings reuse the pages of the new-workout flow: those take their button from outside, so one page can say "Continue" and "Set muscles". Deleting only takes the plan; the history was designed to survive that from the start (ADR 0002), and now a test proves it.
+
+**Bug worth remembering:** tapping a second card while the first sheet was still closing made iOS reuse that sheet, with the first workout's name still in it. Closing it then renamed the wrong workout. An `.id` per workout fixed it (swift-concepts §34). Found by tapping faster than a person normally would.
+
 **A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
 
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.
@@ -213,6 +217,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–33): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping.
+**Concepts** (`docs/swift-concepts.md` §27–34): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets.
 
 **In my own words:** _(Ayman)_

@@ -25,3 +25,4 @@ What stays from 0007: **the database is the source of truth.** On launch, an unf
 - ➖ Finishing and discarding wait until the sheet has closed. Otherwise it would flash back to the plan, or show a deleted session, on its way down.
 - The rest timer is stored on the session as two dates (start, pause), so it survives closing the sheet or the app. One minute for now, after every set or once per round in a superset. At the end the Live Activity says so, unless Superset is on screen (ADR 0011); permission is asked at the first rest, when the reason is clear.
 - Replacing an exercise mid-workout unticks its sets: they were done with the other exercise.
+- *Added 2026-12-24.* Workout settings are a page in this sheet too. As a sheet on top of it, a strip of the sheet behind stayed visible. Opened from a card on the home screen, the same page gets a sheet of its own.

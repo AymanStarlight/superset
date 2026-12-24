@@ -3,8 +3,8 @@
 //  Superset
 //
 //  Our strongest taps. A heavy impact is the strongest of iOS's standard haptics, but
-//  dull. These are all at full strength and differ in sharpness. Only taps: adding even
-//  a short rumble felt like the phone buzzing.
+//  dull. These differ in sharpness, and are at full strength unless asked otherwise.
+//  Only taps: adding even a short rumble felt like the phone buzzing.
 //
 
 import CoreHaptics
@@ -34,18 +34,19 @@ enum TapHaptic: Float {
         engine?.start(completionHandler: nil)
     }
 
-    func play() {
+    /// `strength` goes from 0 to 1.
+    func play(strength: Float = 1) {
         do {
             guard let engine = Self.engine else { return }
             let tap = CHHapticEvent(eventType: .hapticTransient, parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: strength),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: rawValue),
             ], relativeTime: 0)
             let pattern = try CHHapticPattern(events: [tap], parameters: [])
             try engine.start()
             try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
         } catch {
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: CGFloat(strength))
         }
     }
 }

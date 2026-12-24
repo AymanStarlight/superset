@@ -91,6 +91,11 @@ def bracket(half, closed, open, radius):
 HALVES = [arch(23, -46, -9), arch(23, -46, -9, flip=-1)]
 # name: (strokes, line thickness compared to the other icons)
 ICONS = {
+    # The two halves of the box overlap a little, so no seam shows.
+    "icon.calendar": ([
+        bracket(38, -32, 7, 10), bracket(38, 42, 3, 10), line(-38, -7, 38, -7),
+        line(-17, -44, -17, -22), line(17, -44, 17, -22),
+    ], 0.87),
     "icon.check": ([line(-40, 2, -13, 29), line(-13, 29, 40, -29)], 1),
     "icon.close": ([line(0, -40, 0, 40), line(-43, -3, 0, 40), line(0, 40, 43, -3)], 1.3),
     "icon.sliders": ([

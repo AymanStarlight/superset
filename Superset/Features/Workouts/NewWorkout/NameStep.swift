@@ -21,22 +21,7 @@ struct NameStep: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
                 StepTitle(title: "Name", subtitle: draft.suggestedName.isEmpty ? "What do you want to call it?" : "Keep this one or make it your own")
-                VStack(spacing: Theme.Spacing.md) {
-                    TextField(
-                        "Workout name", text: $draft.name,
-                        prompt: Text("Name your workout").foregroundStyle(Theme.Colors.textTertiary)
-                    )
-                    .textStyle(.title3)
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                    .focused($isTyping)
-                    .submitLabel(.continue)
-                    .onSubmit(goOn)
-                    (isTyping ? Theme.Colors.accent : Theme.Colors.separator)
-                        .frame(height: Theme.Size.border)
-                }
-                .padding(.vertical, Theme.Spacing.md)
-                .contentShape(.rect)
-                .onTapGesture { isTyping = true }
+                NameField(name: $draft.name, isTyping: $isTyping, submitLabel: .continue, onSubmit: goOn)
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
         }
@@ -66,5 +51,32 @@ struct NameStep: View {
         // SwiftUI, and it covers the buttons.
         isTyping = false
         draft.goOn()
+    }
+}
+
+/// Also used in the workout's settings.
+struct NameField: View {
+    @Binding var name: String
+    @FocusState.Binding var isTyping: Bool
+    let submitLabel: SubmitLabel
+    let onSubmit: () -> Void
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.md) {
+            TextField(
+                "Workout name", text: $name,
+                prompt: Text("Name your workout").foregroundStyle(Theme.Colors.textTertiary)
+            )
+            .textStyle(.title3)
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .focused($isTyping)
+            .submitLabel(submitLabel)
+            .onSubmit(onSubmit)
+            (isTyping ? Theme.Colors.accent : Theme.Colors.separator)
+                .frame(height: Theme.Size.border)
+        }
+        .padding(.vertical, Theme.Spacing.md)
+        .contentShape(.rect)
+        .onTapGesture { isTyping = true }
     }
 }

@@ -11,21 +11,26 @@ import SwiftUI
 
 enum LiftPhase {
     case lifted
-    /// Distance from where it was picked up, including any scrolling since.
-    case moved(CGFloat)
+    /// Distance from where it was picked up, including any scrolling since, and where the
+    /// finger is on the screen.
+    case moved(CGSize, finger: CGPoint)
     case dropped
 }
 
 extension View {
     /// A button near the end of the row is left alone: `buttonWidth` wide, and
-    /// `buttonInset` from the right side. `flashesOnTap` is for rows that open something.
+    /// `buttonInset` from the right side. `buttonHeight` is for one that's only at the top.
+    /// Dragging near the top or bottom scrolls the page while `scrollsNearEdge` says so.
+    /// `flashesOnTap` is for rows that open something.
     func pressAndLift(
-        isEnabled: Bool, buttonWidth: CGFloat, buttonInset: CGFloat = 0, flashesOnTap: Bool = true,
+        isEnabled: Bool, buttonWidth: CGFloat, buttonInset: CGFloat = 0, buttonHeight: CGFloat = .infinity,
+        flashesOnTap: Bool = true, scrollsNearEdge: @escaping () -> Bool = { true },
         isPressed: Binding<Bool>, onLift: @escaping (LiftPhase) -> Void
     ) -> some View {
         modifier(PressAndLift(
-            isEnabled: isEnabled, buttonWidth: buttonWidth, buttonInset: buttonInset, flashesOnTap: flashesOnTap,
-            isPressed: isPressed, onLift: onLift
+            isEnabled: isEnabled, buttonWidth: buttonWidth, buttonInset: buttonInset,
+            buttonHeight: buttonHeight, flashesOnTap: flashesOnTap,
+            scrollsNearEdge: scrollsNearEdge, isPressed: isPressed, onLift: onLift
         ))
     }
 
@@ -39,7 +44,9 @@ private struct PressAndLift: ViewModifier {
     let isEnabled: Bool
     let buttonWidth: CGFloat
     let buttonInset: CGFloat
+    let buttonHeight: CGFloat
     let flashesOnTap: Bool
+    let scrollsNearEdge: () -> Bool
     @Binding var isPressed: Bool
     let onLift: (LiftPhase) -> Void
 
@@ -48,14 +55,15 @@ private struct PressAndLift: ViewModifier {
     func body(content: Content) -> some View {
         let area = RowTouchArea(
             width: isEnabled ? width : 0,
-            button: (width - buttonInset - buttonWidth)..<max(width - buttonInset, width - buttonInset - buttonWidth)
+            button: (width - buttonInset - buttonWidth)..<max(width - buttonInset, width - buttonInset - buttonWidth),
+            buttonHeight: buttonHeight
         )
         content
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .modifier(PressFeedback(
                 area: area, flashesOnTap: flashesOnTap, isPressed: $isPressed, onTouchDown: TapHaptic.prepare
             ))
-            .gesture(HoldAndDrag(area: area, onChange: onLift))
+            .gesture(HoldAndDrag(area: area, scrollsNearEdge: scrollsNearEdge, onChange: onLift))
     }
 }
 
@@ -163,6 +171,7 @@ private struct TouchDown: UIGestureRecognizerRepresentable {
 /// Hold to pick up, then drag. Near the top or bottom edge the page scrolls along.
 private struct HoldAndDrag: UIGestureRecognizerRepresentable {
     let area: RowTouchArea
+    let scrollsNearEdge: () -> Bool
     let onChange: (LiftPhase) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(converter: converter) }
@@ -183,6 +192,7 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
     func handleUIGestureRecognizerAction(_ hold: UILongPressGestureRecognizer, context: Context) {
         let drag = context.coordinator
         drag.onChange = onChange
+        drag.scrollsNearEdge = scrollsNearEdge
         switch hold.state {
         case .began: drag.begin(hold)
         case .changed: drag.report()
@@ -193,12 +203,13 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
 
     final class Coordinator: RowTouchFilter {
         var onChange: (LiftPhase) -> Void = { _ in }
+        var scrollsNearEdge: () -> Bool = { true }
 
         private weak var hold: UILongPressGestureRecognizer?
         private weak var scrollView: UIScrollView?
         private var displayLink: CADisplayLink?
-        private var startInPage: CGFloat = 0
-        private var startOnScreen: CGFloat = 0
+        private var startInPage = CGPoint.zero
+        private var startOnScreen = CGPoint.zero
         private var hasMoved = false
 
         private let edgeZone: CGFloat = 80
@@ -217,8 +228,8 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
         func begin(_ hold: UILongPressGestureRecognizer) {
             self.hold = hold
             scrollView = findScrollView(under: hold)
-            startInPage = hold.location(in: scrollView).y
-            startOnScreen = hold.location(in: nil).y
+            startInPage = hold.location(in: scrollView)
+            startOnScreen = hold.location(in: nil)
             hasMoved = false
             onChange(.lifted)
 
@@ -229,9 +240,12 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
 
         func report() {
             guard let hold else { return }
-            if abs(hold.location(in: nil).y - startOnScreen) > 10 { hasMoved = true }
+            let finger = hold.location(in: nil)
+            if abs(finger.y - startOnScreen.y) > 10 { hasMoved = true }
             // Measured in the scrolled page, so scrolling counts as movement too.
-            onChange(.moved(hold.location(in: scrollView).y - startInPage))
+            let inPage = hold.location(in: scrollView)
+            let distance = CGSize(width: inPage.x - startInPage.x, height: inPage.y - startInPage.y)
+            onChange(.moved(distance, finger: finger))
         }
 
         func end() {
@@ -250,7 +264,7 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
         }
 
         @objc private func scrollNearEdge(_ link: CADisplayLink) {
-            guard hasMoved, let hold, let scrollView else { return }
+            guard hasMoved, scrollsNearEdge(), let hold, let scrollView else { return }
             let inset = scrollView.adjustedContentInset
             let visible = scrollView.bounds.inset(by: inset)
             let finger = hold.location(in: scrollView).y
@@ -275,8 +289,11 @@ private struct HoldAndDrag: UIGestureRecognizerRepresentable {
 private struct RowTouchArea {
     var width: CGFloat = 0
     var button: Range<CGFloat> = 0..<0
+    var buttonHeight: CGFloat = .infinity
 
-    func contains(_ x: CGFloat) -> Bool { x < width && !button.contains(x) }
+    func contains(_ point: CGPoint) -> Bool {
+        point.x < width && !(button.contains(point.x) && point.y < buttonHeight)
+    }
 }
 
 /// Ignores touches that start on the button near the end of the row.
@@ -289,6 +306,6 @@ private class RowTouchFilter: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        area.contains(converter.convert(globalPoint: touch.location(in: nil)).x)
+        area.contains(converter.convert(globalPoint: touch.location(in: nil)))
     }
 }

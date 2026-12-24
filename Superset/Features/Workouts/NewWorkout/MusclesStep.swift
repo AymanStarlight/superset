@@ -2,13 +2,15 @@
 //  MusclesStep.swift
 //  Superset
 //
-//  Only for a custom workout: which muscles it trains. None is fine too.
+//  Which muscles it trains. None is fine too. For a custom workout, and in settings.
 //
 
 import SwiftUI
 
-struct MusclesStep: View {
+struct MusclesStep<Action: View>: View {
     let draft: WorkoutDraft
+    /// The button at the bottom.
+    @ViewBuilder let action: Action
 
     /// "Full body" is a type of its own.
     private let muscles = MuscleGroup.allCases.filter { $0 != .fullBody }
@@ -32,7 +34,7 @@ struct MusclesStep: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .leavesRoomForTopBar()
-        .stepActions(alignment: .leading) { StepButton(title: "Continue", action: draft.goOn) }
+        .stepActions(alignment: .leading) { action }
         .sensoryFeedback(.impact(weight: .medium), trigger: draft.muscles)
     }
 }

@@ -10,19 +10,24 @@
 import SwiftUI
 
 struct WorkoutTopBar: View {
+    /// The button that belongs to a page.
+    enum PageAction { case none, done, delete }
+
     /// How much room the pages leave for the bar.
     static let height = Theme.Spacing.xl + Theme.Spacing.xxs + Theme.Size.iconButton + Theme.Spacing.md
 
-    /// Of whichever page is on top.
+    /// Of the page pushed from the workout.
     let page: PagePosition
+    let settings: WorkoutSettings
     let isPagePushed: Bool
-    /// Stays true while the chooser slides out.
-    let hasDone: Bool
+    /// Stays while the page slides out.
+    let pageAction: PageAction
     let isInProgress: Bool
     let canStart: Bool
     let canFinish: Bool
     /// The arrow: closes the sheet, or goes back a page.
     let onArrow: () -> Void
+    let onSettings: () -> Void
     let onStart: () -> Void
     let onFinish: () -> Void
     let onDone: () -> Void
@@ -30,10 +35,13 @@ struct WorkoutTopBar: View {
     @State private var width: CGFloat = 0
     @State private var buttonsWidth: CGFloat = 0
 
+    /// Settings can have one more page on top of it. A covered page leaves the screen and
+    /// stops reporting, but it's still there.
+    private var progress: CGFloat { settings.editPosition.value > 0 ? 1 : page.value }
+
     /// How the workout's buttons look right now. They shrink toward the middle of
     /// the screen as a page comes in, and grow back out of it.
     private var buttonsLook: (scale: CGFloat, opacity: CGFloat, x: CGFloat) {
-        let progress = page.value
         let center = width - Theme.Spacing.screenMargin - buttonsWidth / 2
         // Powers below 1 keep the buttons visible until the page has almost
         // settled, so both take equally long. On a swipe back it's the reverse:
@@ -43,7 +51,7 @@ struct WorkoutTopBar: View {
 
     var body: some View {
         // Follows the page itself rather than a timer, so it's always in step.
-        let progress = page.value
+        let progress = progress
         let buttons = buttonsLook
 
         HStack {
@@ -65,9 +73,12 @@ struct WorkoutTopBar: View {
                     .buttonStyle(PillButtonStyle(prominence: .primary))
                     .disabled(!canFinish)
                     .offset(x: width * (1 - progress))
-                    .opacity(hasDone ? 1 : 0)
-                    .allowsHitTesting(isPagePushed && hasDone)
-                    .accessibilityHidden(!isPagePushed || !hasDone)
+                    .opacity(pageAction == .done ? 1 : 0)
+                    .allowsHitTesting(isPagePushed && pageAction == .done)
+                    .accessibilityHidden(!isPagePushed || pageAction != .done)
+                if pageAction == .delete {
+                    DeleteWorkoutButton(settings: settings, visibility: progress * (1 - settings.editPosition.value))
+                }
             }
         }
         .padding(.horizontal, Theme.Spacing.screenMargin)
@@ -77,8 +88,7 @@ struct WorkoutTopBar: View {
 
     private var workoutButtons: some View {
         HStack(spacing: Theme.Spacing.md) {
-            // Not wired up yet: what it opens still has to be decided.
-            CircleIconButton(icon: .settings, label: "Workout settings") {}
+            CircleIconButton(icon: .settings, label: "Workout settings", action: onSettings)
             if isInProgress {
                 Button("Finish", action: onFinish)
                     .buttonStyle(PillButtonStyle(prominence: .outline))

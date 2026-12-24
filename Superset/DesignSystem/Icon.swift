@@ -14,6 +14,7 @@ enum Icon {
     case close
     case remove
     case replace
+    case schedule
     case settings
     /// Between two exercises that can become a superset.
     case supersetOff
@@ -29,6 +30,7 @@ enum Icon {
     case expand
     case minus
     case more
+    case muscles
     case nextAbove
     case nextBelow
     case nextForward
@@ -42,6 +44,7 @@ enum Icon {
         case .close: Image(.iconClose)
         case .remove: Image(.iconTrash)
         case .replace: Image(.iconReplace)
+        case .schedule: Image(.iconCalendar)
         case .settings: Image(.iconSliders)
         case .supersetOff: Image(.iconSupersetOff)
         case .supersetOn: Image(.iconSupersetOn)
@@ -53,6 +56,7 @@ enum Icon {
         case .expand: Image(systemName: "chevron.down")
         case .minus: Image(systemName: "minus")
         case .more: Image(systemName: "ellipsis")
+        case .muscles: Image(systemName: "scope")
         case .nextAbove: Image(systemName: "arrow.up")
         case .nextBelow: Image(systemName: "arrow.down")
         case .nextForward: Image(systemName: "arrow.right")

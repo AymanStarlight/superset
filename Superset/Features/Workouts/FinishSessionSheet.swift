@@ -64,7 +64,8 @@ struct UpdatePlanSheet: View {
     }
 }
 
-private struct QuestionSheet<Buttons: View>: View {
+/// The layout of a short sheet that asks something.
+struct QuestionSheet<Buttons: View>: View {
     let title: String
     let message: String
     @ViewBuilder let buttons: Buttons

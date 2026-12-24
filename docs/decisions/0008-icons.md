@@ -13,7 +13,7 @@ The app needs a consistent icon style, with some character of its own. The landi
 3. **SF Symbols plus a few signature icons of our own.** ➕ Apple's coverage and behaviour, with our own look where it counts. ➖ Ours have to match Apple's line weight.
 
 ## Decision
-Option 3. Signature icons so far: **check**, **close arrow**, **sliders** (workout settings), **trash** (remove), **swap arrows** (replace) and the **superset link** (off and on).
+Option 3. Signature icons so far: **check**, **close arrow**, **sliders** (workout settings), **trash** (remove), **calendar** (schedule; Apple's is too busy at this size), **swap arrows** (replace) and the **superset link** (off and on).
 
 - They're drawn by `design/icons/generate.py` as custom symbols in three weights, so they scale and change weight like Apple's.
 - Screens use the `Icon` enum (`DesignSystem/Icon.swift`), named by purpose. No symbol names in views.

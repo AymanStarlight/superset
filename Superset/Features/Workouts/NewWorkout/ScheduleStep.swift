@@ -2,14 +2,15 @@
 //  ScheduleStep.swift
 //  Superset
 //
-//  Last step: how often. On fixed weekdays, or a number of days after the last time.
+//  How often: the last step, and a page in settings. On fixed weekdays, or a number of days after the last time.
 //
 
 import SwiftUI
 
-struct ScheduleStep: View {
+struct ScheduleStep<Action: View>: View {
     @Bindable var draft: WorkoutDraft
-    let onAdd: () -> Void
+    /// The button at the bottom.
+    @ViewBuilder let action: Action
     @State private var height: CGFloat = 0
 
     private var name: String { draft.name.trimmed }
@@ -41,7 +42,7 @@ struct ScheduleStep: View {
         .scrollBounceBehavior(.basedOnSize)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .leavesRoomForTopBar()
-        .stepActions(alignment: .leading, margin: Theme.Spacing.xl) { StepButton(title: "Add workout", pointsDown: true, action: onAdd) }
+        .stepActions(alignment: .leading, margin: Theme.Spacing.xl) { action }
         .sensoryFeedback(.impact(weight: .medium), trigger: draft.weekdays)
         .sensoryFeedback(.impact(weight: .medium), trigger: draft.scheduleKind)
     }

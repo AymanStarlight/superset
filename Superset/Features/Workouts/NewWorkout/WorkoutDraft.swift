@@ -28,6 +28,21 @@ final class WorkoutDraft {
     var weekdays: Set<Int> = []
     var interval = 3
 
+    init() {}
+
+    /// Starts with what the workout has now, to change it.
+    init(editing workout: Workout) {
+        muscles = Set(workout.targets)
+        name = workout.name
+        switch workout.schedule {
+        case .weekdays(let days): weekdays = days
+        case .every(let days):
+            scheduleKind = .interval
+            interval = days
+        case nil: break
+        }
+    }
+
     var name: String {
         get { ownName ?? suggestedName }
         set { ownName = newValue == suggestedName ? nil : newValue }
@@ -66,12 +81,19 @@ final class WorkoutDraft {
         path.append(steps[path.count])
     }
 
+    /// The name isn't included: settings changes that on its own.
+    func update(_ workout: Workout) {
+        workout.targets = targets
+        workout.schedule = schedule
+    }
+
     @discardableResult
     func save(in context: ModelContext, at date: Date = .now) -> Workout {
         let workout = Workout(name: name.trimmed, createdAt: date)
         workout.targets = targets
         workout.schedule = schedule
         context.insert(workout)
+        workout.moveToFront(in: context)
         return workout
     }
 }

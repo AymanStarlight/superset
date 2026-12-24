@@ -20,6 +20,8 @@ nonisolated enum SetKind: String, Codable, CaseIterable {
 final class Workout {
     var name: String
     var createdAt: Date
+    /// Its place on the home screen, lowest first (`WorkoutOrder.swift`).
+    var order: Int = 0
     /// About the whole workout. The value here is for plans from before there were notes.
     var notes: String = ""
     /// The muscles it's for. Adding exercises starts with these. Empty means all.
@@ -38,6 +40,14 @@ final class Workout {
     init(name: String, createdAt: Date = .now) {
         self.name = name
         self.createdAt = createdAt
+    }
+
+    var isInProgress: Bool { sessions.contains(where: \.isActive) }
+
+    /// The one in progress gets the new name too. Finished ones keep theirs (ADR 0002).
+    func rename(to newName: String) {
+        name = newName
+        for session in sessions where session.isActive { session.title = newName }
     }
 
     /// Adds exercises to the end of the plan, with three normal sets each.

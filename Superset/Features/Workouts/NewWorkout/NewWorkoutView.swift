@@ -101,9 +101,9 @@ private struct NewWorkoutPage: View {
     var body: some View {
         Group {
             switch step {
-            case .muscles: MusclesStep(draft: draft)
+            case .muscles: MusclesStep(draft: draft) { StepButton(title: "Continue", action: draft.goOn) }
             case .name: NameStep(draft: draft, position: position)
-            case .schedule: ScheduleStep(draft: draft, onAdd: save)
+            case .schedule: ScheduleStep(draft: draft) { StepButton(title: "Add workout", pointsDown: true, action: save) }
             }
         }
         .newWorkoutPage()

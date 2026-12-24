@@ -4,7 +4,7 @@
 //
 //  Realistic sample data: a Push day plan and one finished past session (so
 //  "previous" values exist). Previews also get an active session. `seedIfEmpty`
-//  gives a fresh install something to start (no plan editor yet); it's only
+//  gives a fresh install something to start; it's only
 //  called in Debug builds. The file itself can't be Debug-only: Release builds
 //  still compile every #Preview.
 //
@@ -38,9 +38,10 @@ enum PreviewData {
         return session
     }
 
-    /// Called at launch in Debug builds. Does nothing once any plan exists.
+    /// Called at launch in Debug builds. Looks at the exercises, not the plans: after
+    /// deleting every plan, the sample shouldn't come back.
     static func seedIfEmpty(_ context: ModelContext) {
-        guard (try? context.fetchCount(FetchDescriptor<Workout>())) == 0 else { return }
+        guard (try? context.fetchCount(FetchDescriptor<Exercise>())) == 0 else { return }
         seed(context)
     }
 

@@ -65,6 +65,8 @@ struct RowBadge: View {
         case muted
         /// White disc: done.
         case filled
+        /// Dark disc: something to open.
+        case plain
     }
 
     let icon: Icon
@@ -77,7 +79,7 @@ struct RowBadge: View {
             Circle().fill(fill)
             if style == .outline {
                 Circle().strokeBorder(Theme.Colors.borderStrong, lineWidth: 1.5)
-            } else {
+            } else if style != .plain {
                 // Sits outside the disc without taking up space in the row.
                 Circle()
                     .strokeBorder(Theme.Colors.borderSubtle, lineWidth: 2)
@@ -103,6 +105,7 @@ struct RowBadge: View {
         switch style {
         case .outline: .clear
         case .muted: Theme.Colors.surfaceRaised
+        case .plain: Theme.Colors.surfaceRaised
         case .filled: Theme.Colors.accent
         }
     }
