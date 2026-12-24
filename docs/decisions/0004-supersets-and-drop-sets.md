@@ -47,6 +47,8 @@ Accepted as recommended:
 
 **Taking turns, 2026-12-24 (Ayman):** checking off a set in a superset goes to the next linked exercise by itself, and after the last one back to the first. The rest comes once per round, on the way back. Warm-ups don't take turns: they stay on the exercise and rest as usual. Exercises with no sets left are skipped, so the longer one finishes on its own. The pages slide in list order: down to the next exercise, up when going back. (`Models/SupersetTurns.swift`)
 
+**Skipped warm-ups, 2026-12-24 (Ayman):** once the working sets are done, a warm-up that was skipped doesn't keep an exercise open. "Up next", the rest and the end-of-rest notification all ignore it. (`SessionExercise.isDone`)
+
 ## Consequences
 - ➕ All history queries ("previous", volume, PRs, charts) work on one uniform row shape.
 - ➖ Reordering a working set must move its drop rows with it. That rule lives in one place in the logging logic.

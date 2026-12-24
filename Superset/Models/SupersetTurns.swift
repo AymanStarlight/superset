@@ -36,8 +36,3 @@ extension Session {
         return round.first(where: \.hasWorkingSetsLeft)
     }
 }
-
-private extension SessionExercise {
-    /// A warm-up that was skipped is no reason to go back.
-    var hasWorkingSetsLeft: Bool { sets.contains { $0.kind != .warmup && !$0.isCompleted } }
-}

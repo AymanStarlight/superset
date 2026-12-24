@@ -36,7 +36,7 @@ struct RestAlert: Equatable {
         guard let end = session.restEnd else { return nil }
         self.end = end
         let current = session.current
-        next = (current?.isComplete == false ? current : session.upNext())?.exercise?.name
+        next = (current?.isDone == false ? current : session.upNext())?.exercise?.name
     }
 
     private static let id = "rest"

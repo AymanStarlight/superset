@@ -61,7 +61,7 @@ struct SessionBar: View {
     private func content(_ colors: BarColors, isResting: Bool) -> some View {
         let next = session.upNext(besides: openEntry)
         // Still busy with this exercise: the time matters more than what's next.
-        let isBusy = openEntry?.isComplete == false
+        let isBusy = openEntry?.isDone == false
         let showsTime = isResting && (isOnList || isBusy) && !(isOnList && didJustFinishExercise)
 
         return HStack(spacing: Theme.Spacing.md) {
@@ -107,7 +107,7 @@ struct SessionBar: View {
     }
 
     /// On the list, a finished exercise makes what's next the news, not the time.
-    private var didJustFinishExercise: Bool { session.lastWorkedOn?.isComplete == true }
+    private var didJustFinishExercise: Bool { session.lastWorkedOn?.isDone == true }
 
     private func title(_ next: SessionExercise?, isBusy: Bool, colors: BarColors) -> some View {
         VStack(alignment: .leading, spacing: 0) {

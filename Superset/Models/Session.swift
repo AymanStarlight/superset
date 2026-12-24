@@ -50,7 +50,7 @@ final class Session {
     /// one whose turn it is comes first.
     func upNext(besides open: SessionExercise? = nil) -> SessionExercise? {
         if let turn = supersetTurn, turn !== open { return turn }
-        return orderedExercises.first { $0 !== open && !$0.isComplete }
+        return orderedExercises.first { $0 !== open && !$0.isDone }
     }
 
     /// Adds exercises for this session only; the plan stays as it is (ADR 0002).
@@ -154,6 +154,15 @@ final class SessionExercise {
     /// Every set ticked (and there is at least one).
     var isComplete: Bool {
         !sets.isEmpty && sets.allSatisfy(\.isCompleted)
+    }
+
+    /// Drop sets included, warm-ups not.
+    var hasWorkingSetsLeft: Bool { sets.contains { $0.kind != .warmup && !$0.isCompleted } }
+
+    /// Nothing left to come back for: a warm-up skipped before the working sets doesn't
+    /// count. An exercise with only warm-ups needs all of them.
+    var isDone: Bool {
+        isComplete || (sets.contains { $0.kind != .warmup } && !hasWorkingSetsLeft)
     }
 
     /// Ticks or unticks a set. Its drop sets go along, because they're done without a

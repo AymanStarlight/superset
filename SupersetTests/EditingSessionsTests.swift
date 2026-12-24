@@ -82,6 +82,20 @@ struct EditingSessionsTests {
         #expect(session.upNext() == nil)
     }
 
+    @Test func skippedWarmUpsDontKeepAnExerciseOpen() {
+        let rows = session.orderedExercises
+        rows[0].orderedSets[0].kind = .warmup
+        #expect(!rows[0].isDone)
+        rows[0].orderedSets.dropFirst().forEach { $0.setCompleted(true) }
+        #expect(rows[0].isDone)
+        #expect(session.upNext() === rows[1])
+
+        // Only warm-ups: there's nothing else to do, so they count.
+        rows[1].sets.forEach { $0.kind = .warmup }
+        #expect(!rows[1].isDone)
+        #expect(session.upNext() === rows[1])
+    }
+
     @Test func progressText() {
         let row = session.orderedExercises[0]
         #expect(row.progressText == nil)
