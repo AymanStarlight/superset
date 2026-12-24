@@ -36,6 +36,7 @@ struct WorkoutDetailView: View {
     /// Chosen in the finish sheets; carried out once that has closed.
     @State private var pendingEnd: FinishChoice?
     @State private var screenBottomInset: CGFloat = 0
+    @State private var sessionBarHeight: CGFloat = 0
 
     /// `resumes` opens a running workout on the exercise you were doing.
     init(
@@ -55,7 +56,8 @@ struct WorkoutDetailView: View {
         // the chooser slides in.
         NavigationStack { content }
             // Outside the stack, so the bar stays put while pages slide.
-            .safeAreaInset(edge: .bottom, spacing: 0) { sessionBar }
+            .overlay(alignment: .bottom) { sessionBar }
+            .environment(\.sessionBarHeight, showsSessionBar ? sessionBarHeight : 0)
             // The bar stays at the bottom instead of riding up on the keyboard.
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .environment(\.screenBottomInset, screenBottomInset)
@@ -149,10 +151,12 @@ struct WorkoutDetailView: View {
         onEnd(session, pendingEnd)
     }
 
+    /// Choosing exercises gets the whole page.
+    private var showsSessionBar: Bool { session != nil && !isChoosingExercises }
+
     private var sessionBar: some View {
         ZStack {
-            // Choosing exercises gets the whole page.
-            if let session, !isChoosingExercises {
+            if let session, showsSessionBar {
                 SessionBar(
                     session: session,
                     openEntry: openExercise?.logged,
@@ -160,6 +164,9 @@ struct WorkoutDetailView: View {
                     onNext: goToNext,
                     onFinish: { finishStep = .choose }
                 )
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sessionBarHeight = $0 }
+                // One piece while it slides in, so nothing inside animates on its own.
+                .geometryGroup()
                 .transition(.move(edge: .bottom))
             }
         }
@@ -217,6 +224,7 @@ struct WorkoutDetailView: View {
         .onScrollPhaseChange { _, phase in if phase == .interacting { swipedRow = nil } }
         .simultaneousGesture(TapGesture().onEnded { swipedRow = nil })
         .leavesRoomForTopBar()
+        .leavesRoomForSessionBar()
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .allowsSwipeBack()

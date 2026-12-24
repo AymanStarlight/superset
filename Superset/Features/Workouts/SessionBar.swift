@@ -172,6 +172,27 @@ struct SessionBar: View {
     }
 }
 
+// MARK: - Room for the bar
+
+extension EnvironmentValues {
+    /// 0 while there's no bar.
+    @Entry var sessionBarHeight: CGFloat = 0
+}
+
+extension View {
+    /// Keeps the end of a page clear of the bar. Every page does this itself: a
+    /// `safeAreaInset` around the navigation stack doesn't reach the pages inside.
+    func leavesRoomForSessionBar() -> some View { modifier(SessionBarRoom()) }
+}
+
+private struct SessionBarRoom: ViewModifier {
+    @Environment(\.sessionBarHeight) private var height
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+    }
+}
+
 // MARK: - Parts
 
 private struct BarColors {

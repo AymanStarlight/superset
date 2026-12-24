@@ -69,6 +69,7 @@ struct ExercisePage: View {
         }
         .clipped()
         .leavesRoomForTopBar()
+        .leavesRoomForSessionBar()
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .reportsPosition(to: position)
