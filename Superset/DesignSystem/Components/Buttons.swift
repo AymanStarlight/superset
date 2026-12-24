@@ -31,6 +31,8 @@ struct PillButtonStyle: ButtonStyle {
     typealias Prominence = ButtonProminence
 
     var prominence: Prominence = .secondary
+    /// Lighter, to stand out from a surface instead of the canvas.
+    var isOnSurface = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -60,7 +62,7 @@ struct PillButtonStyle: ButtonStyle {
     private var background: Color {
         switch prominence {
         case .primary: isEnabled ? Theme.Colors.accent : Theme.Colors.surfaceRaised
-        case .secondary: Theme.Colors.surfaceRaised
+        case .secondary: isOnSurface ? Theme.Colors.surfaceTop : Theme.Colors.surfaceRaised
         case .outline: .clear
         }
     }
@@ -84,16 +86,15 @@ struct ChipButtonStyle: ButtonStyle {
 /// A full-width rounded button for the choices at the bottom of a sheet.
 struct ActionButtonStyle: ButtonStyle {
     var prominence: ButtonProminence = .secondary
+    /// Red, for the last step before something is gone.
+    var isDestructive = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .textStyle(.bodyStrong)
-            .foregroundStyle(prominence == .primary ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
+            .foregroundStyle(prominence == .primary && !isDestructive ? Theme.Colors.textOnAccent : Theme.Colors.textPrimary)
             .frame(maxWidth: .infinity, minHeight: Theme.Size.chipHeight)
-            .background(
-                prominence == .primary ? Theme.Colors.accent : prominence == .outline ? .clear : Theme.Colors.surfaceRaised,
-                in: .rect(cornerRadius: Theme.Radius.control)
-            )
+            .background(background, in: .rect(cornerRadius: Theme.Radius.control))
             .overlay {
                 if prominence == .outline {
                     RoundedRectangle(cornerRadius: Theme.Radius.control)
@@ -102,6 +103,15 @@ struct ActionButtonStyle: ButtonStyle {
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .animation(Theme.Motion.fast, value: configuration.isPressed)
+    }
+
+    private var background: Color {
+        if isDestructive { return Theme.Colors.destructive }
+        return switch prominence {
+        case .primary: Theme.Colors.accent
+        case .secondary: Theme.Colors.surfaceRaised
+        case .outline: .clear
+        }
     }
 }
 

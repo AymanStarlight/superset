@@ -69,6 +69,8 @@ struct RowBadge: View {
 
     let icon: Icon
     var style: Style = .outline
+    /// Fills the ring of a muted badge, from 0 to 1.
+    var progress: Double = 0
 
     var body: some View {
         ZStack {
@@ -79,6 +81,14 @@ struct RowBadge: View {
                 // Sits outside the disc without taking up space in the row.
                 Circle()
                     .strokeBorder(Theme.Colors.borderSubtle, lineWidth: 2)
+                    .overlay {
+                        Circle()
+                            .inset(by: 1)
+                            .trim(to: style == .muted ? progress : 0)
+                            .stroke(Theme.Colors.accent, lineWidth: 2)
+                            // From the top instead of the right.
+                            .rotationEffect(.degrees(-90))
+                    }
                     .padding(-Theme.Spacing.xxs)
             }
             icon.image
@@ -145,7 +155,8 @@ struct RowRadio: View {
 #Preview {
     VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
         ListRow(title: "Bench press", subtitle: "1 warm-up · 2 sets · 1 drop") { RowBadge(icon: .check, style: .muted) }
-        ListRow(title: "Overhead press", subtitle: "3 of 3 sets done") {
+        ListRow(title: "Incline press", subtitle: "3 of 4 sets done") { RowBadge(icon: .check, style: .muted, progress: 0.75) }
+        ListRow(title: "Overhead press", subtitle: "All sets done") {
             RowBadge(icon: .check, style: .filled)
         } trailing: {
             RowArrow()

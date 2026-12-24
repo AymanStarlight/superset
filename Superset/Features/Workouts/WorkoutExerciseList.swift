@@ -2,34 +2,40 @@
 //  WorkoutExerciseList.swift
 //  Superset
 //
-//  The exercises in a plan. Hold one to pick it up and drag it to a new place.
+//  The exercises in a plan or a session. Hold one to pick it up and drag it to a new place.
 //
 
 import SwiftData
 import SwiftUI
 
-struct WorkoutExerciseList: View {
-    let workout: Workout
+struct WorkoutExerciseList<Container: ExerciseContainer>: View {
+    typealias Row = Container.Row
+
+    let container: Container
+    let subtitle: (Row) -> String
+    /// How much of an exercise is done, from 0 to 1.
+    var progress: (Row) -> Double = { _ in 0 }
     /// The row showing its swipe buttons.
-    @Binding var swipedRow: WorkoutExercise.ID?
-    let onOpen: (WorkoutExercise) -> Void
-    let onMore: (WorkoutExercise, CGRect) -> Void
-    let onReplace: (WorkoutExercise) -> Void
-    let onRemove: (WorkoutExercise) -> Void
+    @Binding var swipedRow: Row.ID?
+    let onOpen: (Row) -> Void
+    let onMore: (Row, CGRect) -> Void
+    let onReplace: (Row) -> Void
+    let onRemove: (Row) -> Void
 
     var body: some View {
-        ReorderableList(items: workout.orderedExercises, onPickUp: { swipedRow = nil }, onMove: finishMove) { row, context in
+        ReorderableList(items: container.orderedExercises, onPickUp: { swipedRow = nil }, onMove: finishMove) { row, context in
             exerciseRow(row, in: context)
         }
     }
 
-    private func exerciseRow(_ row: WorkoutExercise, in context: ReorderContext<WorkoutExercise>) -> some View {
+    private func exerciseRow(_ row: Row, in context: ReorderContext<Row>) -> some View {
         // Links follow the order on screen, so they show what a drop would give.
         let place = context.shown.firstIndex { $0 === row } ?? 0
 
         return WorkoutExerciseRow(
             title: name(of: row),
-            subtitle: WorkoutDetailView.summary(of: row.setKinds),
+            subtitle: subtitle(row),
+            progress: progress(row),
             linkAbove: link(after: place - 1, in: context),
             linkBelow: link(after: place, in: context),
             isLifted: context.lifted == row.id,
@@ -47,23 +53,23 @@ struct WorkoutExerciseList: View {
         )
     }
 
-    private func finishMove(_ id: WorkoutExercise.ID, order: [WorkoutExercise.ID]) {
-        guard let row = workout.exercises.first(where: { $0.id == id }), let index = order.firstIndex(of: id) else { return }
-        workout.move(row, to: index)
-        workout.modelContext?.saveNow()
+    private func finishMove(_ id: Row.ID, order: [Row.ID]) {
+        guard let row = container.exercises.first(where: { $0.id == id }), let index = order.firstIndex(of: id) else { return }
+        container.move(row, to: index)
+        container.modelContext?.saveNow()
     }
 
-    private func move(_ row: WorkoutExercise, to index: Int) {
-        withAnimation(Theme.Motion.base) { workout.move(row, to: index) }
-        workout.modelContext?.saveNow()
+    private func move(_ row: Row, to index: Int) {
+        withAnimation(Theme.Motion.base) { container.move(row, to: index) }
+        container.modelContext?.saveNow()
     }
 
     // MARK: - Links
 
-    private func name(of row: WorkoutExercise) -> String { row.exercise?.name ?? "Exercise" }
+    private func name(of row: Row) -> String { row.exercise?.name ?? "Exercise" }
 
     /// nil at the ends of the list and on both sides of a picked-up row.
-    private func link(after index: Int, in context: ReorderContext<WorkoutExercise>) -> NeighborLink? {
+    private func link(after index: Int, in context: ReorderContext<Row>) -> NeighborLink? {
         let exercises = context.shown
         guard index >= 0, index + 1 < exercises.count else { return nil }
         let pair = (exercises[index], exercises[index + 1])
@@ -74,23 +80,24 @@ struct WorkoutExerciseList: View {
         ) {
             guard !context.isDragging else { return }
             exercises.toggleLink(after: index)
-            workout.modelContext?.saveNow()
+            container.modelContext?.saveNow()
         }
     }
 }
 
 #Preview {
     @Previewable @State var swipedRow: WorkoutExercise.ID?
-    let container = PreviewData.makeContainer()
-    let workout = try! container.mainContext.fetch(FetchDescriptor<Workout>()).first!
+    let data = PreviewData.makeContainer()
+    let workout = try! data.mainContext.fetch(FetchDescriptor<Workout>()).first!
 
     ScrollView {
         WorkoutExerciseList(
-            workout: workout, swipedRow: $swipedRow, onOpen: { _ in }, onMore: { _, _ in }, onReplace: { _ in }, onRemove: { _ in }
+            container: workout, subtitle: { "\($0.sets.count) sets" }, swipedRow: $swipedRow,
+            onOpen: { _ in }, onMore: { _, _ in }, onReplace: { _ in }, onRemove: { _ in }
         )
         .padding(Theme.Spacing.screenMargin)
     }
     .background(Theme.Colors.canvas)
-    .modelContainer(container)
+    .modelContainer(data)
     .preferredColorScheme(.dark)
 }

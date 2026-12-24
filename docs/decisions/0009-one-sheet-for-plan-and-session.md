@@ -1,0 +1,26 @@
+# 0009 — One sheet for the plan and the workout in progress
+
+- **Status:** Proposed
+- **Date:** 2026-12-24
+- **Discipline:** 📱 UI · 🗄️ Data
+
+## Context
+[ADR 0007](0007-active-session-presentation.md) showed a running workout full-screen from the app root. Starting meant the plan's sheet slid down and another screen covered it, although both show the same exercises. Ayman's call: starting should happen *in* the sheet. Nothing leaves; the UI changes.
+
+## Options
+1. **Keep the cover and hide the switch** with a matched animation. ➖ Two screens to keep identical, and SwiftUI can't present the cover while a sheet is up.
+2. **One sheet that shows either a plan or a session.** ➕ Nothing is dismissed, and position and scroll survive. ➖ The Workouts and Session features have to become one.
+
+## Decision
+**Option 2.** `WorkoutDetailView` shows the plan until it has a session. `Features/Session` moved into `Features/Workouts`, because features may not import each other (ADR 0005) and these are now one screen.
+
+Checking off a set in the plan also starts the workout, without asking: the tap already says what you're doing.
+
+What stays from 0007: **the database is the source of truth.** On launch, an unfinished session opens its sheet, on the exercise you were doing.
+
+## Consequences
+- ➕ Adding, replacing, removing and reordering exercises work during a workout. Plans and sessions share the rules through `ExerciseContainer`. Changes during a session don't touch the plan (ADR 0002).
+- ➕ Pulling the sheet down no longer means leaving the workout: it keeps running, its card says "In progress" and tapping it goes back.
+- ➖ Another plan can now be opened during a workout, so its Start button is disabled until the running one is finished.
+- ➖ Finishing and discarding wait until the sheet has closed. Otherwise it would flash back to the plan, or show a deleted session, on its way down.
+- Replacing an exercise mid-workout unticks its sets: they were done with the other exercise.

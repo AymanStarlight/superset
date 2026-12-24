@@ -2,8 +2,9 @@
 //  WorkoutDetailView.swift
 //  Superset
 //
-//  A plan's exercises and the Start button. Presented as a sheet. Tapping an
-//  exercise pushes a page with its sets.
+//  A workout, as a sheet: first its plan, with a Start button, then the session
+//  in progress. Starting changes what the sheet shows; the sheet itself stays
+//  (ADR 0009). Tapping an exercise pushes a page with its sets.
 //
 
 import SwiftData
@@ -11,49 +12,95 @@ import SwiftUI
 
 struct WorkoutDetailView: View {
     let workout: Workout
-    /// Starting is the caller's job: it has to wait for this sheet to close (ADR 0007).
-    /// A set that was checked off to start is passed along.
-    let onStart: (Session.SetPlace?) -> Void
+    /// False while another workout is in progress.
+    let canStart: Bool
+    /// Ending is the caller's job: the sheet shows the session until it has closed.
+    let onEnd: (Session, FinishChoice) -> Void
 
+    /// The workout in progress. nil shows the plan.
+    @State private var session: Session?
     @Environment(\.dismiss) private var dismiss
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
-    /// The row the chooser is finding a replacement for. nil when adding.
-    @State private var rowToReplace: WorkoutExercise?
-    @State private var openExercise: WorkoutExercise?
+    /// What Done does with the chosen exercises.
+    @State private var useChosen: ([Exercise]) -> Void = { _ in }
+    @State private var openExercise: OpenExercise?
     /// Shared by the pushed pages: only one is ever open.
     @State private var pagePosition = PagePosition()
     @State private var barHasDone = false
     @State private var menus = PopupMenuState()
     @State private var start = StartRequest()
     /// The row showing its swipe buttons.
-    @State private var swipedRow: WorkoutExercise.ID?
+    @State private var swipedRow: PersistentIdentifier?
+    @State private var finishStep: FinishStep?
+    /// Chosen in the finish sheets; carried out once that has closed.
+    @State private var pendingEnd: FinishChoice?
+    @State private var screenBottomInset: CGFloat = 0
+
+    /// `resumes` opens a running workout on the exercise you were doing.
+    init(
+        workout: Workout, canStart: Bool = true, resumes: Bool = false,
+        onEnd: @escaping (Session, FinishChoice) -> Void
+    ) {
+        self.workout = workout
+        self.canStart = canStart
+        self.onEnd = onEnd
+        let session = workout.sessions.first(where: \.isActive)
+        _session = State(initialValue: session)
+        _openExercise = State(initialValue: resumes ? session?.lastWorkedOn.map(OpenExercise.init(logged:)) : nil)
+    }
 
     var body: some View {
         // The stack is inside the sheet's chrome, so the grabber stays put while
         // the chooser slides in.
         NavigationStack { content }
+            // Outside the stack, so the bar stays put while pages slide.
+            .safeAreaInset(edge: .bottom, spacing: 0) { sessionBar }
+            // The bar stays at the bottom instead of riding up on the keyboard.
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .environment(\.screenBottomInset, screenBottomInset)
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { screenBottomInset = $0 }
             .overlay(alignment: .top) {
                 WorkoutTopBar(
                     page: pagePosition,
                     isPagePushed: isChoosingExercises || openExercise != nil,
                     hasDone: barHasDone,
-                    canStart: !workout.exercises.isEmpty,
+                    isInProgress: session != nil,
+                    canStart: canStart && !workout.exercises.isEmpty,
                     canFinish: selection.canFinish,
                     onArrow: goBack,
-                    onStart: { onStart(nil) },
+                    onStart: { begin() },
+                    onFinish: { finishStep = .choose },
                     onDone: useSelection
                 )
             }
             .stackedSheet()
             .popupMenu($menus.menu)
-            .bottomSheet(isPresented: $start.isAsking, onDismiss: startIfConfirmed) {
-                StartWorkoutSheet {
-                    start.isConfirmed = $0
-                    start.isAsking = false
+            .onChange(of: start.set) {
+                guard let set = start.set else { return }
+                start.set = nil
+                begin(done: set)
+            }
+            .bottomSheet(item: $finishStep, onDismiss: endIfChosen) { step in
+                switch step {
+                case .choose:
+                    let hasLoggedSets = session?.hasCompletedSets == true
+                    FinishSessionSheet(hasLoggedSets: hasLoggedSets) { choice in
+                        if choice == .discard, hasLoggedSets {
+                            finishStep = .confirmDiscard
+                        } else {
+                            pendingEnd = choice
+                            finishStep = nil
+                        }
+                    }
+                case .confirmDiscard:
+                    DiscardSessionSheet { discards in
+                        pendingEnd = discards ? .discard : nil
+                        finishStep = nil
+                    }
                 }
             }
-            .sensoryFeedback(trigger: workout.exercises.count) { old, new in
+            .sensoryFeedback(trigger: session?.exercises.count ?? workout.exercises.count) { old, new in
                 new < old ? .impact(weight: .medium) : nil
             }
             // Pulling down while choosing would close the workout and lose the ticks.
@@ -70,49 +117,90 @@ struct WorkoutDetailView: View {
         }
     }
 
-    private func open(_ row: WorkoutExercise) {
+    private func open(_ exercise: OpenExercise) {
         barHasDone = false
-        openExercise = row
+        openExercise = exercise
     }
 
-    private func startIfConfirmed() {
-        if start.isConfirmed { onStart(start.set) }
-        start.isConfirmed = false
+    // MARK: - Session
+
+    /// Turns the plan on screen into a session. `done` is the set that was checked off.
+    private func begin(done: Session.SetPlace? = nil) {
+        guard canStart, session == nil, let context = workout.modelContext else { return }
+        let started = Session.start(from: workout, in: context, done: done)
+        context.saveNow()
+        swipedRow = nil
+        openExercise?.startLogging(started.orderedExercises.first { $0.order == done?.exercise })
+        withAnimation(Theme.Motion.base) { session = started }
     }
+
+    private func goToNext() {
+        guard let next = session?.upNext(besides: openExercise?.logged) else { return }
+        if let openExercise {
+            withAnimation(Theme.Motion.slow) { openExercise.show(next) }
+        } else {
+            open(OpenExercise(logged: next))
+        }
+    }
+
+    private func endIfChosen() {
+        guard let pendingEnd, let session else { return }
+        self.pendingEnd = nil
+        onEnd(session, pendingEnd)
+    }
+
+    private var sessionBar: some View {
+        ZStack {
+            // Choosing exercises gets the whole page.
+            if let session, !isChoosingExercises {
+                SessionBar(
+                    next: session.upNext(besides: openExercise?.logged).map { $0.exercise?.name ?? "Exercise" },
+                    isOnList: openExercise == nil,
+                    onNext: goToNext,
+                    onFinish: { finishStep = .choose }
+                )
+                .transition(.move(edge: .bottom))
+            }
+        }
+        .animation(Theme.Motion.slow, value: isChoosingExercises)
+    }
+
+    // MARK: - Exercises
 
     /// Opens the chooser: to add and remove exercises, or to replace the one in `row`.
-    private func choose(replacing row: WorkoutExercise? = nil) {
+    private func choose<C: ExerciseContainer>(for container: C, replacing row: C.Row? = nil) {
         // Set here, not on Done, so nothing changes while the page slides out.
-        selection.start(with: workout.orderedExercises.compactMap(\.exercise), replacing: row?.exercise)
-        rowToReplace = row
+        selection.start(with: container.orderedExercises.compactMap(\.exercise), replacing: row?.exercise)
+        useChosen = { chosen in
+            if let row {
+                if let exercise = chosen.first { container.replace(row, with: exercise) }
+            } else {
+                container.setExercises(chosen)
+            }
+            container.modelContext?.saveNow()
+        }
         swipedRow = nil
         barHasDone = true
         isChoosingExercises = true
     }
 
     private func useSelection() {
-        if let rowToReplace {
-            guard let exercise = selection.exercises.first else { return }
-            workout.replace(rowToReplace, with: exercise)
-        } else {
-            workout.setExercises(selection.exercises)
-        }
-        workout.modelContext?.saveNow()
+        useChosen(selection.exercises)
         isChoosingExercises = false
     }
 
-    private func openMenu(for row: WorkoutExercise, from source: CGRect) {
+    private func openMenu<C: ExerciseContainer>(for row: C.Row, in container: C, from source: CGRect) {
         withAnimation(Theme.Motion.base) {
             menus.menu = PopupMenu(source: source, actions: [
-                MenuAction(icon: .replace, title: "Replace") { choose(replacing: row) },
-                MenuAction(icon: .remove, title: "Remove") { remove(row) },
+                MenuAction(icon: .replace, title: "Replace") { choose(for: container, replacing: row) },
+                MenuAction(icon: .remove, title: "Remove") { remove(row, from: container) },
             ])
         }
     }
 
-    private func remove(_ row: WorkoutExercise) {
-        withAnimation(Theme.Motion.slow) { workout.remove(row) }
-        workout.modelContext?.saveNow()
+    private func remove<C: ExerciseContainer>(_ row: C.Row, from container: C) {
+        withAnimation(Theme.Motion.slow) { container.remove(row) }
+        container.modelContext?.saveNow()
     }
 
     private var content: some View {
@@ -134,8 +222,8 @@ struct WorkoutDetailView: View {
         .navigationDestination(isPresented: $isChoosingExercises) {
             AddExercisesPage(selection: selection, position: pagePosition)
         }
-        .navigationDestination(item: $openExercise) { row in
-            PlannedExercisePage(row: row, position: pagePosition, menus: menus, start: start)
+        .navigationDestination(item: $openExercise) { exercise in
+            ExercisePage(open: exercise, position: pagePosition, menus: menus, start: start)
         }
     }
 
@@ -145,14 +233,27 @@ struct WorkoutDetailView: View {
         let halfLink = Theme.Spacing.lg / 2
 
         return VStack(alignment: .leading, spacing: 0) {
-            WorkoutExerciseList(
-                workout: workout,
-                swipedRow: $swipedRow,
-                onOpen: open,
-                onMore: openMenu,
-                onReplace: { choose(replacing: $0) },
-                onRemove: remove
-            )
+            VStack(spacing: 0) {
+                if let session {
+                    rows(
+                        of: session,
+                        subtitle: { $0.progressText ?? Self.summary(of: $0.orderedSets.map(\.kind)) },
+                        progress: { $0.progress },
+                        onOpen: { open(OpenExercise(logged: $0)) }
+                    )
+                    .transition(.identity)
+                } else {
+                    rows(
+                        of: workout,
+                        subtitle: { Self.summary(of: $0.setKinds) },
+                        progress: { _ in 0 },
+                        onOpen: { open(OpenExercise(planned: $0)) }
+                    )
+                    .transition(.identity)
+                }
+            }
+            // The session's rows take the plan's place at once, and move along with it.
+            .geometryGroup()
             // A picked-up row passes over "Add exercises".
             .zIndex(1)
             addExercisesRow(halfLink: halfLink)
@@ -160,9 +261,25 @@ struct WorkoutDetailView: View {
         .padding(.vertical, -halfLink)
     }
 
+    private func rows<C: ExerciseContainer>(
+        of container: C, subtitle: @escaping (C.Row) -> String, progress: @escaping (C.Row) -> Double,
+        onOpen: @escaping (C.Row) -> Void
+    ) -> some View {
+        WorkoutExerciseList(
+            container: container,
+            subtitle: subtitle,
+            progress: progress,
+            swipedRow: $swipedRow,
+            onOpen: onOpen,
+            onMore: { openMenu(for: $0, in: container, from: $1) },
+            onReplace: { choose(for: container, replacing: $0) },
+            onRemove: { remove($0, from: container) }
+        )
+    }
+
     private func addExercisesRow(halfLink: CGFloat) -> some View {
         Button {
-            choose()
+            if let session { choose(for: session) } else { choose(for: workout) }
         } label: {
             ListRow(title: "Add exercises") {
                 RowBadge(icon: .add)
@@ -175,7 +292,23 @@ struct WorkoutDetailView: View {
         .buttonStyle(RowButtonStyle())
     }
 
-    private var header: some View {
+    @ViewBuilder private var header: some View {
+        if let session {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                SessionClock(start: session.startedAt)
+                Text("\(Text(session.title).fontWeight(.semibold)) · In progress")
+                    .textStyle(.caption)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .transition(.blurReplace)
+        } else {
+            planHeader
+                .transition(.blurReplace)
+        }
+    }
+
+    private var planHeader: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             Text(workout.name)
                 .textStyle(.headline)
@@ -229,7 +362,7 @@ private struct AddExercisesPage: View {
 
     Color.clear
         .sheet(isPresented: .constant(true)) {
-            WorkoutDetailView(workout: workout) { _ in }
+            WorkoutDetailView(workout: workout) { _, _ in }
         }
         .modelContainer(container)
         .preferredColorScheme(.dark)

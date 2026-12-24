@@ -27,10 +27,6 @@ final class Session {
         self.workout = workout
     }
 
-    var orderedExercises: [SessionExercise] {
-        exercises.sorted { $0.order < $1.order }
-    }
-
     var isActive: Bool { endedAt == nil }
 
     /// Whether any set was ticked. A session without one isn't worth keeping.
@@ -53,8 +49,43 @@ final class Session {
             .flatMap { $0.isCompleted ? $0.sessionExercise : nil }
     }
 
+    /// The first unfinished exercise that isn't the one on screen.
+    func upNext(besides current: SessionExercise? = nil) -> SessionExercise? {
+        orderedExercises.first { $0 !== current && !$0.isComplete }
+    }
+
+    /// Adds exercises for this session only; the plan stays as it is (ADR 0002).
+    func add(_ newExercises: [Exercise]) {
+        let next = nextOrder
+        for (offset, exercise) in newExercises.enumerated() {
+            let entry = SessionExercise(order: next + offset)
+            modelContext?.insert(entry)
+            entry.exercise = exercise
+            entry.session = self
+            let kinds: [SetKind] = [.normal, .normal, .normal]
+            for (index, previous) in entry.previousSets.matched(to: kinds).enumerated() {
+                let set = SetEntry(order: index, kind: kinds[index], weightKg: previous?.weightKg, reps: previous?.reps)
+                modelContext?.insert(set)
+                set.sessionExercise = entry
+            }
+        }
+    }
+
+    /// The sets start over with the new exercise's own numbers. Ones already checked
+    /// off were done with the old exercise, so they can't count for this one.
+    func replace(_ row: SessionExercise, with exercise: Exercise) {
+        guard row.exercise !== exercise else { return }
+        row.exercise = exercise
+        let sets = row.orderedSets
+        for (set, previous) in zip(sets, row.previousSets.matched(to: sets.map(\.kind))) {
+            set.weightKg = previous?.weightKg
+            set.reps = previous?.reps
+            set.setCompleted(false)
+        }
+    }
+
     /// A set by its position in the plan.
-    struct SetPlace {
+    struct SetPlace: Equatable {
         let exercise: Int
         let set: Int
     }
@@ -79,7 +110,9 @@ final class Session {
                 let set = SetEntry(order: index, kind: start.kind, weightKg: start.weightKg, reps: start.reps)
                 context.insert(set)
                 set.sessionExercise = entry
-                if planned.order == done?.exercise, index == done?.set { set.setCompleted(true, at: date) }
+            }
+            if let done, planned.order == done.exercise, let set = entry.sets.first(where: { $0.order == done.set }) {
+                set.setCompleted(true, at: date)
             }
         }
         return session
@@ -110,6 +143,11 @@ final class SessionExercise {
     var hasCompletedSets: Bool {
         sets.contains { $0.isCompleted }
     }
+
+    var completedCount: Int { sets.count { $0.isCompleted } }
+
+    /// How much of it is done, from 0 to 1.
+    var progress: Double { sets.isEmpty ? 0 : Double(completedCount) / Double(sets.count) }
 
     /// Every set ticked (and there is at least one).
     var isComplete: Bool {

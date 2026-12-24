@@ -237,7 +237,7 @@ The lesson: **test components with realistic data** (big numbers, long names). P
 
 ## 15. Screens with real data: `@Bindable`, `@Environment`, sheets
 
-From `ExerciseLogView`:
+From the first version of the logging screen (now `ExercisePage`):
 
 ```swift
 @Bindable var entry: SessionExercise                 // a SwiftData model passed in
@@ -280,7 +280,7 @@ From `Models/SetMatching.swift`, which pairs today's sets with last time's.
 
 ## 19. App structure: live queries, data-driven covers, saving
 
-From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Session/SessionView.swift`).
+From the first session flow. The session has since moved into the workout's sheet (ADR 0009, §27); the ideas still hold.
 
 - **`@Query`** is a database query that lives inside a view and re-runs whenever the data changes: `@Query(filter: #Predicate<Session> { $0.endedAt == nil })`. Think of an RxJS observable of a SQL query, already subscribed and bound to the template. `#Predicate` is a macro that turns a Swift closure into a database query, so it's type-checked instead of being a string.
 - **Navigation from data, not commands.** `.fullScreenCover(item:)` shows the session whenever the query finds an unfinished one. Nothing calls "open session" or "close session": `Session.start` inserts a row and the cover appears; `finish()` sets `endedAt` and it disappears. Same idea as Angular rendering `@if (activeSession)`, except it survives an app relaunch for free, because the state is in the database.
@@ -361,3 +361,13 @@ From the session flow (`App/RootView.swift`, `Features/Workouts/`, `Features/Ses
 - **`Animatable` (`NumberWheel`).** Normally SwiftUI runs `body` once and animates between the two results, so numbers in between would be skipped. An `Animatable` view gets its `body` run for every frame with the in-between `position`, so they scroll by.
 - **Rules without UI.** `NumberInput` decides what each key does and where the wheel stops. It has no SwiftUI in it, so tests can type "1.2.5" and check the result.
 - **Who gets the touch?** A button inside a row beats a gesture on the row. UIKit's delegate can reverse that: `shouldBeRequiredToFailBy` makes buttons wait until a hold is ruled out. Buttons also catch touches just outside their edges, so a small target next to one needs its own gesture.
+
+## 27. One view for two models: associated types and changing a page in place
+
+From `Models/ExerciseContainer.swift` and `Features/Workouts/WorkoutDetailView.swift`.
+
+- **A protocol with an associated type.** `ExerciseContainer` says "I hold rows", and each conformer names its own: `Workout.Row` is `WorkoutExercise`, `Session.Row` is `SessionExercise`. In TS that's `interface ExerciseContainer<Row extends ExerciseRow>`, except the conforming type picks `Row`, not the caller.
+- **Protocol extensions carry the behaviour.** `move`, `remove` and `setExercises` are written once in `extension ExerciseContainer`, and both models get them. TS interfaces can't hold code; you'd use a mixin or free functions.
+- **Generic views.** `WorkoutExerciseList<Container: ExerciseContainer>` works with either, fully typed.
+- **Identity decides what animates.** SwiftUI keeps a view's state while its identity stays the same. `ExercisePage` keeps its scroll position when a workout starts because it's still the same page; "Next" changes `.id(open.step)`, so SwiftUI treats it as a new page and slides it in. Like `track` in Angular's `@for`, or `key` in React.
+- **State a sheet reads belongs in its item.** A flag in a separate `@State`, set together with `.sheet(item:)`, was still the old value when the sheet was built. Putting both in one `OpenWorkout` value fixed it.

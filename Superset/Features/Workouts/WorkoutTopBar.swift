@@ -18,11 +18,13 @@ struct WorkoutTopBar: View {
     let isPagePushed: Bool
     /// Stays true while the chooser slides out.
     let hasDone: Bool
+    let isInProgress: Bool
     let canStart: Bool
     let canFinish: Bool
     /// The arrow: closes the sheet, or goes back a page.
     let onArrow: () -> Void
     let onStart: () -> Void
+    let onFinish: () -> Void
     let onDone: () -> Void
 
     @State private var width: CGFloat = 0
@@ -78,9 +80,14 @@ struct WorkoutTopBar: View {
             // Not wired up yet: what they open still has to be decided.
             CircleIconButton(icon: .settings, label: "Workout settings") {}
             CircleIconButton(icon: .notes, label: "Workout notes") {}
-            Button("Start", action: onStart)
-                .buttonStyle(PillButtonStyle(prominence: .primary))
-                .disabled(!canStart)
+            if isInProgress {
+                Button("Finish", action: onFinish)
+                    .buttonStyle(PillButtonStyle(prominence: .outline))
+            } else {
+                Button("Start", action: onStart)
+                    .buttonStyle(PillButtonStyle(prominence: .primary))
+                    .disabled(!canStart)
+            }
         }
     }
 }

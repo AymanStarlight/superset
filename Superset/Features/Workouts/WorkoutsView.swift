@@ -2,7 +2,8 @@
 //  WorkoutsView.swift
 //  Superset
 //
-//  Home screen: a grid of workout plans. Tapping one opens its detail sheet.
+//  Home screen: a grid of workout plans. Tapping one opens its sheet. A workout in
+//  progress opens by itself when the app starts (ADR 0009).
 //
 
 import SwiftData
@@ -12,9 +13,14 @@ struct WorkoutsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Workout.createdAt) private var workouts: [Workout]
 
-    @State private var selected: Workout?
-    /// Set by the detail sheet's Start button; acted on once the sheet is gone.
-    @State private var workoutToStart: (workout: Workout, done: Session.SetPlace?)?
+    /// The database knows whether a workout is in progress, so it survives the app
+    /// being closed.
+    @Query(filter: #Predicate<Session> { $0.endedAt == nil }, sort: \Session.startedAt)
+    private var activeSessions: [Session]
+
+    @State private var selected: OpenWorkout?
+    /// Set by the sheet's Finish button; acted on once the sheet is gone.
+    @State private var sessionToEnd: (session: Session, choice: FinishChoice)?
     @State private var sheetOpenness = SheetOpenness()
 
     private let columns = [
@@ -37,7 +43,7 @@ struct WorkoutsView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Theme.Spacing.gridGap) {
                         ForEach(workouts) { workout in
-                            Button { selected = workout } label: { WorkoutCard(workout: workout) }
+                            Button { selected = OpenWorkout(workout: workout) } label: { WorkoutCard(workout: workout) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -48,23 +54,43 @@ struct WorkoutsView: View {
         }
         .background(Theme.Colors.canvas)
         .recedes(behind: sheetOpenness)
-        .sheet(item: $selected, onDismiss: startPendingWorkout) { workout in
-            WorkoutDetailView(workout: workout) { done in
-                workoutToStart = (workout, done)
+        .sheet(item: $selected, onDismiss: sheetClosed) { open in
+            WorkoutDetailView(
+                workout: open.workout,
+                canStart: activeSessions.allSatisfy { $0.workout === open.workout },
+                resumes: open.resumes
+            ) { session, choice in
+                sessionToEnd = (session, choice)
                 selected = nil
             }
             .reportsOpenness(to: sheetOpenness)
         }
+        .task {
+            guard selected == nil, let workout = activeSessions.first?.workout else { return }
+            selected = OpenWorkout(workout: workout, resumes: true)
+        }
     }
 
-    /// SwiftUI can't show the session's full-screen cover while this sheet is
-    /// still up, so the session starts only after the sheet has closed (ADR 0007).
-    private func startPendingWorkout() {
-        guard let (workout, done) = workoutToStart else { return }
-        workoutToStart = nil
-        _ = Session.start(from: workout, in: context, done: done)
+    /// Ends the session only now, so the sheet doesn't change back to the plan, or show
+    /// a deleted session, while it slides away.
+    private func sheetClosed() {
+        guard let (session, choice) = sessionToEnd else { return }
+        sessionToEnd = nil
+        switch choice {
+        case .log: session.finish()
+        // Takes its exercises and sets along (ADR 0002).
+        case .discard: context.delete(session)
+        }
         context.saveNow()
     }
+}
+
+/// What the sheet shows. `resumes` travels with the workout: read from a separate
+/// @State, the sheet could still see the old value.
+private struct OpenWorkout: Identifiable {
+    let workout: Workout
+    var resumes = false
+    var id: Workout.ID { workout.id }
 }
 
 private struct WorkoutCard: View {
@@ -100,7 +126,10 @@ private struct WorkoutCard: View {
     }
 
     @ViewBuilder private var lastDone: some View {
-        if let last = finishedSessions.map(\.startedAt).max() {
+        if workout.sessions.contains(where: \.isActive) {
+            Text("In progress")
+                .foregroundStyle(Theme.Colors.textPrimary)
+        } else if let last = finishedSessions.map(\.startedAt).max() {
             Text(last, format: .relative(presentation: .named))
         } else {
             Text("Not done yet")

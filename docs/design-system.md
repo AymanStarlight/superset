@@ -50,6 +50,7 @@ The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame 
 | `headline` | 34 / bold | Onboarding questions |
 | `title-1` | 32 / bold | Screen titles ("Bench press", "Add") |
 | `title-2` | 26 / bold | Letters in A–Z lists |
+| `panel-title` | 22 / semibold | Sheet titles, the bar under a running workout |
 | `title-3` | 18 / semibold | List row titles |
 | `body-strong` | 17 / semibold | Card titles, chips, buttons |
 | `body` | 15 / regular | Descriptions |

@@ -2,7 +2,7 @@
 //  WorkoutExerciseRow.swift
 //  Superset
 //
-//  One exercise in a plan: the row, its half of the superset links above and
+//  One exercise in a plan or a session: the row, its half of the superset links above and
 //  below, and the buttons a swipe to the left uncovers. Tap it to open it, hold
 //  it to move it.
 //
@@ -19,6 +19,8 @@ struct NeighborLink {
 struct WorkoutExerciseRow: View {
     let title: String
     let subtitle: String
+    /// How much of it is done, from 0 to 1.
+    var progress: Double = 0
     /// nil hides it, but keeps its space.
     let linkAbove: NeighborLink?
     let linkBelow: NeighborLink?
@@ -70,7 +72,7 @@ struct WorkoutExerciseRow: View {
 
     private var row: some View {
         ListRow(title: title, subtitle: subtitle) {
-            RowBadge(icon: .check, style: .muted)
+            RowBadge(icon: .check, style: progress < 1 ? .muted : .filled, progress: progress)
         } trailing: {
             HStack(spacing: 0) {
                 MoreButton(label: "More options", action: onMore)

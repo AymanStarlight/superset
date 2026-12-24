@@ -25,10 +25,13 @@ extension View {
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
-        modifier(BottomSheetPresenter(isPresented: isPresented, isEdgeToEdge: isEdgeToEdge, onDismiss: onDismiss, sheet: content))
+        modifier(BottomSheetPresenter(
+            isPresented: isPresented, isEdgeToEdge: isEdgeToEdge, swap: nil, onDismiss: onDismiss, sheet: content
+        ))
     }
 
-    /// Open while `item` has a value. `isEdgeToEdge` leaves out the padding, for content
+    /// Open while `item` has a value. Changing it to another item slides this sheet down
+    /// and the next one up, with the page staying dimmed. `isEdgeToEdge` leaves out the padding, for content
     /// with its own backgrounds and gestures; that sheet is only dragged by its top.
     func bottomSheet<Item: Identifiable>(
         item: Binding<Item?>,
@@ -46,28 +49,41 @@ private struct BottomSheetItemPresenter<Item: Identifiable, Sheet: View>: ViewMo
     let onDismiss: (() -> Void)?
     @ViewBuilder let sheet: (Item) -> Sheet
 
-    /// Keeps the content on screen while the sheet closes, when `item` is already nil.
+    /// What's on screen. Behind `item` while the sheet closes or makes way for the next.
     @State private var shown: Item?
 
     func body(content: Content) -> some View {
         // Read here, not inside the sheet's closure: only what `body` reads makes
         // it run again, and the sheet would otherwise open empty.
-        let current = item ?? shown
+        let isSwapping = item != nil && shown != nil && item?.id != shown?.id
+        let current = isSwapping ? shown : item ?? shown
 
         content
-            .onChange(of: item?.id) { if let item { shown = item } }
-            .bottomSheet(
+            .onChange(of: item?.id) { if shown == nil { shown = item } }
+            .modifier(BottomSheetPresenter(
                 isPresented: Binding(get: { item != nil }, set: { if !$0 { item = nil } }),
-                isEdgeToEdge: isEdgeToEdge, onDismiss: onDismiss
+                isEdgeToEdge: isEdgeToEdge,
+                swap: SheetSwap(isNeeded: isSwapping) { shown = item },
+                onDismiss: {
+                    shown = nil
+                    onDismiss?()
+                }
             ) {
                 if let current { sheet(current) }
-            }
+            })
     }
+}
+
+/// Another sheet is waiting. `perform` puts it in place, once this one is out of sight.
+private struct SheetSwap {
+    let isNeeded: Bool
+    let perform: () -> Void
 }
 
 private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
     @Binding var isPresented: Bool
     let isEdgeToEdge: Bool
+    let swap: SheetSwap?
     let onDismiss: (() -> Void)?
     @ViewBuilder let sheet: () -> Sheet
 
@@ -79,7 +95,7 @@ private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
             .onChange(of: isPresented) { if isPresented { setCovering(true) } }
             .fullScreenCover(isPresented: $isCovering, onDismiss: onDismiss) {
                 BottomSheet(
-                    isPresented: $isPresented, isEdgeToEdge: isEdgeToEdge,
+                    isPresented: $isPresented, isEdgeToEdge: isEdgeToEdge, swap: swap,
                     onClosed: { setCovering(false) }, content: sheet
                 )
                     .presentationBackground(.clear)
@@ -97,11 +113,17 @@ private struct BottomSheetPresenter<Sheet: View>: ViewModifier {
 private struct BottomSheet<Content: View>: View {
     @Binding var isPresented: Bool
     let isEdgeToEdge: Bool
+    let swap: SheetSwap?
     let onClosed: () -> Void
     @ViewBuilder let content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOpen = false
+    /// Between two sheets: the panel is down, the scrim stays.
+    @State private var isBetween = false
+    /// How many sheets came before this one. Makes each a new view, so it's measured
+    /// even when it's as tall as the last.
+    @State private var swaps = 0
     @State private var drag: CGFloat = 0
     @State private var contentHeight: CGFloat = 0
     /// The finger's speed when it let go, in points per second.
@@ -127,21 +149,42 @@ private struct BottomSheet<Content: View>: View {
                     // Moves as one piece. Otherwise anything inside with its animations
                     // off, like our chips, jumps ahead to where the panel will end up.
                     .geometryGroup()
-                    .offset(y: isOpen || reduceMotion ? drag : height)
+                    .offset(y: isUp || reduceMotion ? drag : height)
                     // Hidden until it's measured: before that we don't know how far to push it down.
-                    .opacity(contentHeight > 0 && (isOpen || !reduceMotion) ? 1 : 0)
+                    .opacity(contentHeight > 0 && (isUp || !reduceMotion) ? 1 : 0)
             }
             .ignoresSafeArea()
         }
         .accessibilityAction(.escape) { isPresented = false }
-        .task(id: contentHeight > 0) {
-            guard contentHeight > 0 else { return }
+        .task(id: contentHeight > 0 ? swaps : nil) {
+            guard contentHeight > 0, isPresented else { return }
             // Setting up the sheet costs a frame. Let it pass while nothing moves yet,
             // or it shows as a stutter at the start of the slide.
             try? await Task.sleep(for: .milliseconds(16))
-            withAnimation(.spring(Theme.Motion.sheet)) { isOpen = true }
+            guard isPresented else { return }
+            withAnimation(.spring(isBetween ? Theme.Motion.sheetSwap : Theme.Motion.sheet)) {
+                isOpen = true
+                isBetween = false
+            }
         }
+        .onChange(of: swap?.isNeeded) { if swap?.isNeeded == true { makeWay() } }
         .onChange(of: isPresented) { if !isPresented { close() } }
+    }
+
+    private var isUp: Bool { isOpen && !isBetween }
+
+    /// Slides down and lets the next sheet in. Measuring that one brings it up.
+    private func makeWay() {
+        withAnimation(.spring(Theme.Motion.sheetSwap)) {
+            isBetween = true
+            drag = 0
+        } completion: {
+            // Closed in the meantime.
+            guard isPresented else { return }
+            contentHeight = 0
+            swaps += 1
+            swap?.perform()
+        }
     }
 
     private func panel(scrolls: Bool, maxHeight: CGFloat, bottomInset: CGFloat) -> some View {
@@ -199,6 +242,7 @@ private struct BottomSheet<Content: View>: View {
             .padding(.bottom, isEdgeToEdge ? 0 : Theme.Spacing.lg)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            .id(swaps)
     }
 
     /// High priority, so a drag that starts on a button moves the sheet instead of

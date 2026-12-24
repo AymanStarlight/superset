@@ -41,6 +41,7 @@ private final class ScrolledDistance {
 
 struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let title: String
+    var subtitle = "Check off each set once it's done"
     let sets: [SetItem<ID>]
     /// Shown by the screen around the page, so the menu can dim all of it.
     let menus: PopupMenuState
@@ -49,7 +50,8 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
 
     @State private var editing: EditedNumber<ID>?
     @State private var swipedSet: ID?
-    /// The space iOS keeps free at the bottom of the screen: none on a phone with a home button.
+    @Environment(\.screenBottomInset) private var screenBottomInset
+    /// What's in the way at the bottom of the page: a bar, or only the home indicator.
     @State private var bottomInset: CGFloat = 0
     @State private var position = ScrollPosition()
     @State private var scrolled = ScrolledDistance()
@@ -61,7 +63,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         ScrollViewReader { scroll in
             page
                 // The set being edited stays in sight above the picker.
-                .contentMargins(.bottom, hasPickerRoom ? NumberPicker.height(bottomInset: bottomInset) : 0, for: .scrollContent)
+                .contentMargins(.bottom, hasPickerRoom ? pickerRoom : 0, for: .scrollContent)
                 .onChange(of: editing?.set) {
                     guard let set = editing?.set else { return scrollBack() }
                     // Tapped again on the way back: that's still where to return to.
@@ -71,6 +73,11 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
                 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+    }
+
+    /// The part of the picker that isn't already covered by the bar.
+    private var pickerRoom: CGFloat {
+        NumberPicker.height(bottomInset: screenBottomInset) + screenBottomInset - bottomInset
     }
 
     /// Returns the page to where it was before the picker opened.
@@ -107,7 +114,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         .background(Theme.Colors.canvas)
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.count) { old, new in new < old }
         .bottomSheet(item: $editing, isEdgeToEdge: true, onDismiss: { perform(.finishEditing) }) { edited in
-            NumberPicker(kind: edited.kind, value: edited.value, bottomInset: bottomInset) { value in
+            NumberPicker(kind: edited.kind, value: edited.value, bottomInset: screenBottomInset) { value in
                 switch edited.kind {
                 case .weight: perform(.setWeight(edited.set, value))
                 case .reps: perform(.setReps(edited.set, value.map { Int($0) }))
@@ -117,13 +124,13 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             Text(title)
                 .textStyle(.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text("Check off each set once it's done")
-                .textStyle(.body)
+            Text(subtitle)
+                .textStyle(.caption)
                 .foregroundStyle(Theme.Colors.textPrimary)
         }
     }
@@ -243,6 +250,12 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         let kinds = order.compactMap { id in sets.first { $0.id == id }?.kind }
         return kinds == kinds.corrected
     }
+}
+
+extension EnvironmentValues {
+    /// The space iOS keeps free at the bottom of the screen: none on a phone with a home
+    /// button. Set by whoever adds a bar there, because the page itself then only sees the bar.
+    @Entry var screenBottomInset: CGFloat = 0
 }
 
 /// The number the picker is open for.

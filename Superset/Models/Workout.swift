@@ -33,29 +33,14 @@ final class Workout {
         self.createdAt = createdAt
     }
 
-    /// SwiftData to-many relationships are unordered, so order is stored explicitly.
-    var orderedExercises: [WorkoutExercise] {
-        exercises.sorted { $0.order < $1.order }
-    }
-
     /// Adds exercises to the end of the plan, with three normal sets each.
     func add(_ newExercises: [Exercise]) {
-        let next = (exercises.map(\.order).max() ?? -1) + 1
+        let next = nextOrder
         for (offset, exercise) in newExercises.enumerated() {
             let row = WorkoutExercise(order: next + offset, exercise: exercise, plannedSets: [.normal, .normal, .normal])
             modelContext?.insert(row)
             row.workout = self
         }
-    }
-
-    /// Makes the plan hold exactly these exercises. Ones it already has keep their
-    /// place, sets and superset; new ones go at the end.
-    func setExercises(_ chosen: [Exercise]) {
-        for row in orderedExercises {
-            if let exercise = row.exercise, !chosen.contains(exercise) { remove(row) }
-        }
-        let current = exercises.compactMap(\.exercise)
-        add(chosen.filter { !current.contains($0) })
     }
 
     /// Swaps the exercise in a row. Its place, planned sets and superset stay, but
@@ -64,31 +49,6 @@ final class Workout {
         guard row.exercise !== exercise else { return }
         row.exercise = exercise
         row.clearTargets()
-    }
-
-    /// Moves an exercise to another place. It stays in its superset if it lands next to
-    /// it, and joins another one when dropped between two of its exercises.
-    func move(_ row: WorkoutExercise, to index: Int) {
-        var rows = orderedExercises
-        guard let from = rows.firstIndex(where: { $0 === row }), from != index, rows.indices.contains(index) else { return }
-        rows.remove(at: from)
-        if rows.isLinked(after: index - 1) { row.supersetGroup = rows[index].supersetGroup }
-        rows.insert(row, at: index)
-
-        for (index, row) in rows.enumerated() { row.order = index }
-        rows.tidyGroups()
-    }
-
-    /// Takes an exercise out of the plan. The exercise itself and its history stay.
-    /// Its neighbours stay linked only if all three were one superset.
-    func remove(_ row: WorkoutExercise) {
-        // Deleting alone would leave it in `exercises` until the next save.
-        exercises.removeAll { $0 === row }
-        modelContext?.delete(row)
-
-        let remaining = orderedExercises
-        for (index, row) in remaining.enumerated() { row.order = index }
-        remaining.tidyGroups()
     }
 }
 

@@ -1,6 +1,6 @@
 # 0007 — The active session is shown full-screen from the app root
 
-- **Status:** Accepted
+- **Status:** Superseded by [0009](0009-one-sheet-for-plan-and-session.md) once that is accepted
 - **Date:** 2026-12-08
 - **Discipline:** 📱 UI · 🗄️ Data
 
@@ -25,4 +25,4 @@ Starting a plan opens the session flow (session screen → exercise logging → 
 - ➖ SwiftUI can't present the cover while a sheet is up, so the plan sheet closes first and the session starts in its `onDismiss`.
 - Revisit if we ever want to minimise a session into a mini-player (like Music), for example to browse the library mid-workout. That would replace the cover with an overlay, still driven by the same query.
 - **2026-12-23:** a session can also start by checking off a set in the plan (after a confirmation). It then opens on that exercise, and so does a relaunch: `Session.lastWorkedOn` finds the set ticked last.
-- **Under review (Ayman, 2026-12-23):** starting should keep the workout sheet in place and change its look, instead of covering it. The plan and the session already share one page (`SetsPage`) to prepare for that. Waiting for the reference of the started state.
+- **2026-12-24:** the session moved into the workout's own sheet, see 0009. The database is still the source of truth.

@@ -14,8 +14,9 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0004](0004-supersets-and-drop-sets.md) | Modeling supersets and drop sets | 🗄️ Data | Accepted |
 | [0005](0005-folder-structure.md) | Folder structure by feature | 📱 UI | Accepted |
 | [0006](0006-weight-units.md) | Store weights in kg, convert for display | 🗄️ Data | Accepted |
-| [0007](0007-active-session-presentation.md) | The active session is shown full-screen from the app root | 📱 UI | Accepted |
+| [0007](0007-active-session-presentation.md) | The active session is shown full-screen from the app root | 📱 UI | Superseded by 0009 (once accepted) |
 | [0008](0008-icons.md) | Icons: SF Symbols, plus a few signature icons of our own | 🎨 Design | Accepted |
+| [0009](0009-one-sheet-for-plan-and-session.md) | One sheet for the plan and the workout in progress | 📱 UI | Proposed |
 
 ## Template
 
