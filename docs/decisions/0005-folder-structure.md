@@ -27,6 +27,8 @@ Superset/
     Workouts/  Session/  Library/  Progress/  BodyMetrics/  Onboarding/  Settings/
 ```
 
+Added 2026-12-24: `SupersetWidgets/`, next to `Superset/`, holds the widget extension (ADR 0010).
+
 Rules:
 - A feature may use `DesignSystem/` and `Models/`, but **never another feature's files**. If two features need the same thing, move it to a shared folder.
 - Folders are created when their first file arrives. No empty placeholder folders.

@@ -11,7 +11,36 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "Superset", "target-membership": [ "Superset" ] },
+    {
+      "kind": "folder",
+      "path": "Superset",
+      "target-membership": [
+        "Superset",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "SupersetWidgets",
+          "inclusions": [
+            "DesignSystem/Theme.swift",
+            "Models/WorkoutActivity.swift",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "SupersetWidgets",
+      "target-membership": [
+        "SupersetWidgets",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "SupersetWidgets",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "SupersetTests", "target-membership": [ "SupersetTests" ] },
     { "kind": "folder", "path": "SupersetUITests", "target-membership": [ "SupersetUITests" ] },
     {
@@ -19,6 +48,7 @@
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Superset.app", "id": "E056F4DB30B849A6008DE99B", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/SupersetWidgets.appex", "id": "E05A11C130FC0A0100D7E001", "type": "wrapper.app-extension", "index": false, "target-membership": [ "Superset/copy/Embed Foundation Extensions" ] },
         { "path": "<PRODUCTS>/SupersetTests.xctest", "id": "E056F4E830B849A7008DE99B", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/SupersetUITests.xctest", "id": "E056F4F230B849A7008DE99B", "type": "wrapper.cfbundle", "index": false },
       ],
@@ -30,10 +60,18 @@
       "id": "E056F4DA30B849A6008DE99B",
       "product": "Products/Superset.app",
       "product-type": "application",
+      "dependencies": [
+        "SupersetWidgets",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -43,6 +81,7 @@
         "DEVELOPMENT_TEAM": "RQ7YSX8VVA",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_KEY_NSSupportsLiveActivities": "YES",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
@@ -61,6 +100,42 @@
         "SUPPORTS_MACCATALYST": "NO",
         "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
         "SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD": "NO",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "6.0",
+        "TARGETED_DEVICE_FAMILY": "1",
+      },
+    }, {
+      "name": "SupersetWidgets",
+      "id": "E05A11C230FC0A0100D7E001",
+      "product": "Products/SupersetWidgets.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "DEVELOPMENT_TEAM": "RQ7YSX8VVA",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "SupersetWidgets/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Superset",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "cc.laaguid.Superset.Widgets",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SKIP_INSTALL": "YES",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",

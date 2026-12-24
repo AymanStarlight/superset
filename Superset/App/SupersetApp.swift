@@ -12,7 +12,7 @@ import SwiftUI
 struct SupersetApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
+            rootView
                 // v1 is dark-only (docs/design-system.md). Applied at the root so
                 // system UI (status bar, sheets, keyboards) matches the canvas.
                 .preferredColorScheme(.dark)
@@ -22,5 +22,15 @@ struct SupersetApp: App {
         // Related models (WorkoutExercise, SessionExercise, SetEntry) are
         // discovered through relationships, so only the roots are listed.
         .modelContainer(for: [Workout.self, Session.self, Exercise.self])
+    }
+
+    /// Tests run inside the app. They bring their own data, so they shouldn't open the real
+    /// one, or wait for a permission nobody answers.
+    @ViewBuilder private var rootView: some View {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            RootView()
+        } else {
+            Color.clear
+        }
     }
 }

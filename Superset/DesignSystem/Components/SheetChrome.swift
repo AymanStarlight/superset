@@ -18,6 +18,8 @@ import SwiftUI
 @Observable
 final class SheetOpenness {
     fileprivate(set) var value: CGFloat = 0
+    /// The page behind is out of sight, apart from its top edge.
+    var isFullyOpen: Bool { value > 0.99 }
 }
 
 private enum StackedSheet {

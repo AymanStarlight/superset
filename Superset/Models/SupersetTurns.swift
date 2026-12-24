@@ -26,6 +26,9 @@ extension Session {
     /// The exercise to go on with: the one whose turn it is, or else the one the user was on.
     var current: SessionExercise? { supersetTurn ?? lastWorkedOn }
 
+    /// After a rest: the current exercise, or the next one if that's finished.
+    var goingOnWith: SessionExercise? { current?.isDone == false ? current : upNext() }
+
     /// Goes round the superset, starting after the exercise of `set`, and skips
     /// exercises that have no sets left. Warm-ups don't take turns.
     func linkedExercise(after set: SetEntry) -> SessionExercise? {

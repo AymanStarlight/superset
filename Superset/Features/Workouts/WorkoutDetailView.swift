@@ -14,6 +14,8 @@ struct WorkoutDetailView: View {
     let workout: Workout
     /// False while another workout is in progress.
     let canStart: Bool
+    /// Called when the page changes: the exercise that's open, or nil for the list.
+    let onPageChange: (SessionExercise?) -> Void
     /// Ending is the caller's job: the sheet shows the session until it has closed.
     let onEnd: (Session, FinishChoice) -> Void
 
@@ -38,17 +40,18 @@ struct WorkoutDetailView: View {
     @State private var screenBottomInset: CGFloat = 0
     @State private var sessionBarHeight: CGFloat = 0
 
-    /// `resumes` opens a running workout on the exercise you were doing.
+    /// `page` opens a running workout on one of its exercises.
     init(
-        workout: Workout, canStart: Bool = true, resumes: Bool = false,
+        workout: Workout, canStart: Bool = true, page: SessionExercise? = nil,
+        onPageChange: @escaping (SessionExercise?) -> Void = { _ in },
         onEnd: @escaping (Session, FinishChoice) -> Void
     ) {
         self.workout = workout
         self.canStart = canStart
+        self.onPageChange = onPageChange
         self.onEnd = onEnd
-        let session = workout.sessions.first(where: \.isActive)
-        _session = State(initialValue: session)
-        _openExercise = State(initialValue: resumes ? session?.current.map(OpenExercise.init(logged:)) : nil)
+        _session = State(initialValue: workout.sessions.first(where: \.isActive))
+        _openExercise = State(initialValue: page.map(OpenExercise.init(logged:)))
     }
 
     var body: some View {
@@ -112,6 +115,7 @@ struct WorkoutDetailView: View {
             .sensoryFeedback(trigger: session?.exercises.count ?? workout.exercises.count) { old, new in
                 new < old ? .impact(weight: .medium) : nil
             }
+            .onChange(of: openExercise?.logged?.persistentModelID, initial: true) { onPageChange(openExercise?.logged) }
             // Pulling down while choosing would close the workout and lose the ticks.
             .interactiveDismissDisabled(isChoosingExercises)
     }

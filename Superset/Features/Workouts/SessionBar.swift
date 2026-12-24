@@ -19,7 +19,6 @@ struct SessionBar: View {
     let onFinish: () -> Void
 
     @State private var pressed: PressedButton?
-    @State private var finishedRests = 0
 
     var body: some View {
         let isResting = session.restElapsed() != nil
@@ -52,8 +51,6 @@ struct SessionBar: View {
                 Theme.Colors.borderSubtle.frame(height: Theme.Size.border)
             }
             .animation(Theme.Motion.base, value: isResting)
-            .task(id: [session.restStartedAt, session.restPausedAt]) { await endRestOnTime() }
-            .sensoryFeedback(.success, trigger: finishedRests)
     }
 
     // MARK: - Content
@@ -162,18 +159,6 @@ struct SessionBar: View {
     private func stopRest() {
         session.stopRest()
         session.modelContext?.saveNow()
-    }
-
-    /// Runs again whenever the rest starts, pauses or stops.
-    private func endRestOnTime() async {
-        guard session.restStartedAt != nil, !session.isRestPaused else { return }
-        if let elapsed = session.restElapsed() {
-            let end = Date.now.addingTimeInterval(Session.restDuration - elapsed)
-            do { try await Task.sleep(for: .seconds(end.timeIntervalSinceNow)) } catch { return }
-            // The phone may have been locked past the end. A buzz would come too late then.
-            if Date.now.timeIntervalSince(end) < 1 { finishedRests += 1 }
-        }
-        stopRest()
     }
 }
 

@@ -3,7 +3,8 @@
 //  Superset
 //
 //  Home screen: a grid of workout plans. Tapping one opens its sheet. A workout in
-//  progress opens by itself when the app starts (ADR 0009).
+//  progress opens by itself when the app starts (ADR 0009). While its sheet is closed,
+//  a bar at the bottom brings it back.
 //
 
 import SwiftData
@@ -22,6 +23,9 @@ struct WorkoutsView: View {
     /// Set by the sheet's Finish button; acted on once the sheet is gone.
     @State private var sessionToEnd: (session: Session, choice: FinishChoice)?
     @State private var sheetOpenness = SheetOpenness()
+    /// Where the running workout's sheet was when it closed. An id, because the exercise
+    /// may be removed.
+    @State private var lastPage: PersistentIdentifier?
 
     private let columns = [
         GridItem(.flexible(), spacing: Theme.Spacing.gridGap),
@@ -43,7 +47,7 @@ struct WorkoutsView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Theme.Spacing.gridGap) {
                         ForEach(workouts) { workout in
-                            Button { open(workout) } label: { WorkoutCard(workout: workout) }
+                            Button { open(workout) } label: { WorkoutCard(workout: workout, openness: sheetOpenness) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -53,13 +57,18 @@ struct WorkoutsView: View {
             .padding(.top, Theme.Spacing.xl)
         }
         .background(Theme.Colors.canvas)
+        .safeAreaInset(edge: .bottom, spacing: 0) { inProgressBar }
         .recedes(behind: sheetOpenness)
-        .restAlert(for: activeSessions.first)
+        .endsRest(of: activeSessions.first, page: lastPage)
+        .liveActivity(for: activeSessions.first.map { LiveWorkout($0, page: lastPage) })
+        // A tap on the Live Activity.
+        .onOpenURL { if $0 == WorkoutActivity.url { reopen() } }
         .sheet(item: $selected, onDismiss: sheetClosed) { open in
             WorkoutDetailView(
                 workout: open.workout,
                 canStart: activeSessions.allSatisfy { $0.workout === open.workout },
-                resumes: open.resumes
+                page: open.page,
+                onPageChange: { lastPage = $0?.persistentModelID }
             ) { session, choice in
                 sessionToEnd = (session, choice)
                 selected = nil
@@ -67,9 +76,28 @@ struct WorkoutsView: View {
             .reportsOpenness(to: sheetOpenness)
         }
         .task {
-            guard selected == nil, let workout = activeSessions.first?.workout else { return }
-            selected = OpenWorkout(workout: workout, resumes: true)
+            guard selected == nil, let session = activeSessions.first, let workout = session.workout else { return }
+            selected = OpenWorkout(workout: workout, page: session.current)
         }
+    }
+
+    private var inProgressBar: some View {
+        ZStack {
+            // Gone as soon as the workout is ending, so it doesn't flash behind the sheet.
+            if let session = activeSessions.first, sessionToEnd == nil {
+                InProgressBar(workout: LiveWorkout(session), onOpen: reopen)
+                    .padding(.horizontal, Theme.Spacing.screenMargin)
+                    .padding(.vertical, Theme.Spacing.xs)
+            }
+        }
+    }
+
+    /// Back to the running workout, on the page where its sheet was closed.
+    private func reopen() {
+        guard selected == nil, sessionToEnd == nil,
+              let session = activeSessions.first, let workout = session.workout else { return }
+        let page = session.exercises.first { $0.persistentModelID == lastPage }
+        selected = OpenWorkout(workout: workout, page: page)
     }
 
     /// Not while the last sheet is still closing: its session is about to end, and a new
@@ -83,7 +111,8 @@ struct WorkoutsView: View {
     /// a deleted session, while it slides away.
     private func sheetClosed() {
         guard let (session, choice) = sessionToEnd else { return }
-        sessionToEnd = nil
+        // Last, so the bar doesn't come back for a session that's about to end.
+        defer { sessionToEnd = nil }
         switch choice {
         case .log: session.finish()
         case .logAndUpdatePlan:
@@ -96,16 +125,19 @@ struct WorkoutsView: View {
     }
 }
 
-/// What the sheet shows. `resumes` travels with the workout: read from a separate
+/// What the sheet shows. `page` travels with the workout: read from a separate
 /// @State, the sheet could still see the old value.
 private struct OpenWorkout: Identifiable {
     let workout: Workout
-    var resumes = false
+    var page: SessionExercise?
     var id: Workout.ID { workout.id }
 }
 
 private struct WorkoutCard: View {
     let workout: Workout
+    let openness: SheetOpenness
+
+    private var isInProgress: Bool { workout.sessions.contains(where: \.isActive) }
 
     private var finishedSessions: [Session] {
         workout.sessions.filter { !$0.isActive }
@@ -113,7 +145,7 @@ private struct WorkoutCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-            CountRing(count: finishedSessions.count)
+            CountRing(count: finishedSessions.count, isWorking: isInProgress, openness: openness)
             Spacer(minLength: Theme.Spacing.md)
             Text(workout.name)
                 .textStyle(.title3)
@@ -137,7 +169,7 @@ private struct WorkoutCard: View {
     }
 
     @ViewBuilder private var lastDone: some View {
-        if workout.sessions.contains(where: \.isActive) {
+        if isInProgress {
             Text("In progress")
                 .foregroundStyle(Theme.Colors.textPrimary)
         } else if let last = finishedSessions.map(\.startedAt).max() {
@@ -151,6 +183,8 @@ private struct WorkoutCard: View {
 /// How many times a workout was done, in a ring (the ring fills with a goal later).
 private struct CountRing: View {
     let count: Int
+    let isWorking: Bool
+    let openness: SheetOpenness
 
     var body: some View {
         Text(count, format: .number)
@@ -160,6 +194,7 @@ private struct CountRing: View {
             .frame(width: 64, height: 64)
             .overlay {
                 Circle().strokeBorder(Theme.Colors.accentTrack, lineWidth: 4)
+                if isWorking { WorkingRing(isPaused: openness.isFullyOpen) }
             }
             .accessibilityLabel(count == 1 ? "Done once" : "Done \(count) times")
     }

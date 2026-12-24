@@ -20,6 +20,7 @@ Use Xcode 27 and iOS 27 simulators only.
 ## Structure (ADR 0005)
 ```
 Superset/App/  DesignSystem/  Models/  Features/<Feature>/
+SupersetWidgets/   the Live Activity: its own target, shares only Theme.swift and WorkoutActivity.swift (ADR 0010)
 ```
 Features never import from other features; shared code goes in `DesignSystem/` or `Models/`.
 
