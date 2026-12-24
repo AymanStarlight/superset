@@ -67,7 +67,7 @@ BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
-**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, notification at the end), editing the exercises, Finish sheet with log or discard, which asks to update the plan when the workout differed from it; **not yet:** choosing the rest length, toolbar actions, session notes), exercise logging (pull past the end or the top of an exercise to go to the next or previous one; the name moves into the top bar once half of the big title has scrolled away).
+**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, alert in the Live Activity at the end), editing the exercises, Finish sheet with log or discard, which asks to update the plan when the workout differed from it; a bar on the home screen and a Live Activity while it runs, both switching to the rest between sets, and the Live Activity to the open exercise's sets; **not yet:** choosing the rest length, toolbar actions, session notes), exercise logging (pull past the end or the top of an exercise to go to the next or previous one; the name moves into the top bar once half of the big title has scrolled away).
 
 **Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. **Not yet:** workout type and schedule, `BodyMetric` and `Folder`. These get added with the screens that need them.
 
@@ -78,4 +78,4 @@ Key distinction: **Workout = plan (structure)** and **Session = one performance 
 - True **supersets / drop sets** as first-class grouping (ironic gap given both names).
 - PR detection + celebration moment (the one place a signature accent color appears).
 - Plate calculator on the weight keypad.
-- Live Activity / Dynamic Island for the rest timer, and a Watch companion app.
+- Pause and Stop buttons in the Live Activity, and a Watch companion app.

@@ -17,6 +17,8 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0007](0007-active-session-presentation.md) | The active session is shown full-screen from the app root | 📱 UI | Superseded by 0009 |
 | [0008](0008-icons.md) | Icons: SF Symbols, plus a few signature icons of our own | 🎨 Design | Accepted |
 | [0009](0009-one-sheet-for-plan-and-session.md) | One sheet for the plan and the workout in progress | 📱 UI | Accepted |
+| [0010](0010-live-activity-in-a-widget-extension.md) | The Live Activity gets copies, not the database | 📱 UI | Accepted |
+| [0011](0011-health-workout-keeps-the-app-awake.md) | A Health workout keeps Superset awake | 📱 UI | Accepted |
 
 ## Template
 

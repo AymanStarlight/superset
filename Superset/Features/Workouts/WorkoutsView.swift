@@ -61,6 +61,7 @@ struct WorkoutsView: View {
         .recedes(behind: sheetOpenness)
         .endsRest(of: activeSessions.first, page: lastPage)
         .liveActivity(for: activeSessions.first.map { LiveWorkout($0, page: lastPage) })
+        .healthWorkout(since: activeSessions.first?.startedAt)
         // A tap on the Live Activity.
         .onOpenURL { if $0 == WorkoutActivity.url { reopen() } }
         .sheet(item: $selected, onDismiss: sheetClosed) { open in

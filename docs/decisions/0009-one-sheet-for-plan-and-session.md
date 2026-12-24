@@ -20,8 +20,8 @@ What stays from 0007: **the database is the source of truth.** On launch, an unf
 
 ## Consequences
 - ➕ Adding, replacing, removing and reordering exercises work during a workout. Plans and sessions share the rules through `ExerciseContainer`. Changes during a session don't touch the plan (ADR 0002).
-- ➕ Pulling the sheet down no longer means leaving the workout: it keeps running, its card says "In progress" and tapping it goes back.
+- ➕ Pulling the sheet down no longer means leaving the workout: it keeps running, its card says "In progress" and tapping it goes back. A bar at the bottom of the home screen brings the sheet back on the page where it was closed.
 - ➖ Another plan can now be opened during a workout, so its Start button is disabled until the running one is finished.
 - ➖ Finishing and discarding wait until the sheet has closed. Otherwise it would flash back to the plan, or show a deleted session, on its way down.
-- The rest timer is stored on the session as two dates (start, pause), so it survives closing the sheet or the app. One minute for now, after every set or once per round in a superset. At the end iOS shows a notification, unless Superset is on screen; permission is asked at the first rest, when the reason is clear.
+- The rest timer is stored on the session as two dates (start, pause), so it survives closing the sheet or the app. One minute for now, after every set or once per round in a superset. At the end the Live Activity says so, unless Superset is on screen (ADR 0011); permission is asked at the first rest, when the reason is clear.
 - Replacing an exercise mid-workout unticks its sets: they were done with the other exercise.
