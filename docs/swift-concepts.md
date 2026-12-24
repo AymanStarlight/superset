@@ -74,6 +74,8 @@ Note the `switch` *returns a value* directly. This is a "switch expression" (Swi
 
 **An enum with no cases is a namespace.** `enum Theme { enum Colors { static let surface = … } }` can't be created (there's nothing to create), so it's purely a container for constants. It's the Swift version of a TS `namespace` or a frozen `const Theme = { … } as const`.
 
+**In our code:** `PlanChange` (`Models/PlanChanges.swift`) has cases like `.added("Dips")` and `.setCount(1, of: "Bench press")`. The sheet's step carries them along: `.updatePlan([PlanChange])`. So the update sheet can't be open without its changes, where in TS you'd need a discriminated union to say that. Marking an enum `Hashable` gives you `==` for free, which makes tests short: `#expect(session.planChanges == [.order])`.
+
 ---
 
 ## 4. Properties: `let`, `var`, `static`, computed

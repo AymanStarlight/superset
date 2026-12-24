@@ -195,6 +195,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Title in the top bar:** the exercise's name appears there once half of the big title has scrolled away. It belongs to the page, not to the bar, so it slides along when you go back and the bar knows nothing about scrolling.
 
+**Update the plan or keep it:** logging a workout that differs from its plan says what changed and offers to save it to the plan. It compares the end result with the plan instead of recording every edit, so undoing a change makes the question go away by itself (ADR 0002, rule 4).
+
 **A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
 
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.

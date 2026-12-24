@@ -27,6 +27,7 @@ As a user, what matters most to me is **the history of each exercise**, not of t
 4. **Finishing a session with structural changes** (exercises or sets added, removed or reordered, supersets changed) asks:
    - **Update plan:** write the session's structure back to the `Workout`.
    - **Keep plan:** leave the structure alone. The new numbers still become "previous" next time, because they're in history.
+   - *Defined 2026-12-24.* A change is an exercise added or removed, another order, other supersets, or an exercise with another number or types of sets. Numbers and skipped sets or exercises aren't changes. It compares the end result, so something undone during the workout doesn't count. Updating keeps the plan's own rows, and with them the targets of exercises that were skipped. (`Models/PlanChanges.swift`)
 5. **A session keeps the name it had when performed.** `Session.title` is copied from the plan at start, so renaming a plan doesn't rewrite past sessions.
 6. **Exercises with history are archived, not deleted.** An `isArchived` flag hides them from the library while past sessions stay intact.
 
@@ -41,5 +42,5 @@ As a user, what matters most to me is **the history of each exercise**, not of t
 - ➕ The "previous" column, progress charts and PR detection are all queries over `SetEntry`, so no extra bookkeeping is needed.
 - ➕ Deleting or editing plans is always safe for history.
 - ➖ The "previous" query runs once per exercise when a session starts. **Watch:** if it gets slow with years of data, cache the latest session per exercise.
-- ➖ The "did the structure change?" check needs a clear definition (a diff of plan vs. session structure). It gets designed with the finish-session screen.
+- ➖ "Did the structure change?" needs a clear definition: see rule 4.
 - Supersets and drop sets: see [ADR 0004](0004-supersets-and-drop-sets.md).

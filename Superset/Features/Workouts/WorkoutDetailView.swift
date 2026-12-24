@@ -90,6 +90,8 @@ struct WorkoutDetailView: View {
                     FinishSessionSheet(hasLoggedSets: hasLoggedSets) { choice in
                         if choice == .discard, hasLoggedSets {
                             finishStep = .confirmDiscard
+                        } else if choice == .log, let changes = session?.planChanges, !changes.isEmpty {
+                            finishStep = .updatePlan(changes)
                         } else {
                             pendingEnd = choice
                             finishStep = nil
@@ -98,6 +100,11 @@ struct WorkoutDetailView: View {
                 case .confirmDiscard:
                     DiscardSessionSheet { discards in
                         pendingEnd = discards ? .discard : nil
+                        finishStep = nil
+                    }
+                case .updatePlan(let changes):
+                    UpdatePlanSheet(changes: changes) { updates in
+                        pendingEnd = updates ? .logAndUpdatePlan : .log
                         finishStep = nil
                     }
                 }

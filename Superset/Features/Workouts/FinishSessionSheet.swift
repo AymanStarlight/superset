@@ -5,18 +5,19 @@
 //  Log or discard the session. When nothing was ticked, discarding becomes
 //  the suggested choice, so empty sessions don't pollute history. Discarding
 //  logged sets asks once more in a sheet of its own, because they can't be
-//  brought back.
+//  brought back. Logging does too when the workout no longer matches the plan.
 //
 
 import SwiftUI
 
-/// Which of the two sheets is open.
-enum FinishStep: Identifiable {
+/// Which of the sheets is open.
+enum FinishStep: Identifiable, Hashable {
     case choose, confirmDiscard
+    case updatePlan([PlanChange])
     var id: Self { self }
 }
 
-enum FinishChoice { case log, discard }
+enum FinishChoice { case log, logAndUpdatePlan, discard }
 
 struct FinishSessionSheet: View {
     let hasLoggedSets: Bool
@@ -49,6 +50,20 @@ struct DiscardSessionSheet: View {
     }
 }
 
+struct UpdatePlanSheet: View {
+    let changes: [PlanChange]
+    let onAnswer: (_ updates: Bool) -> Void
+
+    var body: some View {
+        QuestionSheet(title: "Update the plan?", message: changes.summary) {
+            Button("Keep plan") { onAnswer(false) }
+                .buttonStyle(ActionButtonStyle(prominence: .secondary))
+            Button("Update plan") { onAnswer(true) }
+                .buttonStyle(ActionButtonStyle(prominence: .primary))
+        }
+    }
+}
+
 private struct QuestionSheet<Buttons: View>: View {
     let title: String
     let message: String
@@ -77,7 +92,16 @@ private struct QuestionSheet<Buttons: View>: View {
         switch current {
         case .choose: FinishSessionSheet(hasLoggedSets: true) { _ in step = .confirmDiscard }
         case .confirmDiscard: DiscardSessionSheet { _ in step = nil }
+        case .updatePlan(let changes): UpdatePlanSheet(changes: changes) { _ in step = nil }
         }
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Update plan") {
+    @Previewable @State var isPresented = false
+    Color.clear.onAppear { isPresented = true }.bottomSheet(isPresented: $isPresented) {
+        UpdatePlanSheet(changes: [.added("Dips"), .setCount(1, of: "Single-arm dumbbell overhead press"), .order]) { _ in }
     }
     .preferredColorScheme(.dark)
 }

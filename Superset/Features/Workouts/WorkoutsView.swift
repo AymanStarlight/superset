@@ -86,6 +86,9 @@ struct WorkoutsView: View {
         sessionToEnd = nil
         switch choice {
         case .log: session.finish()
+        case .logAndUpdatePlan:
+            session.updatePlan()
+            session.finish()
         // Takes its exercises and sets along (ADR 0002).
         case .discard: context.delete(session)
         }
