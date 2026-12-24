@@ -87,10 +87,10 @@ struct SessionBar: View {
             if isResting, isBusy {
                 pill(colors, action: stopRest) { Text("Stop") }
                     .accessibilityLabel("Stop rest")
-            } else if next != nil {
-                // → opens it from the list; ↓ swaps the exercise you're on.
+            } else if let next {
+                // → opens it from the list; ↓ and ↑ point to where it slides in from.
                 pill(colors, action: onNext) {
-                    Label { Text("Next") } icon: { (isOnList ? Icon.nextForward : .nextBelow).image }
+                    Label { Text("Next") } icon: { nextIcon(next).image }
                 }
             } else {
                 pill(isBusy ? colors : .inverse, action: onFinish) { Text("Finish") }
@@ -99,6 +99,11 @@ struct SessionBar: View {
         .animation(Theme.Motion.base, value: showsTime)
         .padding(.horizontal, Theme.Spacing.screenMargin)
         .padding(.vertical, Theme.Spacing.md)
+    }
+
+    private func nextIcon(_ next: SessionExercise) -> Icon {
+        if isOnList { return .nextForward }
+        return next.isAbove(openEntry) ? .nextAbove : .nextBelow
     }
 
     /// On the list, a finished exercise makes what's next the news, not the time.

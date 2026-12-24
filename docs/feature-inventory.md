@@ -67,7 +67,7 @@ BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
-**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links, Up next bar with a one-minute rest timer (pause, stop, notification at the end), editing the exercises, Finish sheet with log or discard; **not yet:** choosing the rest length, toolbar actions, session notes), exercise logging.
+**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, notification at the end), editing the exercises, Finish sheet with log or discard; **not yet:** choosing the rest length, toolbar actions, session notes), exercise logging.
 
 **Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. **Not yet:** workout type and schedule, `BodyMetric`, `Folder`, and the finish-session "update plan" logic. These get added with the screens that need them.
 

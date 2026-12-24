@@ -48,7 +48,7 @@ struct WorkoutDetailView: View {
         self.onEnd = onEnd
         let session = workout.sessions.first(where: \.isActive)
         _session = State(initialValue: session)
-        _openExercise = State(initialValue: resumes ? session?.lastWorkedOn.map(OpenExercise.init(logged:)) : nil)
+        _openExercise = State(initialValue: resumes ? session?.current.map(OpenExercise.init(logged:)) : nil)
     }
 
     var body: some View {
@@ -134,12 +134,13 @@ struct WorkoutDetailView: View {
         swipedRow = nil
         openExercise?.startLogging(started.orderedExercises.first { $0.order == done?.exercise })
         withAnimation(Theme.Motion.base) { session = started }
+        openExercise?.followSuperset()
     }
 
     private func goToNext() {
         guard let next = session?.upNext(besides: openExercise?.logged) else { return }
         if let openExercise {
-            withAnimation(Theme.Motion.slow) { openExercise.show(next) }
+            withAnimation(Theme.Motion.page) { openExercise.show(next) }
         } else {
             open(OpenExercise(logged: next))
         }

@@ -223,6 +223,9 @@ enum Theme {
         static let fast: Animation = .snappy(duration: 0.15)
         static let base: Animation = .smooth(duration: 0.25)
         static let slow: Animation = .smooth(duration: 0.4)
+        /// A whole page sliding to the next exercise. Shaped like a finger swipe: it picks up
+        /// speed for about 0.06 s, then glides to rest.
+        static let page: Animation = .smooth(duration: 0.38)
         /// Bottom sheets. iOS uses 0.344 for its own (read from a running one on 27.2),
         /// but ours travel a much shorter way, so that felt slow.
         static let sheet = Spring(duration: 0.2, bounce: 0)

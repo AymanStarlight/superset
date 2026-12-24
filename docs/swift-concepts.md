@@ -381,3 +381,12 @@ Used by the rest timer (`RestTimer.swift`, `SessionBar.swift`).
 - **`.task(id:)`** starts async work with a view, and cancels and restarts it when the id changes. Here it sleeps until the rest is over. Pausing changes the id, so the old wait is cancelled for you, like RxJS `switchMap`.
 - **A local notification is a request you hand to iOS**, with a time on it (`RestAlert.swift`). iOS delivers it, so the app may be closed. There's no "update": you remove the old request by its id and add a new one.
 - **Derive it, don't remember to call it.** One `RestAlert?` value describes the alert the session needs now, and `.task(id: alert)` reschedules when that changes. Pause, Stop, Finish and Discard don't know notifications exist. Same idea as an Angular `effect()` on a `computed()`.
+
+## 29. Whose turn is it? Derive it, and safe areas inside a navigation stack
+Used by supersets (`SupersetTurns.swift`) and the workout bar (`SessionBar.swift`).
+
+- **Nothing stores whose turn it is.** `supersetTurn` is worked out from the set that was checked last. So unchecking, relaunching and the notification text are right without extra code: there's no second copy that could disagree.
+- **`+` on two slices rotates a list.** `members[(i + 1)...] + members[..<i]` is everyone after me, then everyone before me. `first(where:)` then finds the next one with sets left. In TS: `[...m.slice(i + 1), ...m.slice(0, i)].find(…)`.
+- **Safe areas stop at a `NavigationStack`.** A bar added around it isn't known to the pages inside. The bar's height is measured, passed down as an environment value (like a provider at a parent in Angular's DI), and each page adds the room itself.
+- **A transition is frozen when its view was last drawn.** With `.push(from: direction)`, the page that leaves keeps its old direction. A custom `Transition` that reads an object asks for the direction at the moment it moves (`ListOrderSlide`).
+- **A spring's `duration` sets its character, not only its length.** Without bounce, top speed comes at about a sixth of it (0.38 s → 0.06 s) and the rest is glide. The further something travels, the longer it needs: 0.25 s suits a button, but a whole page looks thrown (`Theme.Motion.page`).

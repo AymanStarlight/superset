@@ -42,6 +42,8 @@ private final class ScrolledDistance {
 struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let title: String
     var subtitle = "Check off each set once it's done"
+    /// A pill beside the subtitle.
+    var tag: String?
     let sets: [SetItem<ID>]
     /// Shown by the screen around the page, so the menu can dim all of it.
     let menus: PopupMenuState
@@ -58,6 +60,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     /// Room to scroll the last set above the picker. Outlasts `editing`: taking it away
     /// before the page has scrolled back would make the page jump.
     @State private var hasPickerRoom = false
+    @State private var hasOpened = false
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -71,8 +74,19 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
                     hasPickerRoom = true
                     withAnimation(Theme.Motion.base) { scroll.scrollTo(set, anchor: .bottom) }
                 }
+                .task(id: bottomInset) { await showNextSet(using: scroll) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+    }
+
+    /// Coming back to a long exercise, the next set may be below the edge. Runs again while
+    /// the page is opening and its insets are still changing, and then never again.
+    private func showNextSet(using scroll: ScrollViewProxy) async {
+        guard !hasOpened, sets.contains(where: \.isCompleted), let next = sets.first(where: { !$0.isCompleted }) else { return }
+        scroll.scrollTo(next.id, anchor: .bottom)
+        // Cancelled when the insets change.
+        guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+        hasOpened = true
     }
 
     /// Whether sets were checked or unchecked, rather than added, deleted or moved.
@@ -136,9 +150,12 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
                 .textStyle(.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .textStyle(.caption)
-                .foregroundStyle(Theme.Colors.textPrimary)
+            HStack(spacing: Theme.Spacing.sm) {
+                Text(subtitle)
+                    .textStyle(.caption)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                if let tag { TagPill(text: tag) }
+            }
         }
     }
 
@@ -265,6 +282,24 @@ extension EnvironmentValues {
     @Entry var screenBottomInset: CGFloat = 0
 }
 
+/// A small white label: what kind of exercise this is.
+private struct TagPill: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .textStyle(.index)
+            .textCase(.uppercase)
+            .foregroundStyle(Theme.Colors.textOnAccent)
+            .lineLimit(1)
+            .padding(.horizontal, Theme.Spacing.sm)
+            .padding(.vertical, Theme.Spacing.xxs)
+            .background(Theme.Colors.accent, in: .capsule)
+            // Taller than the text beside it, but the page shouldn't move for it.
+            .padding(.vertical, -Theme.Spacing.xxs)
+    }
+}
+
 /// The number the picker is open for.
 private struct EditedNumber<ID: Hashable>: Identifiable {
     let set: ID
@@ -276,7 +311,7 @@ private struct EditedNumber<ID: Hashable>: Identifiable {
 
 #Preview {
     SetsPage(
-        title: "Bench press",
+        title: "Bench press", subtitle: "1 of 3 sets done", tag: "Superset",
         sets: [
             SetItem(id: 1, kind: .warmup, weightKg: 20, reps: 12),
             SetItem(id: 2, kind: .normal, isCompleted: true, weightKg: 60, reps: 8, previous: "57.5 × 8"),

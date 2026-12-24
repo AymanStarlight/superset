@@ -29,6 +29,7 @@ enum Icon {
     case expand
     case minus
     case more
+    case nextAbove
     case nextBelow
     case nextForward
     case notes
@@ -53,6 +54,7 @@ enum Icon {
         case .expand: Image(systemName: "chevron.down")
         case .minus: Image(systemName: "minus")
         case .more: Image(systemName: "ellipsis")
+        case .nextAbove: Image(systemName: "arrow.up")
         case .nextBelow: Image(systemName: "arrow.down")
         case .nextForward: Image(systemName: "arrow.right")
         case .notes: Image(systemName: "clipboard")

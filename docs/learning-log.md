@@ -189,6 +189,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Built:** Start turns the plan's own sheet into the workout in progress: the title becomes the clock, Start becomes Finish, and a bar with the next exercise slides up. Exercises can be added, replaced, removed and reordered mid-workout. Discarding logged sets asks twice. Checking off a set starts the workout if needed, and a one-minute rest that fills the bar, with a notification at the end when the phone is locked.
 
+**Also:** supersets take turns. Checking off a set slides to the linked exercise, with one rest per round.
+
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.
 
 **Crash fixed:** tapping a workout while its discarded session's sheet was still closing opened a new sheet on a session that was then deleted. Reading a deleted SwiftData object crashes. The card now waits until the session has ended.

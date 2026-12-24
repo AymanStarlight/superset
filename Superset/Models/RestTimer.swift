@@ -47,10 +47,12 @@ extension Session {
         }
     }
 
-    /// Checking off a set starts the rest, unless it was the very last one.
+    /// Checking off a set starts the rest, unless it was the very last one. In a
+    /// superset the rest comes once per round, when it goes back to the start.
     /// Unchecking the set you just did takes its rest back.
-    func updateRest(after completed: Bool, wasLatest: Bool, at date: Date = .now) {
-        if completed, upNext() != nil {
+    func updateRest(after completed: Bool, _ set: SetEntry, wasLatest: Bool, at date: Date = .now) {
+        let isMidRound = linkedExercise(after: set).map { $0.order > set.sessionExercise?.order ?? 0 } ?? false
+        if completed, !isMidRound, upNext() != nil {
             startRest(at: date)
         } else if completed || wasLatest {
             stopRest()

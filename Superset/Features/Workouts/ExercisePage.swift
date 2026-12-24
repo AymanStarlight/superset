@@ -18,6 +18,8 @@ final class OpenExercise {
     private(set) var logged: SessionExercise?
     /// Changes with every exercise, so the next one slides in as a new page.
     private(set) var step = 0
+    /// Whether the last change went back up the list.
+    private(set) var movesUp = false
 
     init(planned: WorkoutExercise) { self.planned = planned }
     init(logged: SessionExercise) { self.logged = logged }
@@ -30,14 +32,47 @@ final class OpenExercise {
     }
 
     func show(_ entry: SessionExercise) {
+        movesUp = entry.isAbove(logged)
         startLogging(entry)
         step += 1
+    }
+
+    /// After checking off a set: goes to the linked exercise whose turn it is. Returns
+    /// whether it did.
+    @discardableResult
+    func followSuperset() -> Bool {
+        guard let logged, let next = logged.session?.supersetTurn, next !== logged else { return false }
+        withAnimation(Theme.Motion.page) { show(next) }
+        AccessibilityNotification.ScreenChanged().post()
+        return true
     }
 }
 
 nonisolated extension OpenExercise: Hashable {
     static func == (a: OpenExercise, b: OpenExercise) -> Bool { a === b }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+
+extension SessionExercise {
+    /// Whether it comes earlier in the workout than `other`.
+    func isAbove(_ other: SessionExercise?) -> Bool { other.map { order < $0.order } ?? false }
+}
+
+/// Slides as if the exercises were stacked in list order: the next one comes from below,
+/// an earlier one from above. `.push(from:)` can't do this: the page that leaves would
+/// still use the direction from when it arrived. This one asks when it moves.
+private struct ListOrderSlide: Transition {
+    let open: OpenExercise
+    /// Only fades, for people who get dizzy from large movements.
+    let reduceMotion: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        // -1 before it arrives, 0 in place, 1 once it's gone.
+        let pages = reduceMotion ? 0 : open.movesUp ? phase.value : -phase.value
+        content
+            .visualEffect { page, proxy in page.offset(y: pages * proxy.size.height) }
+            .opacity(phase.isIdentity ? 1 : 0)
+    }
 }
 
 /// How a pushed page starts the workout. The sheet around it does the starting.
@@ -53,19 +88,13 @@ struct ExercisePage: View {
     let position: PagePosition
     let menus: PopupMenuState
     let start: StartRequest
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            Group {
-                if let entry = open.logged {
-                    page(entry.exercise, subtitle: entry.progressText, items: items(of: entry)) { perform($0, on: entry) }
-                } else if let row = open.planned {
-                    page(row.exercise, subtitle: nil, items: items(of: row)) { perform($0, on: row) }
-                }
-            }
-            .id(open.step)
-            // From below, where the bar's arrow points.
-            .transition(.push(from: .bottom))
+            ExerciseSets(planned: open.planned, logged: open.logged, open: open, menus: menus, start: start)
+                .id(open.step)
+                .transition(ListOrderSlide(open: open, reduceMotion: reduceMotion))
         }
         .clipped()
         .leavesRoomForTopBar()
@@ -74,15 +103,36 @@ struct ExercisePage: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         .reportsPosition(to: position)
     }
+}
+
+/// One exercise. It has its own copy of what it shows instead of asking `open`, so while
+/// it slides away it's still the old exercise, and still shows the set that was just checked.
+private struct ExerciseSets: View {
+    let planned: WorkoutExercise?
+    let logged: SessionExercise?
+    let open: OpenExercise
+    let menus: PopupMenuState
+    let start: StartRequest
+
+    var body: some View {
+        if let entry = logged {
+            page(entry.exercise, subtitle: entry.progressText, isSuperset: entry.supersetGroup != nil, items: items(of: entry)) { perform($0, on: entry) }
+        } else if let row = planned {
+            page(row.exercise, subtitle: nil, isSuperset: row.supersetGroup != nil, items: items(of: row)) { perform($0, on: row) }
+        }
+    }
 
     private func page(
-        _ exercise: Exercise?, subtitle: String?, items: [SetItem<SetID>], perform: @escaping (SetAction<SetID>) -> Void
+        _ exercise: Exercise?, subtitle: String?, isSuperset: Bool, items: [SetItem<SetID>],
+        perform: @escaping (SetAction<SetID>) -> Void
     ) -> some View {
-        SetsPage(
-            title: exercise?.name ?? "Exercise", subtitle: subtitle ?? "Check off each set once it's done",
+        // Shorter in a superset, to leave room for the pill.
+        let hint = isSuperset ? "\(items.count) \(items.count == 1 ? "set" : "sets")" : "Check off each set once it's done"
+        return SetsPage(
+            title: exercise?.name ?? "Exercise", subtitle: subtitle ?? hint, tag: isSuperset ? "Superset" : nil,
             sets: items, menus: menus, perform: perform
         ) {
-            if let entry = open.logged { ExerciseNotes(entry: entry) }
+            if let logged { ExerciseNotes(entry: logged) }
         }
     }
 
@@ -125,7 +175,19 @@ struct ExercisePage: View {
         func set(_ id: SetID) -> SetEntry? { entry.sets.first { .logged($0.id) == id } }
 
         switch action {
-        case .check(let id): if let set = set(id) { entry.setCompleted(!set.isCompleted, set) }
+        case .check(let id):
+            guard let set = set(id) else { return }
+            entry.setCompleted(!set.isCompleted, set)
+            if set.isCompleted, open.followSuperset() {
+                // Writing to disk takes a few frames, which would show as a stutter in the
+                // slide, so it waits until that has come to rest. (An animation's own
+                // completion comes seconds later.)
+                Task {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    entry.modelContext?.saveNow()
+                }
+                return
+            }
         case .setKind(let id, let kind):
             set(id)?.kind = kind
             entry.reorderSets(entry.orderedSets)

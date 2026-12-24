@@ -46,16 +46,11 @@ final class Session {
         }
     }
 
-    /// Where the user was: the exercise of the set ticked last.
-    var lastWorkedOn: SessionExercise? {
-        exercises.flatMap(\.sets)
-            .max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
-            .flatMap { $0.isCompleted ? $0.sessionExercise : nil }
-    }
-
-    /// The first unfinished exercise that isn't the one on screen.
-    func upNext(besides current: SessionExercise? = nil) -> SessionExercise? {
-        orderedExercises.first { $0 !== current && !$0.isComplete }
+    /// The first unfinished exercise that isn't the one on screen. In a superset, the
+    /// one whose turn it is comes first.
+    func upNext(besides open: SessionExercise? = nil) -> SessionExercise? {
+        if let turn = supersetTurn, turn !== open { return turn }
+        return orderedExercises.first { $0 !== open && !$0.isComplete }
     }
 
     /// Adds exercises for this session only; the plan stays as it is (ADR 0002).
@@ -169,7 +164,7 @@ final class SessionExercise {
         let latest = session?.exercises.flatMap(\.sets).compactMap(\.completedAt).max()
         let wasLatest = set.completedAt != nil && set.completedAt == latest
         for set in [set] + drops where set.isCompleted != completed { set.setCompleted(completed, at: date) }
-        session?.updateRest(after: completed, wasLatest: wasLatest, at: date)
+        session?.updateRest(after: completed, set, wasLatest: wasLatest, at: date)
     }
 
     /// Sets from the last time this exercise was done, in order. Pair them with
