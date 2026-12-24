@@ -154,7 +154,8 @@ struct WorkoutDetailView: View {
             // Choosing exercises gets the whole page.
             if let session, !isChoosingExercises {
                 SessionBar(
-                    next: session.upNext(besides: openExercise?.logged).map { $0.exercise?.name ?? "Exercise" },
+                    session: session,
+                    openEntry: openExercise?.logged,
                     isOnList: openExercise == nil,
                     onNext: goToNext,
                     onFinish: { finishStep = .choose }

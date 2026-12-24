@@ -68,11 +68,12 @@ enum Theme {
         /// Behind a white icon, for actions that take something away.
         static let destructive = Palette.red500
 
-        // Inverse (interval timer "work" phase, active filter bar)
+        // Inverse (rest timer fill, interval timer "work" phase, active filter bar)
         enum Inverse {
             static let canvas = Palette.white
             static let surfaceRaised = Palette.gray100
             static let text = Palette.gray950
+            static let textSecondary = Palette.gray600
         }
     }
 
@@ -124,9 +125,9 @@ enum Theme {
         /// Line height as a multiple of the font size (tokens.json `lineHeight`).
         var lineHeight: CGFloat {
             switch self {
-            case .displayXL, .displayL, .metric: 1.0
+            case .displayXL, .displayL: 1.0
             // Roomier, so the digits sit in the middle of their line.
-            case .input: 1.2
+            case .input, .metric: 1.2
             case .headline: 1.1
             case .title1, .title2: 1.15
             case .key, .panelTitle, .title3: 1.25

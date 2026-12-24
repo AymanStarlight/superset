@@ -46,7 +46,7 @@ The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame 
 |---|---|---|
 | `display-xl` | 96 / semibold, mono digits | `0:16` interval timer |
 | `display-l` | 48 / semibold | Wheel pickers (`75 .0`) |
-| `metric` | 36 / semibold | `190 lbs`, `3.200 lbs` |
+| `metric` | 36 / semibold | `190 lbs`, `3.200 lbs`, rest timer |
 | `headline` | 34 / bold | Onboarding questions |
 | `title-1` | 32 / bold | Screen titles ("Bench press", "Add") |
 | `title-2` | 26 / bold | Letters in A–Z lists |

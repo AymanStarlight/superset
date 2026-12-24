@@ -23,7 +23,11 @@ struct SessionClock: View {
 
     /// "32:08", or "1:04:10" past an hour.
     static func elapsed(from start: Date, to now: Date) -> String {
-        let seconds = max(0, Int(now.timeIntervalSince(start)))
+        text(for: now.timeIntervalSince(start))
+    }
+
+    static func text(for elapsed: TimeInterval) -> String {
+        let seconds = max(0, Int(elapsed))
         let pattern: Duration.TimeFormatStyle.Pattern = seconds >= 3_600 ? .hourMinuteSecond : .minuteSecond
         return Duration.seconds(seconds).formatted(.time(pattern: pattern))
     }

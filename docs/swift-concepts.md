@@ -371,3 +371,11 @@ From `Models/ExerciseContainer.swift` and `Features/Workouts/WorkoutDetailView.s
 - **Generic views.** `WorkoutExerciseList<Container: ExerciseContainer>` works with either, fully typed.
 - **Identity decides what animates.** SwiftUI keeps a view's state while its identity stays the same. `ExercisePage` keeps its scroll position when a workout starts because it's still the same page; "Next" changes `.id(open.step)`, so SwiftUI treats it as a new page and slides it in. Like `track` in Angular's `@for`, or `key` in React.
 - **State a sheet reads belongs in its item.** A flag in a separate `@State`, set together with `.sheet(item:)`, was still the old value when the sheet was built. Putting both in one `OpenWorkout` value fixed it.
+
+## 28. A timer that isn't running, and a bar in two colors
+Used by the rest timer (`RestTimer.swift`, `SessionBar.swift`).
+
+- **Store when it started, not how long it's been.** `restElapsed(at:)` is just "now minus start". Nothing counts in the background, so closing the app can't break it. A pause stores a second date; continuing moves the start forward by the length of the pause. In TS you'd do the same with `Date.now() - startedAt` instead of adding 1 in a `setInterval`.
+- **`TimelineView` asks for the time; you draw it.** The fill uses `.animation` (up to 30 times a second), the clock `.periodic` (once a second). Only the views inside it redraw, not the whole bar.
+- **`.mask`** shows a view only where another one is drawn, like CSS `clip-path`. The bar is drawn twice, light on dark and dark on light, and the second is masked by the fill. That's why a letter can be half and half. The copy ignores taps (`allowsHitTesting(false)`) and is hidden from VoiceOver.
+- **`.task(id:)`** starts async work with a view, and cancels and restarts it when the id changes. Here it sleeps until the rest is over. Pausing changes the id, so the old wait is cancelled for you, like RxJS `switchMap`.

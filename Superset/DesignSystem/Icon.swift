@@ -32,6 +32,8 @@ enum Icon {
     case nextBelow
     case nextForward
     case notes
+    case pause
+    case play
     case warmup
 
     var image: Image {
@@ -54,6 +56,8 @@ enum Icon {
         case .nextBelow: Image(systemName: "arrow.down")
         case .nextForward: Image(systemName: "arrow.right")
         case .notes: Image(systemName: "clipboard")
+        case .pause: Image(systemName: "pause")
+        case .play: Image(systemName: "play")
         case .warmup: Image(systemName: "bolt")
         }
     }

@@ -15,6 +15,9 @@ final class Session {
     var title: String
     var startedAt: Date
     var endedAt: Date?
+    /// The rest going on (`RestTimer.swift`). nil when there is none.
+    var restStartedAt: Date?
+    var restPausedAt: Date?
     /// The plan this came from. `nil` for ad-hoc sessions or if the plan was deleted.
     var workout: Workout?
 
@@ -37,6 +40,7 @@ final class Session {
     /// The plan's targets were for this session. From now on "last time" takes over.
     func finish(at date: Date = .now) {
         endedAt = date
+        stopRest()
         for entry in exercises where entry.hasCompletedSets {
             for row in workout?.exercises ?? [] where row.exercise === entry.exercise { row.clearTargets() }
         }
@@ -97,6 +101,7 @@ final class Session {
     ) -> Session {
         let session = Session(title: workout.name, startedAt: date, workout: workout)
         context.insert(session)
+        var doneSet: SetEntry?
 
         for planned in workout.orderedExercises {
             guard let exercise = planned.exercise else { continue }
@@ -112,9 +117,11 @@ final class Session {
                 set.sessionExercise = entry
             }
             if let done, planned.order == done.exercise, let set = entry.sets.first(where: { $0.order == done.set }) {
-                entry.setCompleted(true, set, at: date)
+                doneSet = set
             }
         }
+        // Once every exercise is there: the rest depends on what's left to do.
+        if let doneSet { doneSet.sessionExercise?.setCompleted(true, doneSet, at: date) }
         return session
     }
 }
@@ -155,11 +162,14 @@ final class SessionExercise {
     }
 
     /// Ticks or unticks a set. Its drop sets go along, because they're done without a
-    /// break. A drop set on its own changes only itself (ADR 0004).
+    /// break. A drop set on its own changes only itself (ADR 0004). Starts the rest.
     func setCompleted(_ completed: Bool, _ set: SetEntry, at date: Date = .now) {
         let following = orderedSets.drop { $0 !== set }.dropFirst()
         let drops = set.kind == .drop ? [] : Array(following.prefix { $0.kind == .drop })
+        let latest = session?.exercises.flatMap(\.sets).compactMap(\.completedAt).max()
+        let wasLatest = set.completedAt != nil && set.completedAt == latest
         for set in [set] + drops where set.isCompleted != completed { set.setCompleted(completed, at: date) }
+        session?.updateRest(after: completed, wasLatest: wasLatest, at: date)
     }
 
     /// Sets from the last time this exercise was done, in order. Pair them with
