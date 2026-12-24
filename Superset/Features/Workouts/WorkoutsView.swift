@@ -54,6 +54,7 @@ struct WorkoutsView: View {
         }
         .background(Theme.Colors.canvas)
         .recedes(behind: sheetOpenness)
+        .restAlert(for: activeSessions.first)
         .sheet(item: $selected, onDismiss: sheetClosed) { open in
             WorkoutDetailView(
                 workout: open.workout,

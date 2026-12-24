@@ -187,10 +187,10 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Disciplines:** 📱 UI/Frontend · 🗄️ Data
 
-**Built:** Start turns the plan's own sheet into the workout in progress: the title becomes the clock, Start becomes Finish, and a bar with the next exercise slides up. Exercises can be added, replaced, removed and reordered mid-workout. Discarding logged sets asks twice. Checking off a set starts the workout if needed, and a one-minute rest that fills the bar.
+**Built:** Start turns the plan's own sheet into the workout in progress: the title becomes the clock, Start becomes Finish, and a bar with the next exercise slides up. Exercises can be added, replaced, removed and reordered mid-workout. Discarding logged sets asks twice. Checking off a set starts the workout if needed, and a one-minute rest that fills the bar, with a notification at the end when the phone is locked.
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–28): associated types, protocol extensions, view identity, timers stored as dates, masks.
+**Concepts** (`docs/swift-concepts.md` §27–28): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications.
 
 **In my own words:** _(Ayman)_

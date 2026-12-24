@@ -23,5 +23,5 @@ What stays from 0007: **the database is the source of truth.** On launch, an unf
 - ➕ Pulling the sheet down no longer means leaving the workout: it keeps running, its card says "In progress" and tapping it goes back.
 - ➖ Another plan can now be opened during a workout, so its Start button is disabled until the running one is finished.
 - ➖ Finishing and discarding wait until the sheet has closed. Otherwise it would flash back to the plan, or show a deleted session, on its way down.
-- The rest timer is stored on the session as two dates (start, pause), so it survives closing the sheet or the app. One minute for every set for now.
+- The rest timer is stored on the session as two dates (start, pause), so it survives closing the sheet or the app. One minute for every set for now. At the end iOS shows a notification, unless Superset is on screen; permission is asked at the first rest, when the reason is clear.
 - Replacing an exercise mid-workout unticks its sets: they were done with the other exercise.

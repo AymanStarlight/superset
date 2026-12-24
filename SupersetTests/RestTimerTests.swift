@@ -72,4 +72,25 @@ struct RestTimerTests {
         let started = Session.start(from: workout, in: container.mainContext, at: start, done: place)
         #expect(started.restElapsed(at: after(1)) == 1)
     }
+
+    // MARK: - Alert
+
+    @Test func theAlertFollowsTheRest() {
+        #expect(RestAlert(session) == nil)
+        session.startRest(at: start)
+        #expect(RestAlert(session)?.end == after(60))
+        session.toggleRestPause(at: after(10))
+        #expect(RestAlert(session) == nil)
+        session.toggleRestPause(at: after(100))
+        #expect(RestAlert(session)?.end == after(150))
+        session.finish(at: after(110))
+        #expect(RestAlert(session) == nil)
+    }
+
+    @Test func theAlertNamesTheExerciseToGoOnWith() {
+        rows[1].setCompleted(true, rows[1].orderedSets[0], at: start)
+        #expect(RestAlert(session)?.next == "B")
+        for set in rows[1].orderedSets { rows[1].setCompleted(true, set, at: after(1)) }
+        #expect(RestAlert(session)?.next == "A")
+    }
 }

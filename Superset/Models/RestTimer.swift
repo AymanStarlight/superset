@@ -21,6 +21,11 @@ extension Session {
         return elapsed < Self.restDuration ? elapsed : nil
     }
 
+    /// When the rest will be over. nil when you're not resting, or while it's paused.
+    var restEnd: Date? {
+        isRestPaused ? nil : restStartedAt?.addingTimeInterval(Self.restDuration)
+    }
+
     func startRest(at date: Date = .now) {
         restStartedAt = date
         restPausedAt = nil
