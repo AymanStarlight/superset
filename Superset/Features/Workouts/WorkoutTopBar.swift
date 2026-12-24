@@ -94,10 +94,42 @@ struct WorkoutTopBar: View {
 
 extension View {
     /// Goes on each page under the bar: keeps content below it, and hides what
-    /// scrolls behind it.
-    func leavesRoomForTopBar() -> some View {
+    /// scrolls behind it. The title is part of the page, so it moves along with it.
+    func leavesRoomForTopBar(title: String? = nil) -> some View {
         safeAreaInset(edge: .top, spacing: 0) {
-            Theme.Colors.canvas.frame(height: WorkoutTopBar.height)
+            Theme.Colors.canvas
+                .frame(height: WorkoutTopBar.height)
+                .overlay(alignment: .bottom) { SmallTitle(text: title) }
         }
+    }
+}
+
+/// Stands in for a page's big title once half of that has scrolled away. In line with the arrow.
+private struct SmallTitle: View {
+    let text: String?
+
+    var body: some View {
+        ZStack {
+            if let text {
+                Text(text)
+                    .textStyle(.title3)
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .lineLimit(1)
+                    // The longest names just miss on narrow phones.
+                    .minimumScaleFactor(0.8)
+                    .fitsFixedBox()
+                    // Another title is another view, so the old one fades out as it was.
+                    .id(text)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Theme.Motion.fast, value: text)
+        .frame(maxWidth: .infinity)
+        .frame(height: Theme.Size.iconButton)
+        // Equal on both sides, so it's centered on the screen and clear of the arrow.
+        .padding(.horizontal, Theme.Spacing.screenMargin + Theme.Size.iconButton + Theme.Spacing.sm)
+        .padding(.bottom, Theme.Spacing.md)
+        // VoiceOver already has the big one.
+        .accessibilityHidden(true)
     }
 }

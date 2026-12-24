@@ -404,3 +404,4 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Two thresholds instead of one.** Ready at 100 pt, cancelled at 88. With a single number, a finger resting right on it would flicker and buzz. It's called hysteresis, and thermostats do it too.
 - **Rubber band.** Past its end a page moves less and less: `(1 - 1 / (finger * 0.55 / height + 1)) * height`. We use the same formula, so our pull feels like iOS's.
 - **Small objects for values that change every frame.** The distance lives in an `@Observable` class, so only the views that read it redraw. Like reading a signal in one small component instead of the whole page.
+- **Turn scrolling into a yes or no early.** The small title in the top bar only needs to know if the big one is half gone. `onScrollGeometryChange(for: Bool.self)` compares on every frame but only calls back when the answer flips, so nothing redraws in between. Like `computed(() => scrollY() > height() / 2)` in Angular.

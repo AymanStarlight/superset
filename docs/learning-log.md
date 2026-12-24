@@ -193,6 +193,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Pull between exercises:** pull past the end or the top of an exercise, the circle snaps to full with a sharp tap, let go to switch. Pulling back snaps it small again with a dull one. SwiftUI reports letting go a frame late, and a sheet follows its page's scrolling at the top, so both needed UIKit (swift-concepts §30).
 
+**Title in the top bar:** the exercise's name appears there once half of the big title has scrolled away. It belongs to the page, not to the bar, so it slides along when you go back and the bar knows nothing about scrolling.
+
 **A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
 
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.

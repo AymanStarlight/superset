@@ -49,6 +49,8 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let menus: PopupMenuState
     /// The exercises before and after this one.
     var neighbours = PullTargets()
+    /// Called when half of the title has scrolled out of sight, and when it's back.
+    var onTitleHidden: (Bool) -> Void = { _ in }
     let perform: (SetAction<ID>) -> Void
     @ViewBuilder let footer: Footer
 
@@ -59,6 +61,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     @State private var bottomInset: CGFloat = 0
     @State private var position = ScrollPosition()
     @State private var scrolled = ScrolledDistance()
+    @State private var titleHeight: CGFloat = 0
     /// Room to scroll the last set above the picker. Outlasts `editing`: taking it away
     /// before the page has scrolled back would make the page jump.
     @State private var hasPickerRoom = false
@@ -126,6 +129,9 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         .scrollPosition($position)
         .pullsToSwitch(neighbours, isEnabled: !hasPickerRoom)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { scrolled.now = $1 }
+        .onScrollGeometryChange(for: Bool.self) { [titleHeight] page in
+            titleHeight > 0 && page.contentOffset.y + page.contentInsets.top >= titleHeight / 2
+        } action: { onTitleHidden($1) }
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, phase in
             // Touching anything else closes an open row.
@@ -153,6 +159,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
                 .textStyle(.headline)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
                 // VoiceOver can't pull.
                 .accessibilityActions {
                     if let name = neighbours.above { Button("Previous exercise, \(name)") { neighbours.onSwitch(.top) } }

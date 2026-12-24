@@ -94,16 +94,30 @@ struct ExercisePage: View {
     let start: StartRequest
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var height: CGFloat = 0
+    /// The exercise whose title has scrolled away. Its step, so that the next exercise
+    /// starts without one, and a page that's leaving can't bring its own back.
+    @State private var stepWithoutTitle: Int?
+
+    private var smallTitle: String? {
+        guard stepWithoutTitle == open.step else { return nil }
+        return (open.logged?.exercise ?? open.planned?.exercise)?.name
+    }
 
     var body: some View {
         ZStack {
-            ExerciseSets(planned: open.planned, logged: open.logged, open: open, menus: menus, start: start)
+            ExerciseSets(planned: open.planned, logged: open.logged, open: open, menus: menus, start: start) { [step = open.step] isHidden in
+                if isHidden {
+                    stepWithoutTitle = step
+                } else if stepWithoutTitle == step {
+                    stepWithoutTitle = nil
+                }
+            }
                 .id(open.step)
                 .transition(ListOrderSlide(open: open, height: height, reduceMotion: reduceMotion))
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .clipped()
-        .leavesRoomForTopBar()
+        .leavesRoomForTopBar(title: smallTitle)
         .leavesRoomForSessionBar()
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -119,6 +133,7 @@ private struct ExerciseSets: View {
     let open: OpenExercise
     let menus: PopupMenuState
     let start: StartRequest
+    let onTitleHidden: (Bool) -> Void
 
     var body: some View {
         if let entry = logged {
@@ -136,7 +151,7 @@ private struct ExerciseSets: View {
         let hint = isSuperset ? "\(items.count) \(items.count == 1 ? "set" : "sets")" : "Check off each set once it's done"
         return SetsPage(
             title: exercise?.name ?? "Exercise", subtitle: subtitle ?? hint, tag: isSuperset ? "Superset" : nil,
-            sets: items, menus: menus, neighbours: neighbours, perform: perform
+            sets: items, menus: menus, neighbours: neighbours, onTitleHidden: onTitleHidden, perform: perform
         ) {
             if let logged { ExerciseNotes(entry: logged) }
         }
