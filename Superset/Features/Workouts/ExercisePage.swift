@@ -124,7 +124,7 @@ struct ExercisePage: View {
         func set(_ id: SetID) -> SetEntry? { entry.sets.first { .logged($0.id) == id } }
 
         switch action {
-        case .check(let id): if let set = set(id) { set.setCompleted(!set.isCompleted) }
+        case .check(let id): if let set = set(id) { entry.setCompleted(!set.isCompleted, set) }
         case .setKind(let id, let kind):
             set(id)?.kind = kind
             entry.reorderSets(entry.orderedSets)

@@ -43,6 +43,8 @@ Accepted as recommended:
 
 **Order of sets, 2026-12-24 (Ayman):** only the first set can be a warm-up, and after it any set with nothing but warm-ups above it. The first set can't be a drop set. Where a type isn't possible its button is disabled, and a set can't be dragged to a place that would break these rules. If a change breaks them anyway (switching off the first of two warm-ups), the sets that no longer fit become working sets and keep their numbers. (`Models/SetOrder.swift`)
 
+**Checking off, 2026-12-24 (Ayman):** checking off a set also checks off its drop sets, because they're done without a break. Unchecking it unchecks them too. A drop set on its own can still be checked or unchecked by itself. (`SessionExercise.setCompleted`)
+
 ## Consequences
 - ➕ All history queries ("previous", volume, PRs, charts) work on one uniform row shape.
 - ➖ Reordering a working set must move its drop rows with it. That rule lives in one place in the logging logic.

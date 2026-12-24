@@ -75,6 +75,11 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
     }
 
+    /// Whether sets were checked or unchecked, rather than added, deleted or moved.
+    private static func wasChecked(_ old: [Bool], _ new: [Bool]) -> Bool {
+        old.count == new.count && old.filter { $0 }.count != new.filter { $0 }.count
+    }
+
     /// The part of the picker that isn't already covered by the bar.
     private var pickerRoom: CGFloat {
         NumberPicker.height(bottomInset: screenBottomInset) + screenBottomInset - bottomInset
@@ -113,6 +118,8 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         .simultaneousGesture(TapGesture().onEnded { swipedSet = nil })
         .background(Theme.Colors.canvas)
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.count) { old, new in new < old }
+        // Here and not in the row, so a set and its drop sets give one tap together.
+        .sensoryFeedback(.impact(weight: .medium), trigger: sets.map(\.isCompleted), condition: Self.wasChecked)
         .bottomSheet(item: $editing, isEdgeToEdge: true, onDismiss: { perform(.finishEditing) }) { edited in
             NumberPicker(kind: edited.kind, value: edited.value, bottomInset: screenBottomInset) { value in
                 switch edited.kind {

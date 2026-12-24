@@ -119,7 +119,7 @@ struct PlannedSetsTests {
         let session = Session.start(
             from: workout, in: container.mainContext, done: Session.SetPlace(exercise: 0, set: 1)
         )
-        #expect(session.orderedExercises[0].orderedSets.map(\.isCompleted) == [false, true, false])
+        #expect(session.orderedExercises[0].orderedSets.map(\.isCompleted) == [false, true, true])
         #expect(session.lastWorkedOn === session.orderedExercises[0])
     }
 

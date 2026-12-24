@@ -90,4 +90,37 @@ struct EditingSessionsTests {
         row.sets.forEach { $0.setCompleted(true) }
         #expect(row.progressText == "All sets done")
     }
+
+    // MARK: - Checking off drop sets
+
+    /// Working set, two drops, working set, drop.
+    private func rowWithDrops() -> SessionExercise {
+        let row = session.orderedExercises[0]
+        row.addSet()
+        row.addSet()
+        for (set, kind) in zip(row.orderedSets, [SetKind.normal, .drop, .drop, .normal, .drop]) { set.kind = kind }
+        return row
+    }
+
+    @Test func checkingASetTakesItsDropSetsAlong() {
+        let row = rowWithDrops()
+        row.setCompleted(true, row.orderedSets[0])
+        #expect(row.orderedSets.map(\.isCompleted) == [true, true, true, false, false])
+        row.setCompleted(false, row.orderedSets[0])
+        #expect(row.completedCount == 0)
+    }
+
+    @Test func aDropSetIsCheckedOnItsOwn() {
+        let row = rowWithDrops()
+        row.setCompleted(true, row.orderedSets[1])
+        #expect(row.orderedSets.map(\.isCompleted) == [false, true, false, false, false])
+    }
+
+    @Test func startingFromASetChecksItsDropSets() {
+        let planned = workout.orderedExercises[0]
+        planned.setKind(.drop, of: planned.sets[1].id)
+        let started = Session.start(from: workout, in: context, done: Session.SetPlace(exercise: 0, set: 0))
+        #expect(started.orderedExercises[0].orderedSets.map(\.isCompleted) == [true, true, false])
+        #expect(started.orderedExercises[1].completedCount == 0)
+    }
 }

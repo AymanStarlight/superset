@@ -138,7 +138,6 @@ struct SetRow: View {
                 .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
         }
         .buttonStyle(InstantButtonStyle())
-        .sensoryFeedback(.impact(weight: .medium), trigger: isCompleted)
         .accessibilityLabel("\(kind.name) \(number)")
         .accessibilityValue(isCompleted ? "Completed" : "Not completed")
     }
@@ -198,7 +197,7 @@ private struct ValueChip: View {
     VStack(alignment: .leading, spacing: 0) {
         ForEach(Array([SetKind.warmup, .normal, .drop, .normal].enumerated()), id: \.offset) { index, kind in
             SetRow(
-                number: index + 1, kind: kind, isCompleted: index == 1, weightKg: 102.5, reps: 10,
+                number: index + 1, kind: kind, isCompleted: index < 3, weightKg: 102.5, reps: 10,
                 previous: "60 × 8", canBeWarmup: index == 0, canBeDropSet: index > 0, isLifted: false, extraHeight: 0,
                 isOpen: .constant(false), onSwipe: {}, onLift: { _ in }, onMoveUp: nil, onMoveDown: nil,
                 onCheck: {}, onWeight: {}, onReps: {}, onMore: { _ in }, onToggle: { _ in }, onDelete: {}

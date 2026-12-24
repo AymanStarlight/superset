@@ -111,7 +111,7 @@ struct RowBadge: View {
 /// The square at the start of a row, when you can pick several.
 struct RowCheckbox: View {
     let isOn: Bool
-    /// Shown while it's off.
+    /// Always shown, inverted while it's on. Without one, it shows a check while it's on.
     var icon: Icon?
 
     var body: some View {
@@ -119,15 +119,15 @@ struct RowCheckbox: View {
             .fill(isOn ? Theme.Colors.accent : Theme.Colors.surfaceRaised)
             .strokeBorder(isOn ? .clear : Theme.Colors.separator, lineWidth: 1.5)
             .overlay {
-                if isOn {
+                if let icon {
+                    icon.image
+                        .font(.title2.weight(.medium))
+                        .foregroundStyle(isOn ? Theme.Colors.textOnAccent : Theme.Colors.textTertiary)
+                        .fitsFixedBox()
+                } else if isOn {
                     Icon.check.image
                         .font(.title3.weight(.medium))
                         .foregroundStyle(Theme.Colors.textOnAccent)
-                        .fitsFixedBox()
-                } else if let icon {
-                    icon.image
-                        .font(.title2.weight(.medium))
-                        .foregroundStyle(Theme.Colors.textTertiary)
                         .fitsFixedBox()
                 }
             }

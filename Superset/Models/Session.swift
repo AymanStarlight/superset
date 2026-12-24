@@ -112,7 +112,7 @@ final class Session {
                 set.sessionExercise = entry
             }
             if let done, planned.order == done.exercise, let set = entry.sets.first(where: { $0.order == done.set }) {
-                set.setCompleted(true, at: date)
+                entry.setCompleted(true, set, at: date)
             }
         }
         return session
@@ -152,6 +152,14 @@ final class SessionExercise {
     /// Every set ticked (and there is at least one).
     var isComplete: Bool {
         !sets.isEmpty && sets.allSatisfy(\.isCompleted)
+    }
+
+    /// Ticks or unticks a set. Its drop sets go along, because they're done without a
+    /// break. A drop set on its own changes only itself (ADR 0004).
+    func setCompleted(_ completed: Bool, _ set: SetEntry, at date: Date = .now) {
+        let following = orderedSets.drop { $0 !== set }.dropFirst()
+        let drops = set.kind == .drop ? [] : Array(following.prefix { $0.kind == .drop })
+        for set in [set] + drops where set.isCompleted != completed { set.setCompleted(completed, at: date) }
     }
 
     /// Sets from the last time this exercise was done, in order. Pair them with
