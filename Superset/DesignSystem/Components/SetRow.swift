@@ -16,9 +16,9 @@ struct SetRow: View {
     let number: Int
     let kind: SetKind
     let isCompleted: Bool
-    /// Formatted values, e.g. "12 kg" and "10 reps". nil shows as zero.
-    let weight: String?
-    let reps: String?
+    /// nil shows as zero.
+    let weightKg: Double?
+    let reps: Int?
     /// What was done last time, e.g. "60 × 8". nil hides it.
     let previous: String?
     /// Depends on the sets above it (`SetOrder`).
@@ -85,9 +85,18 @@ struct SetRow: View {
         HStack(spacing: Theme.Spacing.sm) {
             checkbox
             HStack(spacing: Theme.Spacing.xs) {
-                ValueChip(text: weight ?? "0 kg", accessibilityName: "Weight", action: onWeight)
-                ValueChip(text: reps ?? "0 reps", accessibilityName: "Reps", action: onReps)
+                ValueChip(
+                    text: SetFormatting.weight(weightKg ?? 0) ?? "", value: weightKg ?? 0,
+                    accessibilityName: "Weight", action: onWeight
+                )
+                ValueChip(
+                    text: SetFormatting.reps(reps ?? 0) ?? "", value: Double(reps ?? 0),
+                    accessibilityName: "Reps", action: onReps
+                )
             }
+            // Out here, so a chip that gets wider moves its neighbor smoothly.
+            .animation(Theme.Motion.base, value: weightKg)
+            .animation(Theme.Motion.base, value: reps)
             Group {
                 lastTime
                 MoreButton(label: "More options for set \(number)", action: onMore)
@@ -156,6 +165,8 @@ extension SetKind {
 /// The outlined pill holding a weight or reps value.
 private struct ValueChip: View {
     let text: String
+    /// Digits roll up when it grows and down when it shrinks.
+    let value: Double
     let accessibilityName: String
     let action: () -> Void
 
@@ -163,6 +174,8 @@ private struct ValueChip: View {
         Button(action: action) {
             Text(text)
                 .textStyle(.bodyStrong)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: value))
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .lineLimit(1)
                 // Very large text shrinks to fit rather than pushing the row off screen.
@@ -185,7 +198,7 @@ private struct ValueChip: View {
     VStack(alignment: .leading, spacing: 0) {
         ForEach(Array([SetKind.warmup, .normal, .drop, .normal].enumerated()), id: \.offset) { index, kind in
             SetRow(
-                number: index + 1, kind: kind, isCompleted: index == 1, weight: "102.5 kg", reps: "10 reps",
+                number: index + 1, kind: kind, isCompleted: index == 1, weightKg: 102.5, reps: 10,
                 previous: "60 × 8", canBeWarmup: index == 0, canBeDropSet: index > 0, isLifted: false, extraHeight: 0,
                 isOpen: .constant(false), onSwipe: {}, onLift: { _ in }, onMoveUp: nil, onMoveDown: nil,
                 onCheck: {}, onWeight: {}, onReps: {}, onMore: { _ in }, onToggle: { _ in }, onDelete: {}

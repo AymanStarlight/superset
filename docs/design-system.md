@@ -24,7 +24,8 @@ Gray ramp, darkest to lightest:
 | Token | Hex | Used for |
 |---|---|---|
 | `background.canvas` | `#0A0A0D` | Screen and sheet background |
-| `background.inset` | `#18181A` | Outlined value chips (set row) |
+| `background.inset` | `#18181A` | Pressed rows, the slot a dragged row lands in |
+| `background.well` | `#151718` | The number being edited in the number picker |
 | `background.surface` | `#222226` | Cards, widgets, chart container |
 | `background.surface-raised` | `#2E2E33` | Pills, icon circles, secondary buttons, progress track |
 | `border.separator` | `#46474C` | Dividers, chart grid |

@@ -215,7 +215,7 @@ struct SetRow: View {
 - **`.constant(false)`** is a fake binding for previews, when nothing needs to change.
 - **`@Previewable @State`** lets a `#Preview` hold real state, so you can tap checkboxes in Xcode's canvas.
 
-**Why SetRow takes strings and a binding, not a `SetEntry` model:** it keeps the component *presentational*. It doesn't know about SwiftData, so it works in previews, in Sketch-matching galleries and in any future screen. The screen that owns the data does the formatting and saving. This is the same split as Angular's "presentational vs container components".
+**Why SetRow takes plain values and a binding, not a `SetEntry` model:** it keeps the component *presentational*. It doesn't know about SwiftData, so it works in previews, in Sketch-matching galleries and in any future screen. The screen that owns the data does the saving. This is the same split as Angular's "presentational vs container components".
 
 ## 13. Layout negotiation: who shrinks?
 

@@ -10,8 +10,17 @@
 import SwiftUI
 
 struct NumberPicker: View {
-    static let height = Theme.Size.wheel + Theme.Size.border + 4 * Theme.Size.key
+    /// Without the space iOS keeps free at the bottom of the screen.
+    static func height(bottomInset: CGFloat) -> CGFloat {
+        Theme.Size.wheel + Theme.Size.border + bottomInset + 4 * Theme.Size.key
+    }
 
+    /// How far a finger moves per number. Less than a row, so the wheel runs ahead of it.
+    private static let dragPerStop = Theme.Size.wheelRow / 1.5
+
+    /// The empty space below the keys, for the home indicator. They get the same above,
+    /// so they sit in the middle of the pad.
+    let bottomInset: CGFloat
     let onChange: (Double?) -> Void
 
     @State private var input: NumberInput
@@ -23,7 +32,8 @@ struct NumberPicker: View {
     @State private var wheelNow = WheelPosition()
     @State private var keyPresses = 0
 
-    init(kind: NumberInput.Kind, value: Double?, onChange: @escaping (Double?) -> Void) {
+    init(kind: NumberInput.Kind, value: Double?, bottomInset: CGFloat, onChange: @escaping (Double?) -> Void) {
+        self.bottomInset = bottomInset
         self.onChange = onChange
         _input = State(initialValue: NumberInput(kind: kind, value: value))
         _base = State(initialValue: value ?? 0)
@@ -35,6 +45,7 @@ struct NumberPicker: View {
             Theme.Colors.separator
                 .frame(height: Theme.Size.border)
             keypad
+                .padding(.top, bottomInset)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: keyPresses)
     }
@@ -58,7 +69,7 @@ struct NumberPicker: View {
                 Color.black
             }
         }
-        .background(Theme.Colors.inset)
+        .background(Theme.Colors.well)
         .contentShape(.rect)
         .gesture(turn)
         // VoiceOver gets one plain element to swipe up and down on instead.
@@ -80,7 +91,7 @@ struct NumberPicker: View {
         Button { step(by: count) } label: {
             icon.image
                 .font(.title2.weight(.medium))
-                .foregroundStyle(Theme.Colors.textTertiary)
+                .foregroundStyle(Theme.Colors.iconOnWell)
                 .fitsFixedBox()
                 .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
                 .contentShape(.rect)
@@ -92,10 +103,9 @@ struct NumberPicker: View {
 
     private func text(at stop: Int) -> String? {
         // Typed text as it is, so "62." shows its point.
-        let text = stop == 0 && input.isTyping
+        stop == 0 && input.isTyping
             ? (input.text.isEmpty ? "0" : input.text)
             : input.value(stop, stopsFrom: base).map(NumberInput.text)
-        return text?.replacingOccurrences(of: ".", with: Self.decimalSeparator)
     }
 
     private var turn: some Gesture {
@@ -104,22 +114,30 @@ struct NumberPicker: View {
                 // Catches the wheel where it is, even if it's still turning.
                 let start = dragStart ?? wheelNow.value
                 dragStart = start
-                let target = start - drag.translation.height / Theme.Size.wheelRow
+                let target = start - drag.translation.height / Self.dragPerStop
                 position = resisting(target)
                 use(stop: target)
             }
             .onEnded { drag in
-                let start = dragStart ?? position
                 dragStart = nil
-                // Where a flick would carry it, not only where the finger let go.
-                turn(to: start - drag.predictedEndTranslation.height / Theme.Size.wheelRow, .smooth(duration: 0.5))
+                glide(from: position, speed: -drag.velocity.height / Self.dragPerStop)
             }
     }
 
-    private func step(by count: Int) { turn(to: position.rounded() + Double(count), Theme.Motion.base) }
+    /// Lets the wheel run out after a flick, `speed` in numbers per second.
+    private func glide(from start: Double, speed: Double) {
+        let end = Double(use(stop: start + speed * Theme.Motion.glide))
+        // Slows down evenly from the finger's own speed, and lands exactly on a number.
+        let rate = speed / (end - start)
+        let duration = 2 * .pi / rate
+        let isFlick = abs(end - start) >= 1 && duration.isFinite && duration > 0.4
+        withAnimation(
+            isFlick ? .interpolatingSpring(duration: duration, bounce: 0, initialVelocity: rate) : Theme.Motion.slow
+        ) { position = end }
+    }
 
-    private func turn(to target: Double, _ animation: Animation) {
-        withAnimation(animation) { position = Double(use(stop: target)) }
+    private func step(by count: Int) {
+        withAnimation(Theme.Motion.base) { position = Double(use(stop: position.rounded() + Double(count))) }
     }
 
     /// Picks the nearest stop and returns it.
@@ -168,7 +186,7 @@ struct NumberPicker: View {
             Group {
                 switch key {
                 case .digit(let digit): Text(digit, format: .number)
-                case .decimal: Text(Self.decimalSeparator)
+                case .decimal: Text(verbatim: ".")
                 case .minus: Text(verbatim: "-")
                 case .delete: Icon.deleteKey.image
                 }
@@ -205,18 +223,14 @@ struct NumberPicker: View {
         }
         if input.value != old { onChange(input.value) }
     }
-
-    private static var decimalSeparator: String { Locale.current.decimalSeparator ?? "." }
 }
 
-/// A soft disc behind the key while it's down.
+/// Fills the key's whole cell while it's down, so the keys tile the pad evenly.
 private struct KeyButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                Circle()
-                    .fill(Theme.Colors.surfaceTop)
-                    .padding(Theme.Spacing.xxs)
+                Theme.Colors.surfaceTop
                     .opacity(configuration.isPressed ? 1 : 0)
                     // Appears at once, leaves softly.
                     .animation(configuration.isPressed ? nil : Theme.Motion.base, value: configuration.isPressed)
@@ -257,30 +271,47 @@ private struct NumberWheel: View, Animatable {
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .overlay(alignment: .trailing) {
-                            if showsCursor, stop == nearest { Cursor().offset(x: Theme.Spacing.xs) }
+                            // A new one for every key, so it's solid while you type.
+                            if showsCursor, stop == nearest {
+                                Cursor()
+                                    .id(number)
+                                    .offset(x: Theme.Spacing.xs)
+                                    .transition(.identity)
+                            }
                         }
                         // Room for the cursor.
                         .padding(.horizontal, Theme.Spacing.md)
-                        .opacity(1 - 0.88 * min(abs(distance), 1))
+                        // Selected or not, nothing in between: it switches with the haptic.
+                        .animation(nil) { $0.opacity(stop == nearest ? 1 : 0.12) }
                         .offset(y: distance * Theme.Size.wheelRow)
                 }
             }
         }
         .frame(maxHeight: .infinity)
-        .sensoryFeedback(.selection, trigger: nearest)
+        // Typing puts the wheel back at the start. The key already has its own haptic.
+        .sensoryFeedback(.impact(weight: .medium), trigger: nearest) { _, _ in !showsCursor }
     }
 }
 
 private struct Cursor: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var start = Date.now
+
+    /// Drawn from the clock. A repeating animation would also animate its position,
+    /// so it would slide to its new place after every key.
     var body: some View {
-        Capsule()
-            .fill(Theme.Colors.accent)
-            .frame(width: 3)
-            .phaseAnimator(reduceMotion ? [1.0] : [1.0, 0.0]) { cursor, opacity in
-                cursor.opacity(opacity)
-            } animation: { _ in .easeInOut(duration: 0.5) }
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+            Capsule()
+                .fill(Theme.Colors.accent)
+                .opacity(reduceMotion ? 1 : opacity(after: timeline.date.timeIntervalSince(start)))
+        }
+        .frame(width: 3)
+    }
+
+    /// Solid for half a second, then fades out and in once a second.
+    private func opacity(after seconds: Double) -> Double {
+        seconds < 0.5 ? 1 : (1 + cos((seconds - 0.5) * 2 * .pi)) / 2
     }
 }
 
@@ -288,7 +319,7 @@ private struct Cursor: View {
     @Previewable @State var isPresented = false
     Color.clear.onAppear { isPresented = true }
         .bottomSheet(isPresented: $isPresented, isEdgeToEdge: true) {
-            NumberPicker(kind: .weight, value: 8.5) { _ in }
+            NumberPicker(kind: .weight, value: 8.5, bottomInset: 34) { _ in }
         }
         .preferredColorScheme(.dark)
 }

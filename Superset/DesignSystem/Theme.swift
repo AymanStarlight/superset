@@ -25,6 +25,8 @@ enum Theme {
         static let gray200 = Color(hex: 0xE4E4E7)
         static let gray100 = Color(hex: 0xE9E9EB)
         static let white = Color(hex: 0xFFFFFF)
+        static let slate950 = Color(hex: 0x151718)
+        static let slate500 = Color(hex: 0x71717E)
         static let mauve200 = Color(hex: 0xD6CEE6)
         static let red500 = Color(hex: 0xDD2330)
     }
@@ -35,6 +37,8 @@ enum Theme {
         // Background
         static let canvas = Palette.gray950
         static let inset = Palette.gray900
+        /// The number being edited, set into its sheet.
+        static let well = Palette.slate950
         static let surface = Palette.gray850
         static let surfaceRaised = Palette.gray800
         /// Buttons and chips that sit on a surface: bottom bars and sheets.
@@ -49,6 +53,8 @@ enum Theme {
         static let textSecondary = Palette.gray300
         static let textTertiary = Palette.gray500
         static let textOnAccent = Palette.gray950
+        /// Icons on a well.
+        static let iconOnWell = Palette.slate500
 
         // Border
         static let borderSubtle = Palette.gray800
@@ -218,6 +224,9 @@ enum Theme {
         /// Bottom sheets. iOS uses 0.344 for its own (read from a running one on 27.2),
         /// but ours travel a much shorter way, so that felt slow.
         static let sheet = Spring(duration: 0.2, bounce: 0)
+        /// How long the number wheel runs on after a flick, in seconds: every time this
+        /// passes, about a third of its speed is left.
+        static let glide = 0.35
     }
 }
 

@@ -32,9 +32,8 @@ struct SetFormattingTests {
 
     @Test func weightHidesFloatingPointNoise() {
         // 135 lb converted to kg and back can leave tiny errors (ADR 0006).
-        let en = Locale(identifier: "en_US")
-        #expect(SetFormatting.weight(61.234999999, locale: en) == "61.25 kg")
-        #expect(SetFormatting.weight(60, locale: en) == "60 kg")
+        #expect(SetFormatting.weight(61.234999999) == "61.25 kg")
+        #expect(SetFormatting.weight(60) == "60 kg")
     }
 
     @Test func previousNeedsBothValues() {

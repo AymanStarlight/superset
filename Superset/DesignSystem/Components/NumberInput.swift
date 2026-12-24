@@ -13,7 +13,7 @@ struct NumberInput {
     enum Key: Hashable { case digit(Int), decimal, minus, delete }
 
     let kind: Kind
-    /// Always with a point, whatever the locale. Empty when everything was erased.
+    /// Empty when everything was erased.
     private(set) var text: String
     /// False until the first key. That key replaces the number instead of adding to it.
     private(set) var isTyping = false
@@ -76,10 +76,9 @@ struct NumberInput {
         return (start + Double(count)) * step
     }
 
-    /// How many stops there are below and above `base`. The wheel only goes below
-    /// zero if you're already there.
+    /// How many stops there are below and above `base`. Weights go below zero, reps don't.
     func stops(from base: Double) -> ClosedRange<Int> {
-        let lowest: Double = base < 0 ? -999 : 0
+        let lowest: Double = allowsMinus ? -999 : 0
         let down = Int((base / step).rounded(.up) - lowest / step)
         let up = Int(999 / step - (base / step).rounded(.down))
         return -max(down, 0)...max(up, 0)

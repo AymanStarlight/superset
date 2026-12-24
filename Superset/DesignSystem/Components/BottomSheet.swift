@@ -169,6 +169,15 @@ private struct BottomSheet<Content: View>: View {
                 // Longer than the screen, so pulling the panel up never shows its end.
                 .padding(.bottom, -200)
         }
+        .overlay {
+            // Content with its own backgrounds needs an edge to stand out from the page.
+            if isEdgeToEdge {
+                shape
+                    .strokeBorder(Theme.Colors.borderSubtle, lineWidth: Theme.Size.border)
+                    .padding(.bottom, -200)
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .top) { SheetGrabber() }
     }
 

@@ -54,6 +54,12 @@ struct NumberInputTests {
         let input = NumberInput(kind: .reps, value: 2)
         #expect(input.stops(from: 2) == -2...997)
         #expect(input.value(-3, stopsFrom: 2) == nil)
-        #expect(NumberInput(kind: .weight, value: -10).value(-1, stopsFrom: -10) == -10.5)
+    }
+
+    @Test func weightsGoBelowZero() {
+        let input = NumberInput(kind: .weight, value: 0.5)
+        #expect([-3, -2, -1].map { input.value($0, stopsFrom: 0.5) } == [-1, -0.5, 0])
+        #expect([-1, 1, 2].map { input.value($0, stopsFrom: -0.5) } == [-1, 0, 0.5])
+        #expect(input.stops(from: 0) == -1998...1998)
     }
 }

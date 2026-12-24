@@ -43,17 +43,20 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
 
     @State private var editing: EditedNumber<ID>?
     @State private var swipedSet: ID?
+    /// The space iOS keeps free at the bottom of the screen: none on a phone with a home button.
+    @State private var bottomInset: CGFloat = 0
 
     var body: some View {
         ScrollViewReader { scroll in
             page
                 // The set being edited stays in sight above the picker.
-                .contentMargins(.bottom, editing == nil ? 0 : NumberPicker.height, for: .scrollContent)
+                .contentMargins(.bottom, editing == nil ? 0 : NumberPicker.height(bottomInset: bottomInset), for: .scrollContent)
                 .onChange(of: editing?.set) {
                     guard let set = editing?.set else { return }
                     withAnimation(Theme.Motion.base) { scroll.scrollTo(set, anchor: .bottom) }
                 }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
     }
 
     private var page: some View {
@@ -78,7 +81,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         .background(Theme.Colors.canvas)
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.count) { old, new in new < old }
         .bottomSheet(item: $editing, isEdgeToEdge: true, onDismiss: { perform(.finishEditing) }) { edited in
-            NumberPicker(kind: edited.kind, value: edited.value) { value in
+            NumberPicker(kind: edited.kind, value: edited.value, bottomInset: bottomInset) { value in
                 switch edited.kind {
                 case .weight: perform(.setWeight(edited.set, value))
                 case .reps: perform(.setReps(edited.set, value.map { Int($0) }))
@@ -121,8 +124,8 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
             number: index + 1,
             kind: set.kind,
             isCompleted: set.isCompleted,
-            weight: SetFormatting.weight(set.weightKg),
-            reps: SetFormatting.reps(set.reps),
+            weightKg: set.weightKg,
+            reps: set.reps,
             previous: set.previous,
             canBeWarmup: canBeWarmup,
             canBeDropSet: canBeDropSet,
