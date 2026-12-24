@@ -29,6 +29,7 @@ As a user, what matters most to me is **the history of each exercise**, not of t
    - **Keep plan:** leave the structure alone. The new numbers still become "previous" next time, because they're in history.
    - *Defined 2026-12-24.* A change is an exercise added or removed, another order, other supersets, or an exercise with another number or types of sets. Numbers and skipped sets or exercises aren't changes. It compares the end result, so something undone during the workout doesn't count. Updating keeps the plan's own rows, and with them the targets of exercises that were skipped. (`Models/PlanChanges.swift`)
 5. **A session keeps the name it had when performed.** `Session.title` is copied from the plan at start, so renaming a plan doesn't rewrite past sessions.
+   - *Added 2026-12-24 (Ayman).* **Notes aren't history.** They belong to the `Workout` and to the `Exercise`, so they're there again next time, and an exercise has the same note in every plan. Past sessions don't keep what a note said back then. (`Models/Notes.swift`)
 6. **Exercises with history are archived, not deleted.** An `isArchived` flag hides them from the library while past sessions stay intact.
 
 ### Delete rules (SwiftData)

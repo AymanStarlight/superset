@@ -64,7 +64,12 @@ struct WorkoutDetailView: View {
             // The bar stays at the bottom instead of riding up on the keyboard.
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .environment(\.screenBottomInset, screenBottomInset)
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { screenBottomInset = $0 }
+            .background {
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { screenBottomInset = $0 }
+                    // The home indicator only.
+                    .ignoresSafeArea(.keyboard)
+            }
             .overlay(alignment: .top) {
                 WorkoutTopBar(
                     page: pagePosition,
@@ -228,10 +233,14 @@ struct WorkoutDetailView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxl) {
                 header
                 exerciseList
+                NotesField(label: "Workout notes", text: Bindable(workout).notes) {
+                    workout.modelContext?.saveNow()
+                }
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.bottom, Theme.Spacing.xxl)
         }
+        .scrollDismissesKeyboard(.interactively)
         // Touching anything else closes an open row.
         .onScrollPhaseChange { _, phase in if phase == .interacting { swipedRow = nil } }
         .simultaneousGesture(TapGesture().onEnded { swipedRow = nil })

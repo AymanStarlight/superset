@@ -246,7 +246,7 @@ From the first version of the logging screen (now `ExercisePage`):
 @Environment(\.modelContext) private var context     // the database "scratchpad"
 @State private var editing: SetValueEditor.Target?   // which sheet is open (nil = none)
 ```
-- **`@Bindable`** turns an observable model (any `@Model`) into something you can make bindings from: `$entry.notes` gives the notes `TextField` read/write access. Unlike `@State`, the view **doesn't own** the model; it was handed in.
+- **`@Bindable`** turns an observable model (any `@Model`) into something you can make bindings from: `$exercise.notes` gives the notes field read/write access. Unlike `@State`, the view **doesn't own** the model; it was handed in.
 - **`@Environment(\.modelContext)`** reads a value that an ancestor provided. `.modelContainer(...)` on the app root puts the context there. It's dependency injection, like Angular's `inject()`.
 - **Sheets driven by optional state.** `.sheet(item: $editing)` shows a sheet whenever `editing` isn't `nil`, and sets it back to `nil` on dismiss. The *data* decides what's on screen; there's no imperative "open/close" call. The item must be `Identifiable`.
 - **`.confirmationDialog(..., presenting:)`** works the same way for an action menu.
@@ -424,3 +424,11 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Test a timer at the times it will really show.** `Text(date, style: .timer)` crashed the extension once the workout was over an hour old (iOS 27.2), and the activity just disappeared. Setting the start back 65 minutes in the simulator's database found it; `Text(timerInterval:)` doesn't have the problem. An extension that crashes says nothing in the app: look for its crash report.
 - **An app in the background is frozen, not running.** Seconds after you leave, iOS stops all its code: a `Task.sleep` simply doesn't wake up. Imagine a browser tab whose timers stop completely. Only a few reasons keep an app going, such as music, navigation and a workout (`HealthWorkout.swift`).
 - **Plan for the case where it fails.** The rest's end has a second way out: a notification 2 seconds later that is cancelled when the first way worked. Whatever iOS decides, the user hears something.
+
+## 32. Typing on a page (`NotesField.swift`, `SessionBar.swift`)
+
+- **`TextField(axis: .vertical)` isn't a `<textarea>`.** It grows with its text, but Return means "done" and closes the keyboard. `TextEditor` is the real one. It has no placeholder, so we draw that behind it.
+- **`@FocusedValue` sends focus upward.** The notes field publishes its focus (`.focusedValue`), and the page around it reads it to show the button. Environment values only go down. It's nil when nobody is typing, so it doubles as "is the keyboard ours?".
+- **The keyboard is a safe area.** iOS adds it at the bottom, like the home indicator, and anything placed with `safeAreaInset` rides on top of it. Our page also left room for the session bar, which the keyboard already covered: a blank band until we subtracted one from the other.
+- **Renaming a stored property needs `@Attribute(originalName:)`.** Without it, SwiftData sees one column gone and a new empty one. We use it to read old session notes once and move them to their exercise (`Models/Notes.swift`). A new property needs a default value, for the rows that already exist.
+- **Don't animate while the layout is still changing.** Our page scrolled in the same pass in which it made room for the keyboard. That cut the animation short and the page jumped to its end position. Starting it in a `Task` runs it right after, like `requestAnimationFrame` or `afterNextRender` in Angular.

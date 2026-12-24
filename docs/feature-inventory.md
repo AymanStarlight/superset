@@ -20,7 +20,7 @@ Priorities: **P0** = needed to log a workout end-to-end · **P1** = makes it a r
 |---|---|
 | Library | A–Z list with index scrubber, muscle-group filter chip ("Active filter: Chest"). |
 | Exercise detail | Illustration, description, "How to perform" numbered steps, Notes, Variations, Tags, Trends. |
-| Notes | Per-exercise notes, shown while logging. |
+| Notes | Per-exercise notes, shown while logging. **Built** (`NotesField`), for workouts too. |
 
 ## 3. Workouts & dashboard — P1
 
@@ -58,16 +58,16 @@ Preferred unit (kg/lbs), rest timer default, sound volume, reminders, Apple Heal
 
 ```
 Exercise          name, muscleGroups[], equipment, instructions[], isCustom, isArchived, notes
-Workout           name, type (push/pull/…), schedule (weekdays | everyNDays), order      ← structure only, no weights/reps
+Workout           name, notes, type (push/pull/…), schedule (weekdays | everyNDays), order      ← structure only, no weights/reps
   └ WorkoutExercise   order, exercise → Exercise, supersetGroup?, plannedSets [kind]
 Session           title (snapshot), startedAt, endedAt, workout → Workout? (nullify)
-  └ SessionExercise   order, exercise → Exercise, supersetGroup?, notes        (cascade)
+  └ SessionExercise   order, exercise → Exercise, supersetGroup?        (cascade)
        └ SetEntry       order, weightKg, reps, isCompleted, completedAt, kind (normal/warmup/drop)   (cascade)
 BodyMetric        kind (weight/bodyFat/…), value, unit, date
 Folder            name, items (workouts / widgets)
 ```
 
-**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, alert in the Live Activity at the end), editing the exercises, Finish sheet with log or discard, which asks to update the plan when the workout differed from it; a bar on the home screen and a Live Activity while it runs, both switching to the rest between sets, and the Live Activity to the open exercise's sets; **not yet:** choosing the rest length, toolbar actions, session notes), exercise logging (pull past the end or the top of an exercise to go to the next or previous one; the name moves into the top bar once half of the big title has scrolled away).
+**Screens built:** Workouts grid (no folders, schedule or widgets yet), plan detail with Start and "Add exercises" (hold a row to reorder; A–Z chooser with multi-select; muscle filter; **not yet:** equipment filter, search, creating an exercise, details), workout in progress in the same sheet (clock, progress rings, superset links that take turns set by set, Up next bar with a one-minute rest timer (pause, stop, alert in the Live Activity at the end), editing the exercises, Finish sheet with log or discard, which asks to update the plan when the workout differed from it; a bar on the home screen and a Live Activity while it runs, both switching to the rest between sets, and the Live Activity to the open exercise's sets; **not yet:** choosing the rest length, workout settings), notes per workout and per exercise that are there again next time, exercise logging (pull past the end or the top of an exercise to go to the next or previous one; the name moves into the top bar once half of the big title has scrolled away).
 
 **Implemented** (`Superset/Models/`): `Exercise`, `Workout`, `WorkoutExercise`, `Session`, `SessionExercise`, `SetEntry`, with tests in `SupersetTests/WorkoutSessionTests.swift`. **Not yet:** workout type and schedule, `BodyMetric` and `Folder`. These get added with the screens that need them.
 

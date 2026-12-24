@@ -77,9 +77,8 @@ struct WorkoutTopBar: View {
 
     private var workoutButtons: some View {
         HStack(spacing: Theme.Spacing.md) {
-            // Not wired up yet: what they open still has to be decided.
+            // Not wired up yet: what it opens still has to be decided.
             CircleIconButton(icon: .settings, label: "Workout settings") {}
-            CircleIconButton(icon: .notes, label: "Workout notes") {}
             if isInProgress {
                 Button("Finish", action: onFinish)
                     .buttonStyle(PillButtonStyle(prominence: .outline))

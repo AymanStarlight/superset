@@ -201,6 +201,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **The rest's end in the Live Activity:** no separate notification any more. That needs an app that's awake while the phone is locked, so Superset now runs a Health workout ([ADR 0011](decisions/0011-health-workout-keeps-the-app-awake.md)). The first versions looked right and still fell asleep; the system's own log showed that iOS dropped the permission to run after a restart.
 
+**Notes:** one per workout and one per exercise, there again next time (ADR 0002, rule 5). Notes from old sessions move to their exercise at the first launch. Typing several lines showed that Return closed the field instead of starting a new line, and a recording showed the keyboard arriving before the page moved. Neither shows in a screenshot of the finished screen (swift-concepts §32).
+
 **A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
 
 **Bug worth remembering:** the end of long pages was hidden under the workout bar. A `safeAreaInset` around a `NavigationStack` doesn't reach the pages inside it. Printing the scroll view's own insets found it in one try, after two guesses about timing had failed.
@@ -209,6 +211,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–31): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time.
+**Concepts** (`docs/swift-concepts.md` §27–32): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values.
 
 **In my own words:** _(Ayman)_

@@ -127,15 +127,15 @@ final class SessionExercise {
     var exercise: Exercise?
     var session: Session?
     var supersetGroup: Int?
-    var notes: String
+    /// From when notes were saved with a session. Emptied by `upgradeOldNotes`.
+    @Attribute(originalName: "notes") var oldNotes: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \SetEntry.sessionExercise)
     var sets: [SetEntry] = []
 
-    init(order: Int, supersetGroup: Int? = nil, notes: String = "") {
+    init(order: Int, supersetGroup: Int? = nil) {
         self.order = order
         self.supersetGroup = supersetGroup
-        self.notes = notes
     }
 
     var orderedSets: [SetEntry] {

@@ -20,6 +20,8 @@ nonisolated enum SetKind: String, Codable, CaseIterable {
 final class Workout {
     var name: String
     var createdAt: Date
+    /// About the whole workout. The value here is for plans from before there were notes.
+    var notes: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
     var exercises: [WorkoutExercise] = []

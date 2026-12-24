@@ -66,6 +66,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     /// before the page has scrolled back would make the page jump.
     @State private var hasPickerRoom = false
     @State private var hasOpened = false
+    @FocusedValue(\.notesFocus) private var notesFocus
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -79,6 +80,8 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
                     hasPickerRoom = true
                     withAnimation(Theme.Motion.base) { scroll.scrollTo(set, anchor: .bottom) }
                 }
+                // The keyboard changes the insets too, but shouldn't move the page to a set.
+                .onChange(of: notesFocus != nil) { hasOpened = true }
                 .task(id: bottomInset) { await showNextSet(using: scroll) }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
@@ -127,7 +130,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
             .pullContent()
         }
         .scrollPosition($position)
-        .pullsToSwitch(neighbours, isEnabled: !hasPickerRoom)
+        .pullsToSwitch(neighbours, isEnabled: !hasPickerRoom && notesFocus == nil)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { scrolled.now = $1 }
         .onScrollGeometryChange(for: Bool.self) { [titleHeight] page in
             titleHeight > 0 && page.contentOffset.y + page.contentInsets.top >= titleHeight / 2

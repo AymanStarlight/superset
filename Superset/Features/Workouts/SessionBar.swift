@@ -170,16 +170,42 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Keeps the end of a page clear of the bar. Every page does this itself: a
-    /// `safeAreaInset` around the navigation stack doesn't reach the pages inside.
+    /// Keeps the end of a page clear of the bar, and of the keyboard while typing notes.
+    /// Every page does this itself: a `safeAreaInset` around the navigation stack doesn't
+    /// reach the pages inside.
     func leavesRoomForSessionBar() -> some View { modifier(SessionBarRoom()) }
 }
 
 private struct SessionBarRoom: ViewModifier {
     @Environment(\.sessionBarHeight) private var height
+    @Environment(\.screenBottomInset) private var screenBottomInset
+    @FocusedValue(\.notesFocus) private var notesFocus
+    /// The home indicator, or the keyboard while it's up.
+    @State private var bottomInset: CGFloat = 0
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: height) }
+        ScrollViewReader { scroll in
+            content
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
+                        if let notesFocus {
+                            HideKeyboardButton { notesFocus.wrappedValue = false }
+                        }
+                        // The keyboard covers the bar, so there's nothing left to stay clear of.
+                        Color.clear.frame(height: max(0, height - max(0, bottomInset - screenBottomInset)))
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { old, new in
+                    bottomInset = new
+                    // Together with the keyboard. iOS itself only scrolls once that has arrived.
+                    guard notesFocus != nil, new > old else { return }
+                    // In a task, so the page has made room first: that would cut the slide short,
+                    // and the page would jump.
+                    Task {
+                        withAnimation(Theme.Motion.slow) { scroll.scrollTo(NotesField.scrollID, anchor: .bottom) }
+                    }
+                }
+        }
     }
 }
 

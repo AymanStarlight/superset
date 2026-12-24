@@ -155,7 +155,7 @@ private struct ExerciseSets: View {
             title: exercise?.name ?? "Exercise", subtitle: subtitle ?? hint, tag: isSuperset ? "Superset" : nil,
             sets: items, menus: menus, neighbours: neighbours, onTitleHidden: onTitleHidden, perform: perform
         ) {
-            if let logged { ExerciseNotes(entry: logged) }
+            if let exercise { ExerciseNotes(exercise: exercise) }
         }
     }
 
@@ -262,22 +262,14 @@ extension SessionExercise {
     }
 }
 
+/// The exercise's own notes: the same ones in the plan, in every session and in other plans.
 private struct ExerciseNotes: View {
-    @Bindable var entry: SessionExercise
+    @Bindable var exercise: Exercise
 
     var body: some View {
-        Theme.Colors.borderSubtle
-            .frame(height: Theme.Size.border)
-            .padding(.horizontal, -Theme.Spacing.screenMargin)
-        TextField(
-            "Notes",
-            text: $entry.notes,
-            prompt: Text("Add a note…").foregroundStyle(Theme.Colors.textTertiary),
-            axis: .vertical
-        )
-        .textStyle(.body)
-        .foregroundStyle(Theme.Colors.textPrimary)
-        .lineLimit(3...)
+        NotesField(label: "Exercise notes", text: $exercise.notes) {
+            exercise.modelContext?.saveNow()
+        }
     }
 }
 
