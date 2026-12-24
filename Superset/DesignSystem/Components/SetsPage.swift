@@ -33,6 +33,12 @@ enum SetAction<ID: Hashable & Sendable> {
     case add
 }
 
+/// How far the page is scrolled. A class, so keeping track doesn't redraw the page.
+private final class ScrolledDistance {
+    var now: CGFloat = 0
+    var beforeEditing: CGFloat = 0
+}
+
 struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let title: String
     let sets: [SetItem<ID>]
@@ -45,18 +51,32 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     @State private var swipedSet: ID?
     /// The space iOS keeps free at the bottom of the screen: none on a phone with a home button.
     @State private var bottomInset: CGFloat = 0
+    @State private var position = ScrollPosition()
+    @State private var scrolled = ScrolledDistance()
+    /// Room to scroll the last set above the picker. Outlasts `editing`: taking it away
+    /// before the page has scrolled back would make the page jump.
+    @State private var hasPickerRoom = false
 
     var body: some View {
         ScrollViewReader { scroll in
             page
                 // The set being edited stays in sight above the picker.
-                .contentMargins(.bottom, editing == nil ? 0 : NumberPicker.height(bottomInset: bottomInset), for: .scrollContent)
+                .contentMargins(.bottom, hasPickerRoom ? NumberPicker.height(bottomInset: bottomInset) : 0, for: .scrollContent)
                 .onChange(of: editing?.set) {
-                    guard let set = editing?.set else { return }
+                    guard let set = editing?.set else { return scrollBack() }
+                    // Tapped again on the way back: that's still where to return to.
+                    if !hasPickerRoom { scrolled.beforeEditing = scrolled.now }
+                    hasPickerRoom = true
                     withAnimation(Theme.Motion.base) { scroll.scrollTo(set, anchor: .bottom) }
                 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+    }
+
+    /// Returns the page to where it was before the picker opened.
+    private func scrollBack() {
+        guard abs(scrolled.now - scrolled.beforeEditing) > 1 else { return hasPickerRoom = false }
+        withAnimation(Theme.Motion.slow) { position.scrollTo(y: scrolled.beforeEditing) }
     }
 
     private var page: some View {
@@ -74,9 +94,15 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
             .padding(.horizontal, Theme.Spacing.screenMargin)
             .padding(.bottom, Theme.Spacing.xxxl)
         }
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { scrolled.now = $1 }
         .scrollDismissesKeyboard(.interactively)
-        // Touching anything else closes an open row.
-        .onScrollPhaseChange { _, phase in if phase == .interacting { swipedSet = nil } }
+        .onScrollPhaseChange { _, phase in
+            // Touching anything else closes an open row.
+            if phase == .interacting { swipedSet = nil }
+            // Back in place after editing.
+            if phase == .idle, editing == nil { hasPickerRoom = false }
+        }
         .simultaneousGesture(TapGesture().onEnded { swipedSet = nil })
         .background(Theme.Colors.canvas)
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.count) { old, new in new < old }
