@@ -2,7 +2,7 @@
 //  RestLengthWheel.swift
 //  Superset
 //
-//  Picks how long a rest takes. As wide as the screen, between two lines.
+//  Picks how long a rest takes.
 //
 
 import SwiftUI
@@ -13,31 +13,7 @@ struct RestLengthWheel: View {
     var isEnabled = true
 
     var body: some View {
-        let rowHeight = Theme.Size.wheelNumber
-        let height = Theme.Size.wheel
-
-        SnapWheel(
-            items: RestSetting.lengths, selection: $seconds, rowHeight: rowHeight,
-            height: height, slotTop: (height - rowHeight) / 2, dimmed: 0.15, speedsUp: true
-        ) { seconds in
-            Text(RestSetting.text(seconds))
-                .textStyle(.displayXL)
-                .centersCapitals(of: .displayXL)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .padding(.horizontal, Theme.Spacing.screenMargin)
-        }
-        .opacity(isEnabled ? 1 : 0.25)
-        .animation(Theme.Motion.base, value: isEnabled)
-        // Not `disabled`: a disabled list doesn't scroll back to the default either.
-        .allowsHitTesting(isEnabled)
-        .overlay {
-            VStack {
-                Theme.Colors.borderSubtle.frame(height: Theme.Size.border)
-                Spacer()
-                Theme.Colors.borderSubtle.frame(height: Theme.Size.border)
-            }
-            .allowsHitTesting(false)
-        }
+        SettingWheel(items: RestSetting.lengths, selection: $seconds, isEnabled: isEnabled, text: RestSetting.text)
         // VoiceOver gets one plain element to swipe up and down on instead.
         .accessibilityRepresentation {
             Text("Rest length")

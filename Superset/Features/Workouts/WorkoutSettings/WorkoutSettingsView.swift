@@ -58,12 +58,7 @@ struct WorkoutSettingsView: View {
                 if showsUpdate {
                     Button("Update", action: update)
                         .buttonStyle(PillButtonStyle(prominence: .primary))
-                        // Comes in with the page.
-                        .visualEffect { [progress, margin = Theme.Spacing.screenMargin] button, space in
-                            button.offset(x: (space.size.width + margin) * (1 - progress))
-                        }
-                        .allowsHitTesting(isEditing)
-                        .accessibilityHidden(!isEditing)
+                        .comesInWithPage(progress, isOpen: isEditing)
                 }
             }
         }

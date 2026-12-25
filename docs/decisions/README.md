@@ -21,6 +21,7 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0011](0011-health-workout-keeps-the-app-awake.md) | A Health workout keeps Superset awake | 📱 UI | Accepted |
 | [0012](0012-schedule-streak-and-cooldown.md) | Schedule, streak and cooldown | 📱 UI | Accepted |
 | [0013](0013-settings-and-rest-length.md) | App settings, and whose rest length counts | 🗄️ Data | Accepted |
+| [0014](0014-rest-sound.md) | The sound at the end of a rest | 🎨 Design | Accepted |
 
 ## Template
 

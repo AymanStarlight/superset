@@ -468,3 +468,15 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **A variable font** has every weight in one file. `.weight(.semibold)` picks one, as `font-weight` does in CSS.
 - **`fixedSize` or `relativeTo`:** a custom font only follows the text size setting if you ask for it. We use `fixedSize`, because `textStyle` already scales the number with `@ScaledMetric`. Using both would scale twice.
 - **`kerning` or `tracking`:** both change the space between letters. `tracking` also takes joined letters apart, which left a hairline in the "tt" of "Settings". `kerning` keeps them joined.
+
+## 37. Sound and haptics (`RestSound.swift`, `RestRumble.swift`)
+
+- **`AVAudioSession` says how your sound gets along with the rest of the phone.** `.playback` ignores the ring switch, `.mixWithOthers` lets music play on, `.duckOthers` turns it down meanwhile. It's switched off again afterwards, or the music would stay quiet. The web has nothing like it: a browser tab doesn't get a say.
+- **Schedule sound, don't trigger it.** `play(atTime:)` hands the start to the audio hardware's own clock, like `source.start(when)` in the Web Audio API. A `Task.sleep` may wake up late: ours cut off the first tick, until we got everything ready a second early.
+- **`tolerance: .zero`** on a sleep asks for the exact moment. By default iOS may wake you a bit later, together with other work, to save power.
+- **Volume isn't loudness.** Ears hear in ratios, so a straight line from 0 to 1 does almost nothing at the top. A curve (`level^1.5`) makes the steps feel more even.
+- **Cancelling a task is a request.** The code itself has to look (`Task.isCancelled`) or be in a sleep, which throws. Like an `AbortSignal` you have to check.
+- **Two kinds of haptics.** `UIImpactFeedbackGenerator` and `.sensoryFeedback` play ready-made taps, right now. Core Haptics plays your own score: hits (`hapticTransient`) and hums (`hapticContinuous`), each with a time, a strength and a sharpness. Sharp feels like a click, dull like a rumble. The web only has `navigator.vibrate`, and Safari on iPhone doesn't support it.
+- **`async let` runs two things side by side.** `await` on both afterwards is `Promise.all`. If the surrounding task is cancelled, so are they.
+- **What runs may go on, what doesn't may not start.** In the background iOS lets an app continue audio, but not begin it on a locked phone. So we open it while the app is in front and play silence until it's needed.
+- **An old C function can do what the new API can't.** `AudioServicesPlaySystemSound` vibrates in the background, Core Haptics doesn't. Its completion handler runs on another thread, so in our MainActor-by-default project the closure is marked `@Sendable`; otherwise Swift assumes the main thread and the app crashes.

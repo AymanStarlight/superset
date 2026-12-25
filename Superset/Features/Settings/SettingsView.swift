@@ -14,6 +14,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var part: SettingsPart?
     @State private var position = PagePosition()
+    /// Stays while the sound page slides out.
+    @State private var showsTest = false
 
     var body: some View {
         NavigationStack {
@@ -24,16 +26,23 @@ struct SettingsView: View {
         }
         .overlay(alignment: .top) { topBar }
         .stackedSheet()
+        .onChange(of: part) { if let part { showsTest = part == .sound } }
     }
 
     private var topBar: some View {
-        CircleIconButton(
-            icon: .close, label: part == nil ? "Close" : "Back", isFilled: false,
-            rotation: .degrees(90 * position.value)
-        ) {
-            if part == nil { dismiss() } else { part = nil }
+        HStack {
+            CircleIconButton(
+                icon: .close, label: part == nil ? "Close" : "Back", isFilled: false,
+                rotation: .degrees(90 * position.value)
+            ) {
+                if part == nil { dismiss() } else { part = nil }
+            }
+            Spacer()
+            if showsTest {
+                TestSoundButton(level: settings.soundLevel, isOpen: part == .sound)
+                    .comesInWithPage(position.value, isOpen: part == .sound)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.Spacing.screenMargin)
         .padding(.top, Theme.Spacing.xl + Theme.Spacing.xxs)
     }
@@ -48,6 +57,12 @@ struct SettingsView: View {
                     }
                     row(.rest, title: "Rest timer", value: settings.rest.summary) {
                         RowBadge(icon: .restTimer, style: .plain)
+                    }
+                    row(
+                        .sound, title: "Sound volume",
+                        value: "Volume is at \(settings.soundLevel) of \(AppSettings.soundLevels.upperBound)"
+                    ) {
+                        RowBadge(icon: .sound, style: .plain)
                     }
                 }
             }
@@ -70,7 +85,7 @@ struct SettingsView: View {
     }
 }
 
-enum SettingsPart: Hashable { case unit, rest }
+enum SettingsPart: Hashable { case unit, rest, sound }
 
 /// A view of its own that only holds stable things: a page made right in the
 /// `navigationDestination` can make SwiftUI update in circles.
@@ -84,6 +99,7 @@ private struct SettingsPartPage: View {
             switch part {
             case .unit: UnitPage(settings: settings)
             case .rest: RestTimerPage(settings: settings)
+            case .sound: SoundVolumePage(settings: settings)
             }
         }
         .sheetPage()

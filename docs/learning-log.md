@@ -211,6 +211,10 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Measure the reference, don't remember it:** the first settings pages had my texts, another icon and heavier subtitles. Putting both screens next to each other at the same scale showed each difference in one look: subtitles are 12.5 pt light, not 13 regular. SF Pro runs wider than the reference's typeface, so the same size looks bigger.
 
+**The sound of a rest ending:** three ticks and a last note, made by a script and played by the app itself, also with the phone locked ([ADR 0014](decisions/0014-rest-sound.md), swift-concepts §37). The timestamps in a log showed what I couldn't hear: getting the audio ready took half a second, which cut off the first tick. The sound itself took three tries, until Ayman recorded one he liked and I could measure it. "It should feel like this" beats any description.
+
+**The simulator said yes, the phone said no:** the countdown was silent on a locked iPhone, although it had passed on a locked simulator. A test build that wrote every step to a file named the reason in one run: iOS refuses to *start* audio while locked. Background, sound and haptics only count as checked on a real, locked phone. And a measurement can be wrong too: the motion sensor told me nothing vibrated while locked, but Ayman had felt it. The better proof was how long each vibration took to finish.
+
 **The typeface:** Outfit, picked by testing 24 free fonts on our own screens instead of on a font website ([ADR 0003](decisions/0003-typeface.md), swift-concepts §36). My first digit test called every font uneven, all with exactly the same width: it had measured before the fonts were loaded. Results that are too equal deserve a second look.
 
 **Freeze fixed:** changing the text size while a page was open in a workout hung the app. The top bar stored a measured width, redrew because of it, and measured again, forever. Sampling the running app (`sample <pid>`) named the view in seconds. It now reads the size while drawing (swift-concepts §35).

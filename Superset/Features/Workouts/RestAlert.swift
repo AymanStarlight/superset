@@ -2,7 +2,8 @@
 //  RestAlert.swift
 //  Superset
 //
-//  The end of a rest. In the app it's a buzz; anywhere else the Live Activity speaks up.
+//  The end of a rest: a sound and a rumble that count down to it. Outside the app the
+//  Live Activity speaks up as well.
 //  For that Superset has to be awake, which its Health workout takes care of. In case iOS
 //  put it to sleep anyway, a notification waits a moment later, and is taken back when
 //  it isn't needed.
@@ -24,11 +25,23 @@ extension View {
 private struct RestEndModifier: ViewModifier {
     let session: Session?
     let page: PersistentIdentifier?
+    @Environment(\.soundLevel) private var soundLevel
+
+    private struct Countdown: Equatable {
+        let end: Date?
+        let level: Int
+    }
 
     func body(content: Content) -> some View {
-        let alert = session.flatMap(RestAlert.init)
+        let alert = session.flatMap { RestAlert($0, hasSound: soundLevel > 0) }
+        let countdown = Countdown(end: session?.restEnd, level: soundLevel)
         content
             .task(id: alert) { await RestAlert.schedule(alert) }
+            .task(id: countdown) {
+                if let end = countdown.end { await RestSound.countDown(to: end, level: countdown.level) }
+            }
+            // On its own, so changing the volume doesn't disturb it. Without sound it still taps.
+            .task(id: countdown.end) { if let end = countdown.end { await RestRumble.countDown(to: end) } }
             .task(id: [session?.restStartedAt, session?.restPausedAt, session?.restEnd]) { await endOnTime() }
     }
 
@@ -41,7 +54,7 @@ private struct RestEndModifier: ViewModifier {
         var isOnTime = false
         if let elapsed = session.restElapsed() {
             let end = Date.now.addingTimeInterval(session.restLength - elapsed)
-            do { try await Task.sleep(for: .seconds(end.timeIntervalSinceNow)) } catch { return }
+            do { try await Task.sleep(for: .seconds(end.timeIntervalSinceNow), tolerance: .zero) } catch { return }
             // The phone may have been asleep past the end. A buzz would come too late then.
             isOnTime = Date.now.timeIntervalSince(end) < 1
         }
@@ -50,11 +63,14 @@ private struct RestEndModifier: ViewModifier {
         guard isOnTime else { return }
 
         if UIApplication.shared.applicationState == .active {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            // Back in the app at the last moment, too late for the rumble.
+            if !RestRumble.isPlaying { UINotificationFeedbackGenerator().notificationOccurred(.success) }
             RestAlert.cancel()
         } else {
             // On its own, because ending the rest also cancels this task.
-            Task { if await LiveActivity.announceRestEnd(of: resting) { RestAlert.cancel() } }
+            // Its own sound would come on top of ours. It only stands in if ours didn't play.
+            let isSilent = soundLevel == 0 || RestSound.isPlaying
+            Task { if await LiveActivity.announceRestEnd(of: resting, isSilent: isSilent) { RestAlert.cancel() } }
         }
     }
 }
@@ -64,11 +80,13 @@ struct RestAlert: Equatable {
     let end: Date
     /// The exercise to go on with.
     let next: String?
+    let hasSound: Bool
 
     /// nil when there's no rest running.
-    init?(_ session: Session) {
+    init?(_ session: Session, hasSound: Bool = true) {
         guard let end = session.restEnd else { return nil }
         self.end = end
+        self.hasSound = hasSound
         next = session.goingOnWith?.exercise?.name
     }
 
@@ -97,7 +115,9 @@ struct RestAlert: Equatable {
         let content = UNMutableNotificationContent()
         content.title = "Rest is over"
         if let next = alert.next { content.body = "Next: \(next)" }
-        content.sound = .default
+        content.sound = UNNotificationSound(
+            named: UNNotificationSoundName(alert.hasSound ? RestSound.overFile : RestSound.silentFile)
+        )
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: remaining + headStart, repeats: false)
         // Without the alert the timer still works, so a failure isn't worth interrupting for.
         try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))

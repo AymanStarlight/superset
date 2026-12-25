@@ -19,6 +19,10 @@ final class AppSettings {
         }
     }
 
+    /// How loud the timers are. 0 is off.
+    var soundLevel: Int { didSet { store.set(soundLevel, forKey: Key.soundLevel) } }
+    static let soundLevels = 0...10
+
     @ObservationIgnored private let store: UserDefaults
 
     private enum Key {
@@ -26,6 +30,7 @@ final class AppSettings {
         static let restIsOn = "rest.isOn"
         static let restSeconds = "rest.seconds"
         static let restCountsDown = "rest.countsDown"
+        static let soundLevel = "sound.level"
     }
 
     /// Tests bring their own store, so they don't touch the real settings.
@@ -38,6 +43,7 @@ final class AppSettings {
             seconds: store.object(forKey: Key.restSeconds) as? Int ?? standard.seconds,
             countsDown: store.object(forKey: Key.restCountsDown) as? Bool ?? standard.countsDown
         )
+        soundLevel = store.object(forKey: Key.soundLevel) as? Int ?? Self.soundLevels.upperBound
     }
 }
 
@@ -45,11 +51,13 @@ final class AppSettings {
 extension EnvironmentValues {
     @Entry var weightUnit = WeightUnit.kg
     @Entry var restSetting = RestSetting()
+    @Entry var soundLevel = 0
 }
 
 extension View {
     func appSettings(_ settings: AppSettings) -> some View {
         environment(\.weightUnit, settings.unit)
             .environment(\.restSetting, settings.rest)
+            .environment(\.soundLevel, settings.soundLevel)
     }
 }

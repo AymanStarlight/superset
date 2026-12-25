@@ -52,7 +52,7 @@ This is a rules engine that generates a routine. It's interesting but not needed
 
 Preferred unit (kg/lbs), rest timer default, sound volume, reminders, Apple Health, AirPods controls, notes, export/import, guide, subscription.
 
-**Built:** unit and rest timer (length, count down or up, on or off), from the gear on the home screen. A workout can have its own rest length, and an exercise too ([ADR 0013](decisions/0013-settings-and-rest-length.md)). **Not yet:** choosing the unit from the phone's region on a first launch, and everything else in the list.
+**Built:** unit, rest timer (length, count down or up, on or off) and sound volume ([ADR 0014](decisions/0014-rest-sound.md)), from the gear on the home screen. A workout can have its own rest length, and an exercise too ([ADR 0013](decisions/0013-settings-and-rest-length.md)). **Not yet:** choosing the unit from the phone's region on a first launch, and everything else in the list.
 
 ---
 

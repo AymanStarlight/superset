@@ -67,14 +67,17 @@ enum LiveActivity {
     /// away, and it should stay away.
     private static var started: WorkoutActivity?
 
-    /// Lights up the screen, or opens the Dynamic Island, with a sound. Returns whether
+    /// Lights up the screen, or opens the Dynamic Island, with a sound or only a buzz. Returns whether
     /// there was an activity to do it.
-    static func announceRestEnd(of workout: LiveWorkout) async -> Bool {
+    static func announceRestEnd(of workout: LiveWorkout, isSilent: Bool) async -> Bool {
         var state = workout.state
         state.isRestOver = true
         // These words only show on an Apple Watch.
         let body: LocalizedStringResource = state.rest?.next.map { "Next: \($0)" } ?? "Time for your next set"
-        let alert = AlertConfiguration(title: "Rest is over", body: body, sound: .default)
+        let alert = AlertConfiguration(
+            title: "Rest is over", body: body,
+            sound: .named(isSilent ? RestSound.silentFile : RestSound.overFile)
+        )
         return await update(workout.activity, to: ActivityContent(state: state, staleDate: nil), alert: alert)
     }
 

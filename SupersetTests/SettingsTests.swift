@@ -40,11 +40,14 @@ struct AppSettingsTests {
         let settings = AppSettings(store: store)
         #expect(settings.unit == .kg)
         #expect(settings.rest == RestSetting(isOn: true, seconds: 60, countsDown: true))
+        #expect(settings.soundLevel == 10)
         settings.unit = .lb
+        settings.soundLevel = 0
         settings.rest = RestSetting(isOn: false, seconds: 150, countsDown: false)
 
         let reopened = AppSettings(store: store)
         #expect(reopened.unit == .lb)
+        #expect(reopened.soundLevel == 0)
         #expect(reopened.rest == RestSetting(isOn: false, seconds: 150, countsDown: false))
     }
 }

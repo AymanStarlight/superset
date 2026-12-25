@@ -39,6 +39,7 @@ enum Icon {
     case pause
     case play
     case power
+    case sound
     case warmup
 
     var image: Image {
@@ -67,6 +68,7 @@ enum Icon {
         case .pause: Image(systemName: "pause")
         case .play: Image(systemName: "play")
         case .power: Image(systemName: "power")
+        case .sound: Image(systemName: "speaker.wave.2")
         case .warmup: Image(systemName: "bolt")
         }
     }

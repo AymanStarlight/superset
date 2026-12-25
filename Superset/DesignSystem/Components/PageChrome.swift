@@ -52,6 +52,18 @@ extension View {
     }
 }
 
+extension View {
+    /// For a button on the right of the top bar that belongs to one page: slides in along with
+    /// it. `progress` runs from 0 to 1.
+    func comesInWithPage(_ progress: CGFloat, isOpen: Bool) -> some View {
+        visualEffect { [progress, margin = Theme.Spacing.screenMargin] button, space in
+            button.offset(x: (space.size.width + margin) * (1 - progress))
+        }
+        .allowsHitTesting(isOpen)
+        .accessibilityHidden(!isOpen)
+    }
+}
+
 /// Stands in for a page's big title once half of that has scrolled away. In line with the arrow.
 private struct SmallTitle: View {
     let text: String?
