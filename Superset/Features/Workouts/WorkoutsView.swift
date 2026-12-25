@@ -14,6 +14,8 @@ import SwiftUI
 struct WorkoutsView: View {
     /// Shared with whoever else opens a sheet over this page.
     let sheetOpenness: SheetOpenness
+    /// Of a sheet on top of the workout's sheet.
+    @State private var coverOpenness = SheetOpenness()
     /// The settings are another feature, so the app's root opens them (ADR 0005).
     let onSettings: () -> Void
 
@@ -81,7 +83,7 @@ struct WorkoutsView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if activeSessions.isEmpty { UpToday(workouts: workouts, now: now) } else { inProgressBar }
         }
-        .recedes(behind: sheetOpenness)
+        .recedes(behind: sheetOpenness, cover: coverOpenness)
         .endsRest(of: activeSessions.first, page: lastPage)
         .liveActivity(for: activeSessions.first.map { LiveWorkout($0, page: lastPage, countsDown: rest.countsDown) })
         .healthWorkout(since: activeSessions.first?.startedAt)
@@ -92,6 +94,7 @@ struct WorkoutsView: View {
                 workout: open.workout,
                 canStart: activeSessions.allSatisfy { $0.workout === open.workout },
                 page: open.page,
+                settingsOpenness: coverOpenness,
                 onPageChange: { lastPage = $0?.persistentModelID },
                 onEnd: { session, choice in
                     sessionToEnd = (session, choice)

@@ -20,6 +20,15 @@ final class SheetOpenness {
     fileprivate(set) var value: CGFloat = 0
     /// The page behind is out of sight, apart from its top edge.
     var isFullyOpen: Bool { value > 0.99 }
+    /// Where iOS has put the sheet behind this one, if there is one: it shrinks it and
+    /// moves it, to a slightly different place than the card we make of a page.
+    fileprivate var sheetBehind = SheetPlace()
+}
+
+private struct SheetPlace: Equatable {
+    var scale: CGFloat = 1
+    /// How far it moved down.
+    var shift: CGFloat = 0
 }
 
 private enum StackedSheet {
@@ -31,6 +40,10 @@ private enum StackedSheet {
     static let closingSpeed: Float = 0.7
     /// How much of the card shows above the sheet.
     static let peek: CGFloat = 20
+    /// iOS puts a sheet over another sheet this much lower.
+    static let step: CGFloat = 10
+    /// How wide the card is, compared to the screen.
+    static let cardScale: CGFloat = 0.9
 }
 
 extension View {
@@ -40,19 +53,23 @@ extension View {
     /// that gesture, not the indicator.
     ///
     /// `behind` is for a sheet that opens on top of this one. iOS shrinks this one then,
-    /// and we make it look like the card that a page turns into.
-    func stackedSheet(behind next: SheetOpenness? = nil) -> some View {
-        overlay { if let next { RecedingSheetTint(openness: next, panel: panel) } }
+    /// and we make it look like the card that a page turns into. That next sheet passes
+    /// `isOnSheet`, so it opens at the same height as any other.
+    func stackedSheet(behind next: SheetOpenness? = nil, isOnSheet: Bool = false) -> some View {
+        let gap = StackedSheet.gap - (isOnSheet ? StackedSheet.step : 0)
+        return overlay { if let next { RecedingSheetTint(openness: next, panel: panel) } }
         .overlay(alignment: .top) {
             FadingGrabber(openness: next)
         }
         // Clips scrolled content to the panel's rounded top.
         .mask { panel.ignoresSafeArea(edges: .bottom) }
-        .padding(.top, StackedSheet.gap)
+        .modifier(RecedingSheet(openness: next, gap: gap))
+        .padding(.top, gap)
         .presentationBackground {
             panel
                 .fill(Theme.Colors.canvas)
-                .padding(.top, StackedSheet.gap)
+                .modifier(RecedingSheet(openness: next, gap: gap))
+                .padding(.top, gap)
                 .ignoresSafeArea()
         }
         .presentationDragIndicator(.hidden)
@@ -74,9 +91,11 @@ extension View {
         }
     }
 
-    /// Goes on the page that presents the sheet.
-    func recedes(behind openness: SheetOpenness) -> some View {
+    /// Goes on the page that presents the sheet. `cover` is for a sheet on top of that one:
+    /// the sheet becomes the card then, so this page fades out. Never two cards.
+    func recedes(behind openness: SheetOpenness, cover: SheetOpenness) -> some View {
         modifier(RecedingPage(openness: openness))
+            .modifier(FadingCard(cover: cover))
     }
 }
 
@@ -101,6 +120,31 @@ private struct FadingGrabber: View {
     }
 }
 
+private struct FadingCard: ViewModifier {
+    let cover: SheetOpenness
+
+    func body(content: Content) -> some View { content.opacity(1 - cover.value) }
+}
+
+/// Puts a covered sheet exactly where the card of a page would be, by correcting what iOS
+/// does to it.
+private struct RecedingSheet: ViewModifier {
+    let openness: SheetOpenness?
+    let gap: CGFloat
+
+    func body(content: Content) -> some View {
+        let progress = openness?.value ?? 0
+        let place = progress > 0 ? openness?.sheetBehind ?? SheetPlace() : SheetPlace()
+        let scale = 1 - (1 - StackedSheet.cardScale) * progress
+        // On screen the panel's top is at `shift + scale * (gap + offset)`, and has to be
+        // at `gap - peek * progress`.
+        let offset = (gap - StackedSheet.peek * progress - place.shift) / place.scale - gap
+        content
+            .scaleEffect(scale / place.scale, anchor: .top)
+            .offset(y: offset)
+    }
+}
+
 /// A view of its own, so only this redraws on every frame and not the whole sheet.
 private struct RecedingSheetTint<Panel: InsettableShape>: View {
     let openness: SheetOpenness
@@ -108,10 +152,12 @@ private struct RecedingSheetTint<Panel: InsettableShape>: View {
 
     var body: some View {
         ZStack {
-            Theme.Colors.recedingPage.opacity(0.5 * openness.value)
-            panel.strokeBorder(Theme.Colors.accent.opacity(0.31 * openness.value), lineWidth: Theme.Size.border)
+            // Both less than on a page: iOS dims a sheet behind another less than it dims a page.
+            Theme.Colors.recedingPage.opacity(0.35 * openness.value)
+            panel.strokeBorder(Theme.Colors.accent.opacity(0.2 * openness.value), lineWidth: Theme.Size.border)
         }
-        .ignoresSafeArea()
+        // Like the panel's own edge. Further up, the light edge would be cut off.
+        .ignoresSafeArea(edges: .bottom)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -123,11 +169,9 @@ private struct RecedingPage: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var insets = EdgeInsets()
 
-    private let openScale: CGFloat = 0.9
-
     func body(content: Content) -> some View {
         let progress = reduceMotion ? 0 : openness.value
-        let scale = 1 - (1 - openScale) * progress
+        let scale = 1 - (1 - StackedSheet.cardScale) * progress
         // The corners shrink with the page, as they do in iOS's own stacked sheets.
         let card = RoundedRectangle(cornerRadius: Theme.Radius.sheetFull * progress)
 
@@ -154,7 +198,7 @@ private struct RecedingPage: ViewModifier {
             .mask { card.padding(outsets) }
             .scaleEffect(scale, anchor: .top)
             // Puts the card's top edge `peek` above the open sheet's.
-            .offset(y: (insets.top * openScale + StackedSheet.gap - StackedSheet.peek) * progress)
+            .offset(y: (insets.top * StackedSheet.cardScale + StackedSheet.gap - StackedSheet.peek) * progress)
             // Last on purpose: measured outside the scale and offset, so the
             // value stays the same while the page moves.
             .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
@@ -209,6 +253,9 @@ private struct SheetPositionReader: UIViewRepresentable {
         /// `Detent.backgroundEffect` clears it too, but iOS fades it back in while
         /// the sheet closes. If a future iOS changes the views around a sheet, the
         /// worst case is a gray strip above the panel.
+        ///
+        /// It also cuts a covered sheet to its own, rounder shape, which would take the top
+        /// off our card. The panel already clips its content.
         private func clearSheetContainer() {
             var ancestor = superview
             while let view = ancestor, !(view is UIWindow) {
@@ -216,6 +263,7 @@ private struct SheetPositionReader: UIViewRepresentable {
                     view.backgroundColor = .clear
                     view.layer.removeAnimation(forKey: "backgroundColor")
                 }
+                if view.clipsToBounds { view.clipsToBounds = false }
                 ancestor = view.superview
             }
         }
@@ -252,12 +300,25 @@ private struct SheetPositionReader: UIViewRepresentable {
 
             let top = visible.convert(CGPoint.zero, to: visibleWindow).y
             let closed = window.bounds.height
-            let open = window.safeAreaInsets.top
+            let safeTop = window.safeAreaInsets.top
+            let behind = sheetBehind(in: visibleWindow, top: safeTop)
+            let open = safeTop + (behind == nil ? 0 : StackedSheet.step)
             guard closed > open else { return }
 
             let value = min(max((closed - top) / (closed - open), 0), 1)
             // Skip identical values so an idle sheet doesn't redraw the page.
             if value != openness.value { openness.value = value }
+            if let behind, behind != openness.sheetBehind { openness.sheetBehind = behind }
+        }
+
+        private func sheetBehind(in window: CALayer, top: CGFloat) -> SheetPlace? {
+            let controller = sequence(first: self as UIResponder, next: \.next)
+                .compactMap { $0 as? UIViewController }
+                .first
+            guard let sheet = controller?.presentingViewController, sheet.presentingViewController != nil,
+                  let layer = sheet.view.layer.presentation(), layer.bounds.width > 0 else { return nil }
+            let frame = layer.convert(layer.bounds, to: window)
+            return SheetPlace(scale: frame.width / layer.bounds.width, shift: frame.minY - top)
         }
     }
 }

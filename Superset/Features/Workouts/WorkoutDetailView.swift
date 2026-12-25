@@ -20,13 +20,14 @@ struct WorkoutDetailView: View {
     let onEnd: (Session, FinishChoice) -> Void
     /// So is deleting the workout, for the same reason.
     let onDelete: () -> Void
+    /// Shared with the page behind this sheet.
+    let settingsOpenness: SheetOpenness
 
     /// The workout in progress. nil shows the plan.
     @State private var session: Session?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.restSetting) private var rest
     @State private var isInSettings = false
-    @State private var settingsOpenness = SheetOpenness()
     /// Confirmed in the settings; passed on once those have closed.
     @State private var isDeleting = false
     @State private var isChoosingExercises = false
@@ -50,12 +51,14 @@ struct WorkoutDetailView: View {
     /// `page` opens a running workout on one of its exercises.
     init(
         workout: Workout, canStart: Bool = true, page: SessionExercise? = nil,
+        settingsOpenness: SheetOpenness = SheetOpenness(),
         onPageChange: @escaping (SessionExercise?) -> Void = { _ in },
         onEnd: @escaping (Session, FinishChoice) -> Void,
         onDelete: @escaping () -> Void
     ) {
         self.workout = workout
         self.canStart = canStart
+        self.settingsOpenness = settingsOpenness
         self.onPageChange = onPageChange
         self.onEnd = onEnd
         self.onDelete = onDelete
@@ -97,7 +100,7 @@ struct WorkoutDetailView: View {
             .stackedSheet(behind: settingsOpenness)
             .popupMenu($menus.menu)
             .sheet(isPresented: $isInSettings, onDismiss: { if isDeleting { onDelete() } }) {
-                WorkoutSettingsView(workout: workout) {
+                WorkoutSettingsView(workout: workout, isOnSheet: true) {
                     isDeleting = true
                     isInSettings = false
                 }
