@@ -26,8 +26,8 @@
         }, {
           "target": "SupersetWidgets",
           "inclusions": [
-            "DesignSystem/Fonts/Outfit.ttf",
             "DesignSystem/Fonts/Outfit-OFL.txt",
+            "DesignSystem/Fonts/Outfit.ttf",
             "DesignSystem/Theme.swift",
             "Models/WorkoutActivity.swift",
           ],
