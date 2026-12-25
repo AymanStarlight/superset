@@ -19,6 +19,9 @@ struct SnapWheel<Item: Hashable, Row: View>: View {
     var dimmed = 0.28
     /// For long lists: the faster the flick, the more rows it covers.
     var speedsUp = false
+    /// Pulling down past the first row closes the sheet the wheel is in, like any list.
+    /// Off for a small wheel on a page: there, a fast flick back would close it by accident.
+    var closesSheet = false
     /// A tap on the row that's already in the slot.
     var onConfirm: () -> Void = {}
     @ViewBuilder let row: (Item) -> Row
@@ -46,7 +49,7 @@ struct SnapWheel<Item: Hashable, Row: View>: View {
             // Lets the first and the last row reach the slot.
             .padding(.top, slotTop)
             .padding(.bottom, max(0, height - slotTop - rowHeight))
-            .background { FastStop().accessibilityHidden(true) }
+            .background { WheelBehavior(closesSheet: closesSheet).accessibilityHidden(true) }
         }
         .frame(height: height)
         .scrollIndicators(.hidden)
@@ -96,18 +99,42 @@ private struct SnapToRow: ScrollTargetBehavior {
 }
 
 /// Makes a flick run out sooner, like in iOS's own pickers. At the normal rate the last row
-/// creeps into place for seconds, and a tap meanwhile only stops the wheel. SwiftUI has no
-/// setting for it, so this looks up the UIKit scroll view it's in.
-private struct FastStop: UIViewRepresentable {
-    func makeUIView(context: Context) -> Finder { Finder() }
+/// creeps into place for seconds, and a tap meanwhile only stops the wheel.
+///
+/// Also keeps a drag on the wheel from moving the sheet. SwiftUI has no setting for either,
+/// so this looks up the UIKit scroll view it's in.
+private struct WheelBehavior: UIViewRepresentable {
+    let closesSheet: Bool
+
+    func makeUIView(context: Context) -> Finder {
+        let view = Finder()
+        view.closesSheet = closesSheet
+        return view
+    }
+
     func updateUIView(_ view: Finder, context: Context) {}
 
     final class Finder: UIView {
+        var closesSheet = false
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
             isUserInteractionEnabled = false
-            sequence(first: self as UIView, next: \.superview).lazy
-                .compactMap { $0 as? UIScrollView }.first?.decelerationRate = .fast
+            guard window != nil,
+                  let wheel = sequence(first: self as UIView, next: \.superview).lazy
+                      .compactMap({ $0 as? UIScrollView }).first else { return }
+            wheel.decelerationRate = .fast
+            if !closesSheet { holdSheet(for: wheel) }
+        }
+
+        /// The sheet's drag waits until the wheel's has failed. That never happens for a drag
+        /// up or down that starts on the wheel, and one that starts elsewhere doesn't wait.
+        private func holdSheet(for wheel: UIScrollView) {
+            let sheet = sequence(first: self as UIResponder, next: \.next).lazy
+                .compactMap { ($0 as? UIViewController)?.sheetPresentationController?.presentedView }.first
+            for case let drag as UIPanGestureRecognizer in sheet?.gestureRecognizers ?? [] {
+                drag.require(toFail: wheel.panGestureRecognizer)
+            }
         }
     }
 }

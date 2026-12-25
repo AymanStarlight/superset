@@ -34,8 +34,6 @@ struct WorkoutSettingsView: View {
         NavigationStack { WorkoutSettingsPage(workout: workout, settings: settings, onDelete: onDelete) }
             .overlay(alignment: .top) { topBar }
             .stackedSheet(isOnSheet: isOnSheet)
-            // Pulling down there would lose what was changed.
-            .interactiveDismissDisabled(settings.edit != nil)
             .onChange(of: settings.edit?.part) { _, part in if let part { showsUpdate = part == .targets } }
     }
 

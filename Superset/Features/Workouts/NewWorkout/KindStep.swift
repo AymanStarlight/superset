@@ -28,7 +28,7 @@ struct KindStep: View {
 
         return SnapWheel(
             items: WorkoutKind.allCases, selection: $draft.kind, rowHeight: rowHeight,
-            height: height, slotTop: slotTop, onConfirm: draft.goOn
+            height: height, slotTop: slotTop, closesSheet: true, onConfirm: draft.goOn
         ) { kind in
             Text(kind.name)
                 .textStyle(.option)

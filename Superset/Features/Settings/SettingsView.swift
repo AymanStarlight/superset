@@ -24,8 +24,6 @@ struct SettingsView: View {
         }
         .overlay(alignment: .top) { topBar }
         .stackedSheet()
-        // Turning the wheel down would pull the sheet along.
-        .interactiveDismissDisabled(part != nil)
     }
 
     private var topBar: some View {
