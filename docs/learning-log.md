@@ -211,6 +211,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Measure the reference, don't remember it:** the first settings pages had my texts, another icon and heavier subtitles. Putting both screens next to each other at the same scale showed each difference in one look: subtitles are 12.5 pt light, not 13 regular. SF Pro runs wider than the reference's typeface, so the same size looks bigger.
 
+**The typeface:** Outfit, picked by testing 24 free fonts on our own screens instead of on a font website ([ADR 0003](decisions/0003-typeface.md), swift-concepts §36). My first digit test called every font uneven, all with exactly the same width: it had measured before the fonts were loaded. Results that are too equal deserve a second look.
+
 **Freeze fixed:** changing the text size while a page was open in a workout hung the app. The top bar stored a measured width, redrew because of it, and measured again, forever. Sampling the running app (`sample <pid>`) named the view in seconds. It now reads the size while drawing (swift-concepts §35).
 
 **Bug worth remembering:** tapping a second card while the first sheet was still closing made iOS reuse that sheet, with the first workout's name still in it. Closing it then renamed the wrong workout. An `.id` per workout fixed it (swift-concepts §34). Found by tapping faster than a person normally would.
@@ -223,6 +225,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–35): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
+**Concepts** (`docs/swift-concepts.md` §27–36): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
 
 **In my own words:** _(Ayman)_

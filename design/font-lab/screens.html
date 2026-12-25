@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Font lab: our screens</title>
+<!-- Compares typefaces on Superset's own screens (ADR 0003). Sizes come from tokens.json. Needs a connection: fonts load from Google. -->
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&family=SUSE:wght@300..700&family=Plus+Jakarta+Sans:wght@300..700&display=block">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#000;color:#fff;font-family:system-ui;padding:20px}
+main{display:flex;gap:20px;width:max-content}h2{font:600 15px system-ui}.note{font:12px/1.4 system-ui;color:#9a9aa2;height:36px;margin:2px 0 10px;width:375px}
+.p{width:375px;background:#0a0a0b;border:1px solid #2c2c30;border-radius:36px;padding:28px 0 24px;overflow:hidden}.m{padding:0 16px}
+.h{font-weight:700;font-size:34px;letter-spacing:-.5px;line-height:1.1}.c{font-weight:300;font-size:12.5px;line-height:1.45;margin-top:12px}
+.t3{font-weight:600;font-size:18px;line-height:1.25}.g{color:#a9a9b0;margin-top:3px;line-height:1.3}
+.w{height:152px;overflow-y:scroll;scroll-snap-type:y mandatory;border:1px solid #2c2c30;border-width:1px 0;margin:16px 0 22px;scrollbar-width:none}.w::before,.w::after{content:"";display:block;height:31px}
+.w div{height:90px;scroll-snap-align:center;font-weight:600;font-size:80px;letter-spacing:-2px;line-height:90px;padding-left:18px;font-variant-numeric:tabular-nums;color:#2f2f33}.w div.on{color:#fff}
+.r{display:flex;align-items:center;gap:16px;margin-bottom:24px}.b{width:46px;height:46px;border-radius:50%;background:#2e2e33;display:grid;place-items:center;font-weight:600;font-size:20px;flex:none}
+.set{display:flex;gap:8px;align-items:center;margin-bottom:14px}.k{width:46px;height:46px;border-radius:14px;background:#2e2e33;margin-right:4px}.pill{border:1px solid #3c3c42;border-radius:23px;height:46px;padding:0 16px;display:grid;place-items:center;font-weight:600;font-size:16px}
+.clock{font-weight:600;font-size:48px;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}.btn{background:#fff;color:#0a0a0b;border-radius:16px;height:48px;display:grid;place-items:center;font-weight:600;font-size:16px;margin-top:22px}
+</style><main id=main></main><script>
+const F=[["system-ui","San Francisco","What we have now."],["Outfit","Outfit","Closest to your screenshots."],["SUSE","SUSE","Narrower. The t has a curl. Digits are always even."],["Plus Jakarta Sans","Plus Jakarta Sans","Wider and softer. The t has a curl."]];
+const time=s=>`${s/60|0}:${String(s%60).padStart(2,0)}`,L=Array.from({length:40},(_,i)=>15*(i+1));
+main.innerHTML=F.map(([f,n,d])=>`<section><h2>${n}</h2><p class=note>${d}</p><div class=p style="font-family:'${f}',system-ui"><div class=m><div class=h>Rest timer</div><div class=c>The rest timer automatically starts after you log a set, helping you keep track of how long you rest between sets.</div><div class=t3 style="margin-top:30px">Minutes</div></div><div class=w tabindex=0 aria-label="Rest length">${L.map(s=>`<div>${time(s)}</div>`).join('')}</div><div class=m><div class=r><div class=b>kg</div><div><div class=t3>Preferred unit</div><div class="c g">Kilos and meters</div></div></div><div class=r><div class=b>2</div><div><div class=t3>Incline dumbbell press</div><div class="c g">1 warm-up · 2 sets · 1 drop</div></div></div><div class=set><div class=k></div><div class=pill>62.5 kg</div><div class=pill>11 reps</div></div><div class=set><div class=k></div><div class=pill>147 kg</div><div class=pill>8 reps</div></div><div class=clock data-clock style="margin-top:26px">2:35</div><div class=c><b style="font-weight:600">Push day</b> · In progress</div><div class=btn>Set schedule</div></div></div></section>`).join('');
+const W=[...document.querySelectorAll('.w')];const mark=w=>{const i=Math.round(w.scrollTop/90);[...w.children].forEach((e,j)=>e.classList.toggle('on',i===j))};
+// All wheels follow the one you flick.
+let lead;W.forEach(w=>{for(const e of['pointerdown','wheel','touchstart','focus'])w.addEventListener(e,()=>lead=w,{passive:true});w.addEventListener('scroll',()=>{mark(w);if(w===lead)W.forEach(o=>{if(o!==w){o.style.scrollSnapType='none';o.scrollTop=w.scrollTop}})})});
+document.fonts.ready.then(()=>W.forEach(w=>{w.scrollTop=90*4;mark(w)}));
+let s=155;setInterval(()=>{s++;document.querySelectorAll('[data-clock]').forEach(e=>e.textContent=time(s))},1000);
+</script></html>

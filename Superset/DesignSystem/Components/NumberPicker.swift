@@ -271,6 +271,7 @@ private struct NumberWheel: View, Animatable {
                     let distance = Double(stop) - position
                     Text(number)
                         .textStyle(.input)
+                        .centersCapitals(of: .input)
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
@@ -285,6 +286,8 @@ private struct NumberWheel: View, Animatable {
                         }
                         // Room for the cursor.
                         .padding(.horizontal, Theme.Spacing.md)
+                        // Each in its own frame: in the stack they would only line up with each other.
+                        .frame(height: Theme.Size.wheel)
                         // Selected or not, nothing in between: it switches with the haptic.
                         .animation(nil) { $0.opacity(stop == nearest ? 1 : 0.12) }
                         .offset(y: distance * Theme.Size.wheelRow)

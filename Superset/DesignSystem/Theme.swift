@@ -100,7 +100,7 @@ enum Theme {
             case .callout: 16
             case .label: 15
             case .body: 15
-            case .caption: 12.5
+            case .caption: 13
             case .index: 11
             }
         }
@@ -108,8 +108,7 @@ enum Theme {
         var weight: Font.Weight {
             switch self {
             case .headline, .title1, .option, .title2: .bold
-            case .key, .body: .regular
-            case .caption: .light
+            case .key, .body, .caption: .regular
             default: .semibold
             }
         }
@@ -173,6 +172,14 @@ enum Theme {
             default: .infinity
             }
         }
+    }
+
+    /// Outfit (ADR 0003). One file holds every weight. Setting it with `weight` keeps parts of
+    /// a text free to be bolder.
+    static func font(size: CGFloat, weight: Font.Weight, evenDigits: Bool = false) -> Font {
+        // Fixed, because `textStyle` already scales the size.
+        let font = Font.custom("Outfit", fixedSize: size).weight(weight)
+        return evenDigits ? font.monospacedDigit() : font
     }
 
     // MARK: - Spacing (4pt grid)
@@ -262,13 +269,10 @@ private struct ThemeTextStyleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let size = min(scaledSize, style.size * style.maxScale)
-        var font = Font.system(size: size, weight: style.weight)
-        if style.usesMonospacedDigits {
-            font = font.monospacedDigit()
-        }
         return content
-            .font(font)
-            .tracking(style.tracking)
+            .font(Theme.font(size: size, weight: style.weight, evenDigits: style.usesMonospacedDigits))
+            // Not `tracking`: that takes joined letters like the "tt" in "Settings" apart.
+            .kerning(style.tracking)
             .lineHeight(.multiple(factor: style.lineHeight))
     }
 }
@@ -282,8 +286,8 @@ extension View {
     /// Centers one line by its digits or capitals. A font leaves more room above them than
     /// below, so centering the whole line leaves big text visibly too low. Same style as the text.
     func centersCapitals(of style: Theme.TextStyle) -> some View {
-        // San Francisco's capitals are 0.705 of the font size.
-        let capitals = 0.705 / style.lineHeight
+        // Outfit's capitals are 0.7 of the font size.
+        let capitals = 0.7 / style.lineHeight
         return alignmentGuide(VerticalAlignment.center) { line in
             line[.firstTextBaseline] - line.height * capitals / 2
         }

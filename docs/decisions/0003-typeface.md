@@ -1,6 +1,6 @@
 # 0003 — Typeface for app and landing page
 
-- **Status:** Proposed — needs Ayman's decision (can wait until the redesign phase)
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Discipline:** 🎨 Design
 
@@ -18,8 +18,18 @@ The reference app uses a custom geometric grotesk, which gives it much of its ch
    - ➕ Free, consistent across app and web.
    - ➖ Less "native" feel; body text is less polished than SF at small sizes.
 
-## Recommendation
-Start with Option 1 for the clone phase, and decide between Options 2 and 3 during the redesign. Treat it as a branding decision, not an engineering one.
+## Decision (2026-12-25)
+**Option 3, with [Outfit](https://github.com/Outfitio/Outfit-Fonts)**, for every text in the app, the Live Activity and later the landing page.
 
-## Decision
-_(Pending — Ayman)_
+24 free fonts were compared on our own texts (`design/font-lab/screens.html`). What decided it:
+
+- **Shapes:** a one-storey a, a t without a curl, a joined tt and a 1 with a foot, all like the reference.
+- **Even digits:** every digit can be equally wide, so number wheels and timers don't jitter. Urbanist and Lexend, which look similar, failed this in the versions Google serves.
+- **License:** SIL Open Font License. It may be shipped, sold with the app and kept in a public repository. Its text ships next to the font (`Outfit-OFL.txt`). Satoshi was left out because its license reportedly doesn't allow hosting the files.
+
+## Consequences
+- ➕ 111 KB for every weight: it's a variable font.
+- ➕ All text gets its font in one place, `Theme.font`. Dynamic Type still works, because `textStyle` scales the size.
+- ➖ The file is in two targets and in both `Info.plist` files. Without that, iOS silently shows another font.
+- ➖ iOS's own parts (the clock, menus, permission alerts) stay in San Francisco. So do letters Outfit doesn't have, such as Arabic.
+- ➖ It sits a bit lower in its line than San Francisco. Big numbers need `centersCapitals`.

@@ -118,9 +118,11 @@ struct RowTextBadge: View {
     var body: some View {
         Text(text)
             // Stands in for an icon, so it's as large as one.
-            .font(.title3.weight(.semibold))
+            .textStyle(.panelTitle)
             .foregroundStyle(Theme.Colors.textPrimary)
             .fitsFixedBox()
+            // Centered as it looks: a tail, like the g's in "kg", pulls the eye down.
+            .padding(.bottom, text.contains("g") ? Theme.Spacing.xxs : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.Colors.surfaceRaised, in: .circle)
             .accessibilityHidden(true)

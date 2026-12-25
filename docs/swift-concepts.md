@@ -460,3 +460,10 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Pass settings into the model, don't let it look them up.** `setCompleted(…, rest:)` gets the setting as an argument. Otherwise a test would give another result on a phone with other settings.
 - **`Int?` as "goes along with the rest".** An own length is a number, no own length is nil, and `a ?? b ?? c` reads as the rule itself: exercise, workout, app. Same as in TypeScript.
 - **A measured size in `@State` can loop.** Measure, store, redraw, measure again: normally the second measurement is equal and it stops. If it isn't, the app hangs, like a `ResizeObserver` that changes what it observes. `visualEffect` hands you the size while drawing, with nothing stored, so there's nothing to loop.
+
+## 36. A custom font (`Theme.swift`)
+
+- **Three steps:** put the file in the target, list it under `UIAppFonts` in `Info.plist` (like `@font-face`), and ask for it by its family name: `Font.custom("Outfit", fixedSize:)`. A widget is a separate program and needs all three again. A mistake gives no error, just another font.
+- **A variable font** has every weight in one file. `.weight(.semibold)` picks one, as `font-weight` does in CSS.
+- **`fixedSize` or `relativeTo`:** a custom font only follows the text size setting if you ask for it. We use `fixedSize`, because `textStyle` already scales the number with `@ScaledMetric`. Using both would scale twice.
+- **`kerning` or `tracking`:** both change the space between letters. `tracking` also takes joined letters apart, which left a hairline in the "tt" of "Settings". `kerning` keeps them joined.

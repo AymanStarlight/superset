@@ -40,7 +40,7 @@ The **inverse** set (white canvas, `#E9E9EB` raised surface, near-black text) is
 
 ## Typography
 
-The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame already uses SF Pro**, so the tokens start there.
+The app uses **Outfit** ([ADR 0003](decisions/0003-typeface.md)), the closest free match to the reference's geometric grotesk. One variable font file in `Superset/DesignSystem/Fonts/` holds every weight, for the app and the Live Activity.
 
 | Token | Size / weight | Example |
 |---|---|---|
@@ -56,7 +56,7 @@ The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame 
 | `body-strong` | 17 / semibold | Card titles, chips, buttons |
 | `callout` | 16 / semibold | Tabs, questions in a flow |
 | `body` | 15 / regular | Descriptions |
-| `caption` | 12.5 / light | Subtitles ("Fridays", "31 min ago") |
+| `caption` | 13 / regular | Subtitles ("Fridays", "31 min ago") |
 | `index` | 11 / semibold | Letter strip beside A–Z lists |
 
 **Unit suffixes** ("lbs", "kg") are set smaller and in secondary color, next to the big number. Use this as a reusable pattern (`MetricValue`).
@@ -93,7 +93,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 
 ## Open decisions (for you)
 
-1. **Typeface.** SF Pro is the default: it's free, supports Dynamic Type, and has monospaced digits. The alternative is a licensed display face for headlines and numbers, which would also give the landing page its identity. My recommendation is to start with SF Pro and decide during the redesign phase.
+1. **Typeface.** Outfit, see [ADR 0003](decisions/0003-typeface.md).
 2. ~~**Light mode.**~~ **Decided (2026-11-26): dark-only for v1.** The app is locked with `.preferredColorScheme(.dark)` at the root, so system UI (status bar, sheets, keyboard) matches the canvas. Every color stays semantic, so light mode later is just a new set of values.
 3. **Accent color.** Keeping it pure white is very "Dropset". Your own take could add one signature color, used sparingly (for PRs, the active set, streaks).
 
