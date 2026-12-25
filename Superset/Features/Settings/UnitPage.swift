@@ -9,8 +9,6 @@ import SwiftUI
 
 struct UnitPage: View {
     let settings: AppSettings
-    /// Goes back to the list.
-    let onPick: () -> Void
 
     var body: some View {
         ScrollView {
@@ -36,25 +34,16 @@ struct UnitPage: View {
 
     private func row(_ unit: WeightUnit) -> some View {
         let isSelected = settings.unit == unit
-        return Button { pick(unit) } label: {
-            ListRow(title: unit.name, subtitle: unit.summary) { RowCheckbox(isOn: isSelected) }
+        return Button { settings.unit = unit } label: {
+            ListRow(title: unit.name, subtitle: unit.summary) { RowRadio(isOn: isSelected) }
         }
         .buttonStyle(InstantButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
-
-    private func pick(_ unit: WeightUnit) {
-        settings.unit = unit
-        Task {
-            // Long enough to see the check mark move.
-            try? await Task.sleep(for: .milliseconds(200))
-            onPick()
-        }
-    }
 }
 
 #Preview {
-    UnitPage(settings: AppSettings(store: UserDefaults(suiteName: "preview")!)) {}
+    UnitPage(settings: AppSettings(store: UserDefaults(suiteName: "preview")!))
         .background(Theme.Colors.canvas)
         .preferredColorScheme(.dark)
 }

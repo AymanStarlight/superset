@@ -19,7 +19,7 @@ struct SettingsView: View {
         NavigationStack {
             list
                 .navigationDestination(item: $part) { part in
-                    SettingsPartPage(part: part, settings: settings, position: position) { self.part = nil }
+                    SettingsPartPage(part: part, settings: settings, position: position)
                 }
         }
         .overlay(alignment: .top) { topBar }
@@ -80,12 +80,11 @@ private struct SettingsPartPage: View {
     let part: SettingsPart
     let settings: AppSettings
     let position: PagePosition
-    let onPick: () -> Void
 
     var body: some View {
         Group {
             switch part {
-            case .unit: UnitPage(settings: settings, onPick: onPick)
+            case .unit: UnitPage(settings: settings)
             case .rest: RestTimerPage(settings: settings)
             }
         }
