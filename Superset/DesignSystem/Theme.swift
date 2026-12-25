@@ -100,7 +100,7 @@ enum Theme {
             case .callout: 16
             case .label: 15
             case .body: 15
-            case .caption: 13
+            case .caption: 12.5
             case .index: 11
             }
         }
@@ -108,7 +108,8 @@ enum Theme {
         var weight: Font.Weight {
             switch self {
             case .headline, .title1, .option, .title2: .bold
-            case .key, .body, .caption: .regular
+            case .key, .body: .regular
+            case .caption: .light
             default: .semibold
             }
         }
@@ -218,9 +219,11 @@ enum Theme {
         static let wheel: CGFloat = 152
         static let wheelRow: CGFloat = 72
         static let key: CGFloat = 80
-        /// The new-workout wheels: a type, and a big number of days.
+        /// The new-workout wheels: a type, and a big number of days. Also for rest lengths.
         static let wheelLine: CGFloat = 56
         static let wheelNumber: CGFloat = 90
+        static let switchWidth: CGFloat = 57
+        static let switchHeight: CGFloat = 32
         static let border: CGFloat = 1
     }
 

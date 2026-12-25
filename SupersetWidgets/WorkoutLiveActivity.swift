@@ -151,7 +151,7 @@ private struct ActivityClock: View {
 
     var body: some View {
         if let rest = context.rest {
-            Text(timerInterval: rest.start...rest.end, pauseTime: rest.pausedAt, countsDown: false)
+            Text(timerInterval: rest.start...rest.end, pauseTime: rest.pausedAt, countsDown: rest.countsDown)
                 .accessibilityLabel("Rest time")
         } else {
             // Not `style: .timer`: that crashes the extension past an hour (iOS 27.2).

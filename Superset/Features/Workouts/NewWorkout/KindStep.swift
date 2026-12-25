@@ -14,7 +14,7 @@ struct KindStep: View {
     var body: some View {
         VStack(spacing: 0) {
             // Not an inset: the wheel does its own math from its very top.
-            Color.clear.frame(height: WorkoutTopBar.height)
+            Color.clear.frame(height: PageTopBar.height)
             GeometryReader { space in wheel(height: space.size.height) }
             Theme.Colors.borderSubtle.frame(height: Theme.Size.border)
             summary

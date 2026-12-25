@@ -43,6 +43,7 @@ struct SetRow: View {
     let onToggle: (SetKind) -> Void
     let onDelete: () -> Void
 
+    @Environment(\.weightUnit) private var unit
     @State private var offset: CGFloat = 0
     @State private var isPressed = false
     @State private var isLeaving = false
@@ -86,7 +87,7 @@ struct SetRow: View {
             checkbox
             HStack(spacing: Theme.Spacing.xs) {
                 ValueChip(
-                    text: SetFormatting.weight(weightKg ?? 0) ?? "", value: weightKg ?? 0,
+                    text: SetFormatting.weight(weightKg ?? 0, in: unit) ?? "", value: weightKg ?? 0,
                     accessibilityName: "Weight", action: onWeight
                 )
                 ValueChip(

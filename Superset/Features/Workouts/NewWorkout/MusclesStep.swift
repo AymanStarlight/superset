@@ -2,7 +2,7 @@
 //  MusclesStep.swift
 //  Superset
 //
-//  Which muscles it trains. None is fine too. For a custom workout, and in settings.
+//  Which muscles it trains. None is fine too. For a new custom workout.
 //
 
 import SwiftUI
@@ -18,7 +18,7 @@ struct MusclesStep<Action: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
-                StepTitle(title: "Muscles", subtitle: "Pick as many as you like, or none")
+                PageTitle(title: "Muscles", subtitle: "Pick as many as you like, or none")
                 FlowLayout(spacing: Theme.Spacing.sm, lineSpacing: Theme.Spacing.md) {
                     ForEach(muscles, id: \.self) { muscle in
                         let isSelected = draft.muscles.contains(muscle)

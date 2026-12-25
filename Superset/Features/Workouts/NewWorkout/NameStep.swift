@@ -20,7 +20,7 @@ struct NameStep: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xxxl) {
-                StepTitle(title: "Name", subtitle: draft.suggestedName.isEmpty ? "What do you want to call it?" : "Keep this one or make it your own")
+                PageTitle(title: "Name", subtitle: draft.suggestedName.isEmpty ? "What do you want to call it?" : "Keep this one or make it your own")
                 NameField(name: $draft.name, isTyping: $isTyping, submitLabel: .continue, onSubmit: goOn)
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
@@ -72,7 +72,7 @@ struct NameField: View {
             .focused($isTyping)
             .submitLabel(submitLabel)
             .onSubmit(onSubmit)
-            (isTyping ? Theme.Colors.accent : Theme.Colors.separator)
+            Theme.Colors.accent
                 .frame(height: Theme.Size.border)
         }
         .padding(.vertical, Theme.Spacing.md)

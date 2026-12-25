@@ -38,9 +38,13 @@ extension View {
     /// transparent system sheet. The system drag indicator can't be recolored or
     /// resized, so ours replaces it. Dragging is unaffected: the sheet handles
     /// that gesture, not the indicator.
-    func stackedSheet() -> some View {
-        overlay(alignment: .top) {
-            SheetGrabber()
+    ///
+    /// `behind` is for a sheet that opens on top of this one. iOS shrinks this one then,
+    /// and we make it look like the card that a page turns into.
+    func stackedSheet(behind next: SheetOpenness? = nil) -> some View {
+        overlay { if let next { RecedingSheetTint(openness: next, panel: panel) } }
+        .overlay(alignment: .top) {
+            FadingGrabber(openness: next)
         }
         // Clips scrolled content to the panel's rounded top.
         .mask { panel.ignoresSafeArea(edges: .bottom) }
@@ -85,6 +89,31 @@ struct SheetGrabber: View {
             .padding(.top, Theme.Spacing.xs)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// Two handles above each other would look like a mistake.
+private struct FadingGrabber: View {
+    let openness: SheetOpenness?
+
+    var body: some View {
+        SheetGrabber().opacity(1 - (openness?.value ?? 0))
+    }
+}
+
+/// A view of its own, so only this redraws on every frame and not the whole sheet.
+private struct RecedingSheetTint<Panel: InsettableShape>: View {
+    let openness: SheetOpenness
+    let panel: Panel
+
+    var body: some View {
+        ZStack {
+            Theme.Colors.recedingPage.opacity(0.5 * openness.value)
+            panel.strokeBorder(Theme.Colors.accent.opacity(0.31 * openness.value), lineWidth: Theme.Size.border)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

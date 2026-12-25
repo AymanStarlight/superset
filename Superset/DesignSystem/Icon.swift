@@ -14,6 +14,7 @@ enum Icon {
     case close
     case remove
     case replace
+    case restTimer
     case schedule
     case settings
     /// Between two exercises that can become a superset.
@@ -36,6 +37,7 @@ enum Icon {
     case nextForward
     case pause
     case play
+    case power
     case warmup
 
     var image: Image {
@@ -44,6 +46,7 @@ enum Icon {
         case .close: Image(.iconClose)
         case .remove: Image(.iconTrash)
         case .replace: Image(.iconReplace)
+        case .restTimer: Image(.iconClock)
         case .schedule: Image(.iconCalendar)
         case .settings: Image(.iconSliders)
         case .supersetOff: Image(.iconSupersetOff)
@@ -62,6 +65,7 @@ enum Icon {
         case .nextForward: Image(systemName: "arrow.right")
         case .pause: Image(systemName: "pause")
         case .play: Image(systemName: "play")
+        case .power: Image(systemName: "power")
         case .warmup: Image(systemName: "bolt")
         }
     }

@@ -56,7 +56,7 @@ The reference uses a custom geometric grotesk, not SF Pro. **Your rebuild frame 
 | `body-strong` | 17 / semibold | Card titles, chips, buttons |
 | `callout` | 16 / semibold | Tabs, questions in a flow |
 | `body` | 15 / regular | Descriptions |
-| `caption` | 13 / regular | Subtitles ("Fridays", "31 min ago") |
+| `caption` | 12.5 / light | Subtitles ("Fridays", "31 min ago") |
 | `index` | 11 / semibold | Letter strip beside A–Z lists |
 
 **Unit suffixes** ("lbs", "kg") are set smaller and in secondary color, next to the big number. Use this as a reusable pattern (`MetricValue`).

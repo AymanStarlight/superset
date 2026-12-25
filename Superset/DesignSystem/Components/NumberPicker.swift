@@ -32,10 +32,14 @@ struct NumberPicker: View {
     @State private var wheelNow = WheelPosition()
     @State private var keyPresses = 0
 
-    init(kind: NumberInput.Kind, value: Double?, bottomInset: CGFloat, onChange: @escaping (Double?) -> Void) {
+    /// `value` and what `onChange` reports are in `unit`.
+    init(
+        kind: NumberInput.Kind, value: Double?, unit: WeightUnit = .kg, bottomInset: CGFloat,
+        onChange: @escaping (Double?) -> Void
+    ) {
         self.bottomInset = bottomInset
         self.onChange = onChange
-        _input = State(initialValue: NumberInput(kind: kind, value: value))
+        _input = State(initialValue: NumberInput(kind: kind, value: value, unit: unit))
         _base = State(initialValue: value ?? 0)
     }
 
@@ -82,7 +86,7 @@ struct NumberPicker: View {
 
     private var spokenValue: String {
         switch input.kind {
-        case .weight: SetFormatting.weight(input.value) ?? "Empty"
+        case .weight: input.value.map { "\(NumberInput.text($0)) \(input.unit.rawValue)" } ?? "Empty"
         case .reps: SetFormatting.reps(input.value.map { Int($0) }) ?? "Empty"
         }
     }

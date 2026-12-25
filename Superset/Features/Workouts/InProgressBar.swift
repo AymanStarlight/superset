@@ -34,7 +34,11 @@ struct InProgressBar: View {
     }
 
     private func content(at date: Date) -> some View {
-        let rest = workout.state.rest.flatMap { rest in rest.elapsed(at: date).map { (rest, $0) } }
+        let rest = workout.state.rest.flatMap { rest in
+            rest.elapsed(at: date).map {
+                (rest, RestSetting.shownSeconds(elapsed: $0, of: rest.duration, countsDown: rest.countsDown))
+            }
+        }
 
         return HStack(spacing: Theme.Spacing.md) {
             VStack(alignment: .leading, spacing: 0) {

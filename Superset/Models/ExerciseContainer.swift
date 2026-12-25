@@ -13,6 +13,10 @@ import SwiftData
 nonisolated protocol ExerciseRow: PersistentModel, SupersetMember where ID == PersistentIdentifier {
     var order: Int { get set }
     var exercise: Exercise? { get set }
+    /// The rest between its sets. nil goes along with the workout or the app.
+    var restSeconds: Int? { get set }
+    /// The question whether it gets a rest of its own was answered.
+    var isRestChosen: Bool { get set }
 }
 
 nonisolated protocol ExerciseContainer: PersistentModel {
@@ -28,6 +32,12 @@ nonisolated protocol ExerciseContainer: PersistentModel {
 nonisolated extension ExerciseRow {
     /// Whether it comes earlier in the workout than `other`.
     func isAbove(_ other: Self?) -> Bool { other.map { order < $0.order } ?? false }
+
+    /// For when another exercise takes its place: that one hasn't been asked about.
+    func forgetRest() {
+        restSeconds = nil
+        isRestChosen = false
+    }
 }
 
 extension WorkoutExercise: ExerciseRow {}

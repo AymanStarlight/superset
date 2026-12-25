@@ -19,6 +19,8 @@ final class WorkoutDraft {
     var path: [Step] = []
 
     var kind = WorkoutKind.custom
+    /// Ticked in the settings of an existing workout, in the order of the list.
+    var targetKinds: [WorkoutKind] = []
     /// Only for a custom workout.
     var muscles: Set<MuscleGroup> = []
     /// nil until the name is changed by hand. That one then stays, whatever else changes.
@@ -32,7 +34,7 @@ final class WorkoutDraft {
 
     /// Starts with what the workout has now, to change it.
     init(editing workout: Workout) {
-        muscles = Set(workout.targets)
+        targetKinds = workout.targetKinds
         name = workout.name
         switch workout.schedule {
         case .weekdays(let days): weekdays = days
@@ -81,16 +83,11 @@ final class WorkoutDraft {
         path.append(steps[path.count])
     }
 
-    /// The name isn't included: settings changes that on its own.
-    func update(_ workout: Workout) {
-        workout.targets = targets
-        workout.schedule = schedule
-    }
 
     @discardableResult
     func save(in context: ModelContext, at date: Date = .now) -> Workout {
         let workout = Workout(name: name.trimmed, createdAt: date)
-        workout.targets = targets
+        if kind == .custom { workout.targets = targets } else { workout.targetKinds = [kind] }
         workout.schedule = schedule
         context.insert(workout)
         workout.moveToFront(in: context)

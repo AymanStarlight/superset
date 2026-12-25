@@ -2,8 +2,8 @@
 //  WorkoutSettingsView.swift
 //  Superset
 //
-//  Changes a workout after it was made: its name, schedule and muscles, or deletes it.
-//  Reuses the pages of the new-workout flow. Every change is saved by its own button.
+//  Changes a workout after it was made: its name, schedule, rest and targets, or deletes it.
+//  Reuses the pages of the new-workout flow. Those save with their own button.
 //
 
 import SwiftData
@@ -18,13 +18,15 @@ final class WorkoutSettings {
     var isAskingToDelete = false
 }
 
-/// Settings as a sheet of its own, opened from a card.
+/// A sheet of its own, both from a card and from inside the workout.
 struct WorkoutSettingsView: View {
     let workout: Workout
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var settings = WorkoutSettings()
+    /// Stays while that page slides out.
+    @State private var showsUpdate = false
 
     var body: some View {
         NavigationStack { WorkoutSettingsPage(workout: workout, settings: settings, onDelete: onDelete) }
@@ -32,6 +34,12 @@ struct WorkoutSettingsView: View {
             .stackedSheet()
             // Pulling down there would lose what was changed.
             .interactiveDismissDisabled(settings.edit != nil)
+            .onChange(of: settings.edit?.part) { _, part in if let part { showsUpdate = part == .targets } }
+    }
+
+    private func update() {
+        settings.edit?.save(to: workout)
+        settings.edit = nil
     }
 
     private var topBar: some View {
@@ -45,14 +53,26 @@ struct WorkoutSettingsView: View {
                 if isEditing { settings.edit = nil } else { dismiss() }
             }
             Spacer()
-            DeleteWorkoutButton(settings: settings, visibility: 1 - progress)
+            ZStack(alignment: .trailing) {
+                DeleteWorkoutButton(settings: settings, visibility: 1 - progress)
+                if showsUpdate {
+                    Button("Update", action: update)
+                        .buttonStyle(PillButtonStyle(prominence: .primary))
+                        // Comes in with the page.
+                        .visualEffect { [progress, margin = Theme.Spacing.screenMargin] button, space in
+                            button.offset(x: (space.size.width + margin) * (1 - progress))
+                        }
+                        .allowsHitTesting(isEditing)
+                        .accessibilityHidden(!isEditing)
+                }
+            }
         }
         .padding(.horizontal, Theme.Spacing.screenMargin)
         .padding(.top, Theme.Spacing.xl + Theme.Spacing.xxs)
     }
 }
 
-struct DeleteWorkoutButton: View {
+private struct DeleteWorkoutButton: View {
     let settings: WorkoutSettings
     /// Shrinks and fades while a page slides over, like the workout's own buttons.
     let visibility: CGFloat
@@ -70,9 +90,8 @@ struct DeleteWorkoutButton: View {
     }
 }
 
-/// The settings themselves. In the workout's sheet they're a page, so there's never a
-/// sheet on top of a sheet (ADR 0009).
-struct WorkoutSettingsPage: View {
+/// The first page: the name, and a row for everything else.
+private struct WorkoutSettingsPage: View {
     let workout: Workout
     @Bindable var settings: WorkoutSettings
     /// Deleting is the caller's job: the sheet shows the workout until it has closed.
@@ -104,12 +123,15 @@ struct WorkoutSettingsPage: View {
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xxl) {
-                StepTitle(title: "Settings", subtitle: "Name, schedule and muscles")
-                NameField(name: $name, isTyping: $isNaming, submitLabel: .done) { isNaming = false }
-                VStack(spacing: Theme.Spacing.lg) {
-                    row("Schedule", icon: .schedule, value: workout.schedule?.text() ?? "Not scheduled", step: .schedule)
-                    row("Muscles", icon: .muscles, value: workout.targets.summary, step: .muscles)
+            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+                PageTitle(title: "Settings", subtitle: "Schedule and tracking settings for \(workout.name.lowercased())")
+                VStack(spacing: Theme.Spacing.xs) {
+                    NameField(name: $name, isTyping: $isNaming, submitLabel: .done) { isNaming = false }
+                    VStack(spacing: Theme.Spacing.md) {
+                        row("Schedule", icon: .schedule, value: workout.schedule?.text() ?? "Not scheduled", part: .schedule)
+                        row("Rest timer", icon: .restTimer, value: restSummary, part: .rest)
+                        row("Targets", icon: .muscles, value: workout.targetKinds.summary, part: .targets)
+                    }
                 }
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
@@ -119,15 +141,19 @@ struct WorkoutSettingsPage: View {
         .scrollDismissesKeyboard(.interactively)
         .leavesRoomForTopBar()
         .safeAreaInset(edge: .bottom, spacing: 0) { if isNaming { nameActions } }
-        .settingsPage()
+        .sheetPage()
         .allowsSwipeBack()
         .navigationDestination(item: $settings.edit) { edit in
-            WorkoutEditPage(edit: edit, position: settings.editPosition, save: save)
+            WorkoutEditPage(edit: edit, workout: workout, position: settings.editPosition, save: save)
         }
     }
 
-    private func row(_ title: String, icon: Icon, value: String, step: WorkoutDraft.Step) -> some View {
-        Button { settings.edit = WorkoutEdit(step: step, draft: WorkoutDraft(editing: workout)) } label: {
+    private var restSummary: String {
+        workout.restSeconds.map(RestSetting.summary) ?? "Uses default rest timer setting"
+    }
+
+    private func row(_ title: String, icon: Icon, value: String, part: WorkoutEdit.Part) -> some View {
+        Button { settings.edit = WorkoutEdit(part: part, draft: WorkoutDraft(editing: workout)) } label: {
             ListRow(title: title, subtitle: value) {
                 RowBadge(icon: icon, style: .plain)
             } trailing: {
@@ -159,9 +185,8 @@ struct WorkoutSettingsPage: View {
         name = workout.name
     }
 
-    private func save(_ draft: WorkoutDraft) {
-        draft.update(workout)
-        workout.modelContext?.saveNow()
+    private func save(_ edit: WorkoutEdit) {
+        edit.save(to: workout)
         settings.edit = nil
     }
 }
@@ -169,48 +194,44 @@ struct WorkoutSettingsPage: View {
 /// One part of a workout being changed. The page and its draft travel together, so the
 /// page never opens with an old draft.
 struct WorkoutEdit: Hashable {
-    let step: WorkoutDraft.Step
+    enum Part { case schedule, rest, targets }
+    let part: Part
     let draft: WorkoutDraft
 
-    static func == (a: Self, b: Self) -> Bool { a.step == b.step && a.draft === b.draft }
+    /// Only the part that was open.
+    func save(to workout: Workout) {
+        switch part {
+        case .schedule: workout.schedule = draft.schedule
+        case .targets: workout.targetKinds = draft.targetKinds
+        // Saves by itself.
+        case .rest: break
+        }
+        workout.modelContext?.saveNow()
+    }
+
+    static func == (a: Self, b: Self) -> Bool { a.part == b.part && a.draft === b.draft }
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(draft)) }
 }
 
 /// A view of its own that only holds stable things: see `AddExercisesPage`.
 private struct WorkoutEditPage: View {
     let edit: WorkoutEdit
+    let workout: Workout
     let position: PagePosition
-    let save: (WorkoutDraft) -> Void
+    let save: (WorkoutEdit) -> Void
 
     var body: some View {
         Group {
-            switch edit.step {
+            switch edit.part {
             case .schedule:
-                ScheduleStep(draft: edit.draft) { StepButton(title: "Set schedule") { save(edit.draft) } }
-            case .muscles:
-                MusclesStep(draft: edit.draft) { StepButton(title: "Set muscles") { save(edit.draft) } }
-            // The name is on the settings page itself.
-            case .name: EmptyView()
+                ScheduleStep(draft: edit.draft) { StepButton(title: "Set schedule") { save(edit) } }
+            case .targets: TargetsPage(draft: edit.draft)
+            // Saves by itself.
+            case .rest: WorkoutRestPage(workout: workout)
             }
         }
-        .settingsPage()
+        .sheetPage()
         .reportsPosition(to: position)
-    }
-}
-
-extension View {
-    fileprivate func settingsPage() -> some View {
-        containerBackground(Theme.Colors.canvas, for: .navigation)
-            .toolbarVisibility(.hidden, for: .navigationBar)
-    }
-}
-
-extension [MuscleGroup] {
-    /// "Chest, Shoulders, Triceps", or "Chest, Back and 3 more". One line on every phone.
-    var summary: String {
-        if isEmpty { return "All muscles" }
-        guard count > 3 else { return map(\.name).joined(separator: ", ") }
-        return "\(self[0].name), \(self[1].name) and \(count - 2) more"
     }
 }
 

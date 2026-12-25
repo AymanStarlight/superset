@@ -9,7 +9,7 @@
 import Foundation
 import SwiftData
 
-enum MuscleGroup: String, Codable, CaseIterable {
+nonisolated enum MuscleGroup: String, Codable, CaseIterable {
     case chest, back, shoulders, biceps, triceps, legs, glutes, core, fullBody, cardio
 
     var name: String {

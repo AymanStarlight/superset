@@ -13,13 +13,16 @@ struct NumberInput {
     enum Key: Hashable { case digit(Int), decimal, minus, delete }
 
     let kind: Kind
+    /// Only matters for weights. All values here are in this unit.
+    let unit: WeightUnit
     /// Empty when everything was erased.
     private(set) var text: String
     /// False until the first key. That key replaces the number instead of adding to it.
     private(set) var isTyping = false
 
-    init(kind: Kind, value: Double?) {
+    init(kind: Kind, value: Double?, unit: WeightUnit = .kg) {
         self.kind = kind
+        self.unit = unit
         text = value.map(Self.text) ?? ""
     }
 
@@ -29,7 +32,7 @@ struct NumberInput {
     var allowsMinus: Bool { kind == .weight }
     var allowsDecimals: Bool { kind == .weight }
     /// Between two stops of the wheel.
-    var step: Double { kind == .weight ? 0.5 : 1 }
+    var step: Double { kind == .weight ? unit.step : 1 }
 
     // MARK: - Keys
 

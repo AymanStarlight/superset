@@ -43,6 +43,13 @@ extension View {
     }
 }
 
+/// iOS can't open a second one from the same page. Something that opens by itself checks
+/// this first.
+enum BottomSheets {
+    fileprivate static var openCount = 0
+    static var isAnyOpen: Bool { openCount > 0 }
+}
+
 private struct BottomSheetItemPresenter<Item: Identifiable, Sheet: View>: ViewModifier {
     @Binding var item: Item?
     let isEdgeToEdge: Bool
@@ -156,6 +163,8 @@ private struct BottomSheet<Content: View>: View {
             .ignoresSafeArea()
         }
         .accessibilityAction(.escape) { isPresented = false }
+        .onAppear { BottomSheets.openCount += 1 }
+        .onDisappear { BottomSheets.openCount -= 1 }
         .task(id: contentHeight > 0 ? swaps : nil) {
             guard contentHeight > 0, isPresented else { return }
             // Setting up the sheet costs a frame. Let it pass while nothing moves yet,

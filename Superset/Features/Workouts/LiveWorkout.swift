@@ -17,7 +17,7 @@ struct LiveWorkout: Equatable {
     let state: WorkoutActivity.ContentState
 
     /// `page` is the exercise that's open in the workout's sheet, if any.
-    init(_ session: Session, page: PersistentIdentifier? = nil, at date: Date = .now) {
+    init(_ session: Session, page: PersistentIdentifier? = nil, countsDown: Bool = true, at date: Date = .now) {
         activity = WorkoutActivity(title: session.title, startedAt: session.startedAt)
         var state = WorkoutActivity.ContentState(
             doneExercises: session.exercises.count(where: \.isDone), exercises: session.exercises.count
@@ -29,8 +29,8 @@ struct LiveWorkout: Equatable {
         }
         if let start = session.restStartedAt, session.restElapsed(at: date) != nil {
             state.rest = .init(
-                start: start, duration: Session.restDuration, pausedAt: session.restPausedAt,
-                next: session.goingOnWith?.exercise?.name
+                start: start, duration: session.restLength, pausedAt: session.restPausedAt,
+                next: session.goingOnWith?.exercise?.name, countsDown: countsDown
             )
         }
         self.state = state

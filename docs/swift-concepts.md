@@ -452,3 +452,11 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **State belongs to a place, not to your data.** SwiftUI keeps `@State` as long as a view stays in the same spot. Give that spot another workout and the old state is still there. `.id(workout.id)` says "this is a different one": like `track` in Angular's `@for`, or `key` in React.
 - **Copy what you show if it can be deleted.** A card fades out after its workout is gone, and reading a deleted SwiftData object crashes. So the card gets a small struct with the texts and numbers, not the workout.
 - **Animate the change, not the action.** `withAnimation { delete }` did nothing: `@Query` reports the change a moment later, outside of it. `.animation(_, value: items.count)` waits for the change itself.
+
+## 35. Settings (`AppSettings.swift`, `Features/Settings/`)
+
+- **`UserDefaults` is iOS's `localStorage`:** simple values by key, there at launch. `AppSettings` wraps it like an Angular service wraps `localStorage`, and saves in `didSet`, which runs after every change to a property.
+- **The environment is dependency injection by position.** `RootView` puts the unit in, and any view below reads `@Environment(\.weightUnit)`, like a provider on a parent component. Views that don't read it aren't redrawn when it changes.
+- **Pass settings into the model, don't let it look them up.** `setCompleted(…, rest:)` gets the setting as an argument. Otherwise a test would give another result on a phone with other settings.
+- **`Int?` as "goes along with the rest".** An own length is a number, no own length is nil, and `a ?? b ?? c` reads as the rule itself: exercise, workout, app. Same as in TypeScript.
+- **A measured size in `@State` can loop.** Measure, store, redraw, measure again: normally the second measurement is equal and it stops. If it isn't, the app hangs, like a `ResizeObserver` that changes what it observes. `visualEffect` hands you the size while drawing, with nothing stored, so there's nothing to loop.

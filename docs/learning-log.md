@@ -207,6 +207,12 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Editing, moving and deleting workouts:** hold a card to drag it to another place or onto the trash. Settings reuse the pages of the new-workout flow: those take their button from outside, so one page can say "Continue" and "Set muscles". Deleting only takes the plan; the history was designed to survive that from the start (ADR 0002), and now a test proves it.
 
+**Settings, unit and rest length:** the most specific rest wins: exercise, workout, app ([ADR 0013](decisions/0013-settings-and-rest-length.md)). Weights stay in kilograms and are only converted on screen, which was decided before the first screen existed (ADR 0006). Adding pounds touched no saved data at all.
+
+**Measure the reference, don't remember it:** the first settings pages had my texts, another icon and heavier subtitles. Putting both screens next to each other at the same scale showed each difference in one look: subtitles are 12.5 pt light, not 13 regular. SF Pro runs wider than the reference's typeface, so the same size looks bigger.
+
+**Freeze fixed:** changing the text size while a page was open in a workout hung the app. The top bar stored a measured width, redrew because of it, and measured again, forever. Sampling the running app (`sample <pid>`) named the view in seconds. It now reads the size while drawing (swift-concepts §35).
+
 **Bug worth remembering:** tapping a second card while the first sheet was still closing made iOS reuse that sheet, with the first workout's name still in it. Closing it then renamed the wrong workout. An `.id` per workout fixed it (swift-concepts §34). Found by tapping faster than a person normally would.
 
 **A wrong guess, corrected:** drags were sometimes ignored, and I first blamed the page change. It was an invisible view behind the content that refused any drag starting on a blank spot. Comparing where the working and failing drags *started* found it.
@@ -217,6 +223,6 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–34): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets.
+**Concepts** (`docs/swift-concepts.md` §27–35): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
 
 **In my own words:** _(Ayman)_

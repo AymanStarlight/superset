@@ -16,5 +16,5 @@ Option 2. `SetEntry.weightKg: Double` is always kilograms. The user's unit prefe
 
 ## Consequences
 - ➕ Charts, PRs and "previous" compare raw numbers with no conversion logic.
-- ➖ Converting round-trips lb → kg → lb can show values like 135.00000001. **Rule:** round on display, to 0.5 lb or 0.25 kg, depending on the plates available.
+- ➖ Converting round-trips lb → kg → lb can show values like 135.00000001. **Rule:** round on display, to 0.5 lb or 0.25 kg, depending on the plates available. Everything goes through `WeightUnit`; a test saves every half pound from -999 to 999 and reads it back. The number wheel moves in steps of 0.5 kg or 1 lb.
 - ➖ Plate math (a future plate calculator) works in the display unit, so it converts once at that edge.

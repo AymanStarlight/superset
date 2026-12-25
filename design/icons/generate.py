@@ -88,6 +88,17 @@ def bracket(half, closed, open, radius):
     return draw
 
 
+def ring(radius):
+    """A circle. The inside runs the other way round, which cuts it out."""
+    def draw(w):
+        def circle(r, d):
+            k = K * r
+            return [("M", (r, 0)), ("C", (r, d * k), (k, d * r), (0, d * r)), ("C", (-k, d * r), (-r, d * k), (-r, 0)),
+                    ("C", (-r, -d * k), (-k, -d * r), (0, -d * r)), ("C", (k, -d * r), (r, -d * k), (r, 0))]
+        return circle(radius + w / 2, 1) + [("Z",)] + circle(radius - w / 2, -1)
+    return draw
+
+
 HALVES = [arch(23, -46, -9), arch(23, -46, -9, flip=-1)]
 # name: (strokes, line thickness compared to the other icons)
 ICONS = {
@@ -97,6 +108,7 @@ ICONS = {
         line(-17, -44, -17, -22), line(17, -44, 17, -22),
     ], 0.87),
     "icon.check": ([line(-40, 2, -13, 29), line(-13, 29, 40, -29)], 1),
+    "icon.clock": ([ring(46), line(0, 1, 0, -28), line(0, 1, 20, 11)], 0.87),
     "icon.close": ([line(0, -40, 0, 40), line(-43, -3, 0, 40), line(0, 40, 43, -3)], 1.3),
     "icon.sliders": ([
         line(-40, -20, -14, -20), line(-14, -36, -14, -4), line(6, -20, 40, -20),

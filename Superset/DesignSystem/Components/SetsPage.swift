@@ -41,7 +41,7 @@ private final class ScrolledDistance {
 
 struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let title: String
-    var subtitle = "Check off each set once it's done"
+    var subtitle = "Tick the checkboxes as you complete the sets"
     /// A pill beside the subtitle.
     var tag: String?
     let sets: [SetItem<ID>]
@@ -54,6 +54,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
     let perform: (SetAction<ID>) -> Void
     @ViewBuilder let footer: Footer
 
+    @Environment(\.weightUnit) private var unit
     @State private var editing: EditedNumber<ID>?
     @State private var swipedSet: ID?
     @Environment(\.screenBottomInset) private var screenBottomInset
@@ -147,9 +148,9 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
         // Here and not in the row, so a set and its drop sets give one tap together.
         .sensoryFeedback(.impact(weight: .medium), trigger: sets.map(\.isCompleted), condition: Self.wasChecked)
         .bottomSheet(item: $editing, isEdgeToEdge: true, onDismiss: { perform(.finishEditing) }) { edited in
-            NumberPicker(kind: edited.kind, value: edited.value, bottomInset: screenBottomInset) { value in
+            NumberPicker(kind: edited.kind, value: edited.value, unit: unit, bottomInset: screenBottomInset) { value in
                 switch edited.kind {
-                case .weight: perform(.setWeight(edited.set, value))
+                case .weight: perform(.setWeight(edited.set, value.map(unit.kg(from:))))
                 case .reps: perform(.setReps(edited.set, value.map { Int($0) }))
                 }
             }
@@ -244,7 +245,7 @@ struct SetsPage<ID: Hashable & Sendable, Footer: View>: View {
 
     private func edit(_ kind: NumberInput.Kind, of set: SetItem<ID>) {
         swipedSet = nil
-        editing = EditedNumber(set: set.id, kind: kind, value: kind == .weight ? set.weightKg : set.reps.map(Double.init))
+        editing = EditedNumber(set: set.id, kind: kind, value: kind == .weight ? set.weightKg.map(unit.value(fromKg:)) : set.reps.map(Double.init))
     }
 
     private func openMenu(for set: SetItem<ID>, canBeWarmup: Bool, canBeDropSet: Bool, from source: CGRect) {

@@ -24,7 +24,11 @@ struct WorkoutDetailView: View {
     /// The workout in progress. nil shows the plan.
     @State private var session: Session?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.restSetting) private var rest
     @State private var isInSettings = false
+    @State private var settingsOpenness = SheetOpenness()
+    /// Confirmed in the settings; passed on once those have closed.
+    @State private var isDeleting = false
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
     /// What Done does with the chosen exercises.
@@ -33,7 +37,6 @@ struct WorkoutDetailView: View {
     /// Shared by the pushed pages: only one is ever open.
     @State private var pagePosition = PagePosition()
     @State private var pageAction = WorkoutTopBar.PageAction.none
-    @State private var settings = WorkoutSettings()
     @State private var menus = PopupMenuState()
     @State private var start = StartRequest()
     /// The row showing its swipe buttons.
@@ -79,8 +82,7 @@ struct WorkoutDetailView: View {
             .overlay(alignment: .top) {
                 WorkoutTopBar(
                     page: pagePosition,
-                    settings: settings,
-                    isPagePushed: isChoosingExercises || isInSettings || openExercise != nil,
+                    isPagePushed: isChoosingExercises || openExercise != nil,
                     pageAction: pageAction,
                     isInProgress: session != nil,
                     canStart: canStart && !workout.exercises.isEmpty,
@@ -92,8 +94,16 @@ struct WorkoutDetailView: View {
                     onDone: useSelection
                 )
             }
-            .stackedSheet()
+            .stackedSheet(behind: settingsOpenness)
             .popupMenu($menus.menu)
+            .sheet(isPresented: $isInSettings, onDismiss: { if isDeleting { onDelete() } }) {
+                WorkoutSettingsView(workout: workout) {
+                    isDeleting = true
+                    isInSettings = false
+                }
+                // Also gives it the clear strip on top and closing speed of the others.
+                .reportsOpenness(to: settingsOpenness)
+            }
             .onChange(of: start.set) {
                 guard let set = start.set else { return }
                 start.set = nil
@@ -125,21 +135,18 @@ struct WorkoutDetailView: View {
                     }
                 }
             }
+            .asksAboutRest(in: session)
             .sensoryFeedback(trigger: session?.exercises.count ?? workout.exercises.count) { old, new in
                 new < old ? .impact(weight: .medium) : nil
             }
             .onChange(of: openExercise?.logged?.persistentModelID, initial: true) { onPageChange(openExercise?.logged) }
             // Pulling down while choosing would close the workout and lose what was picked.
-            .interactiveDismissDisabled(isChoosingExercises || settings.edit != nil)
+            .interactiveDismissDisabled(isChoosingExercises)
     }
 
     private func goBack() {
         if isChoosingExercises {
             isChoosingExercises = false
-        } else if settings.edit != nil {
-            settings.edit = nil
-        } else if isInSettings {
-            isInSettings = false
         } else if openExercise != nil {
             openExercise = nil
         } else {
@@ -154,7 +161,6 @@ struct WorkoutDetailView: View {
 
     private func openSettings() {
         swipedRow = nil
-        pageAction = .delete
         isInSettings = true
     }
 
@@ -163,7 +169,7 @@ struct WorkoutDetailView: View {
     /// Turns the plan on screen into a session. `done` is the set that was checked off.
     private func begin(done: Session.SetPlace? = nil) {
         guard canStart, session == nil, let context = workout.modelContext else { return }
-        let started = Session.start(from: workout, in: context, done: done)
+        let started = Session.start(from: workout, in: context, done: done, rest: rest)
         context.saveNow()
         swipedRow = nil
         openExercise?.startLogging(started.orderedExercises.first { $0.order == done?.exercise })
@@ -186,8 +192,8 @@ struct WorkoutDetailView: View {
         onEnd(session, pendingEnd)
     }
 
-    /// Choosing exercises and settings get the whole page.
-    private var showsSessionBar: Bool { session != nil && !isChoosingExercises && !isInSettings }
+    /// Choosing exercises gets the whole page.
+    private var showsSessionBar: Bool { session != nil && !isChoosingExercises }
 
     private var sessionBar: some View {
         ZStack {
@@ -205,7 +211,7 @@ struct WorkoutDetailView: View {
                 .transition(.move(edge: .bottom))
             }
         }
-        .animation(Theme.Motion.slow, value: isChoosingExercises || isInSettings)
+        .animation(Theme.Motion.slow, value: isChoosingExercises)
     }
 
     // MARK: - Exercises
@@ -273,10 +279,6 @@ struct WorkoutDetailView: View {
         .allowsSwipeBack()
         .navigationDestination(isPresented: $isChoosingExercises) {
             AddExercisesPage(selection: selection, position: pagePosition)
-        }
-        .navigationDestination(isPresented: $isInSettings) {
-            WorkoutSettingsPage(workout: workout, settings: settings, onDelete: onDelete)
-                .reportsPosition(to: pagePosition)
         }
         .navigationDestination(item: $openExercise) { exercise in
             ExercisePage(open: exercise, position: pagePosition, menus: menus, start: start)

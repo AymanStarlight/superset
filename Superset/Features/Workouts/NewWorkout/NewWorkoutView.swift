@@ -20,7 +20,7 @@ struct NewWorkoutView: View {
         @Bindable var draft = draft
         NavigationStack(path: $draft.path) {
             KindStep(draft: draft)
-                .newWorkoutPage()
+                .sheetPage()
                 .allowsSwipeBack()
                 .navigationDestination(for: WorkoutDraft.Step.self) { step in
                     NewWorkoutPage(step: step, draft: draft, position: positions[position(of: step)], save: save)
@@ -106,15 +106,8 @@ private struct NewWorkoutPage: View {
             case .schedule: ScheduleStep(draft: draft) { StepButton(title: "Add workout", pointsDown: true, action: save) }
             }
         }
-        .newWorkoutPage()
+        .sheetPage()
         .reportsPosition(to: position)
-    }
-}
-
-extension View {
-    fileprivate func newWorkoutPage() -> some View {
-        containerBackground(Theme.Colors.canvas, for: .navigation)
-            .toolbarVisibility(.hidden, for: .navigationBar)
     }
 }
 
@@ -137,23 +130,6 @@ struct StepButton: View {
             }
         }
         .buttonStyle(PillButtonStyle(prominence: .primary))
-    }
-}
-
-/// The big title at the top of a step.
-struct StepTitle: View {
-    let title: String
-    let subtitle: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text(title)
-                .textStyle(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .textStyle(.caption)
-        }
-        .foregroundStyle(Theme.Colors.textPrimary)
     }
 }
 

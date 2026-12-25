@@ -111,6 +111,22 @@ struct RowBadge: View {
     }
 }
 
+/// Like a plain badge, with a short text such as "kg".
+struct RowTextBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            // Stands in for an icon, so it's as large as one.
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .fitsFixedBox()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.Colors.surfaceRaised, in: .circle)
+            .accessibilityHidden(true)
+    }
+}
+
 /// The square at the start of a row, when you can pick several.
 struct RowCheckbox: View {
     let isOn: Bool

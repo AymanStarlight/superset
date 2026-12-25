@@ -61,6 +61,11 @@ struct SnapWheel<Item: Hashable, Row: View>: View {
             selection = items[min(max(index, 0), items.count - 1)]
         }
         .onAppear { if let index { position.scrollTo(y: CGFloat(index) * rowHeight) } }
+        // Changed from outside: by VoiceOver, or back to a default.
+        .onChange(of: selection) {
+            guard !isMoving, let index else { return }
+            withAnimation(Theme.Motion.slow) { position.scrollTo(y: CGFloat(index) * rowHeight) }
+        }
         .sensoryFeedback(.impact(weight: .medium), trigger: selection)
     }
 

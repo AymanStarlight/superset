@@ -26,9 +26,14 @@ final class Workout {
     var notes: String = ""
     /// The muscles it's for. Adding exercises starts with these. Empty means all.
     var targets: [MuscleGroup] = []
+    /// Use `targetKinds`. Empty for workouts from before it was kept, and custom ones.
+    var savedKinds: [WorkoutKind] = []
     /// Use `schedule`. At most one of these is set.
     var scheduledWeekdays: [Int] = []
     var scheduledInterval: Int?
+
+    /// The rest between sets in this workout. nil goes along with the app's settings.
+    var restSeconds: Int?
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
     var exercises: [WorkoutExercise] = []
@@ -66,6 +71,7 @@ final class Workout {
         guard row.exercise !== exercise else { return }
         row.exercise = exercise
         row.clearTargets()
+        row.forgetRest()
     }
 }
 
@@ -76,6 +82,9 @@ final class WorkoutExercise {
     var workout: Workout?
     /// Rows sharing a group number are alternated as a superset (ADR 0004).
     var supersetGroup: Int?
+    /// See `ExerciseRow`.
+    var restSeconds: Int?
+    var isRestChosen: Bool = false
     var sets: [PlannedSet] = []
     /// How sets were saved before they could have targets. Emptied by `upgradeOldSets`.
     @Attribute(originalName: "plannedSets") private var oldSets: [SetKind] = []

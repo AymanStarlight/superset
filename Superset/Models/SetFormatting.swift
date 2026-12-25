@@ -3,17 +3,17 @@
 //  Superset
 //
 //  Turns stored set values into display text. Weights are stored in kg
-//  (ADR 0006); a kg/lb setting will plug in here later. Always with a decimal
-//  point, whatever the phone's region uses.
+//  and shown in the unit from the settings (ADR 0006). Always with a decimal point,
+//  whatever the phone's region uses.
 //
 
 import Foundation
 
 enum SetFormatting {
-    /// "60 kg", "102.5 kg". Rounded to 0.25 kg so stored floating-point noise never shows.
-    static func weight(_ kg: Double?) -> String? {
+    /// "60 kg", "132.5 lb".
+    static func weight(_ kg: Double?, in unit: WeightUnit) -> String? {
         guard let kg else { return nil }
-        return "\(number(kg)) kg"
+        return "\(number(kg, in: unit)) \(unit.rawValue)"
     }
 
     /// "10 reps", "1 rep".
@@ -23,9 +23,9 @@ enum SetFormatting {
     }
 
     /// Compact previous value for the Set Row: "60 × 8".
-    static func previous(_ set: SetEntry?) -> String? {
+    static func previous(_ set: SetEntry?, in unit: WeightUnit) -> String? {
         guard let set, let kg = set.weightKg, let reps = set.reps else { return nil }
-        return "\(number(kg)) × \(reps)"
+        return "\(number(kg, in: unit)) × \(reps)"
     }
 
     /// Parses user input like "62.5" or "62,5" (comma decimal locales).
@@ -37,8 +37,7 @@ enum SetFormatting {
         Int(text.trimmingCharacters(in: .whitespaces))
     }
 
-    private static func number(_ kg: Double) -> String {
-        let rounded = (kg * 4).rounded() / 4
-        return rounded.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX")))
+    private static func number(_ kg: Double, in unit: WeightUnit) -> String {
+        unit.value(fromKg: kg).formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US_POSIX")))
     }
 }

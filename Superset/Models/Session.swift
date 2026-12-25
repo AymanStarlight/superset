@@ -18,6 +18,8 @@ final class Session {
     /// The rest going on (`RestTimer.swift`). nil when there is none.
     var restStartedAt: Date?
     var restPausedAt: Date?
+    /// In seconds. Fixed when the rest starts, so changing a setting doesn't disturb it.
+    var restLength: TimeInterval = 60
     /// The plan this came from. `nil` for ad-hoc sessions or if the plan was deleted.
     var workout: Workout?
 
@@ -75,6 +77,7 @@ final class Session {
     func replace(_ row: SessionExercise, with exercise: Exercise) {
         guard row.exercise !== exercise else { return }
         row.exercise = exercise
+        row.forgetRest()
         let sets = row.orderedSets
         for (set, previous) in zip(sets, row.previousSets.matched(to: sets.map(\.kind))) {
             set.weightKg = previous?.weightKg
@@ -92,7 +95,8 @@ final class Session {
     /// Starts a session from a plan: copies its structure, and pre-fills each set
     /// with its target or the numbers from last time. `done` is ticked right away.
     static func start(
-        from workout: Workout, in context: ModelContext, at date: Date = .now, done: SetPlace? = nil
+        from workout: Workout, in context: ModelContext, at date: Date = .now, done: SetPlace? = nil,
+        rest: RestSetting = RestSetting()
     ) -> Session {
         let session = Session(title: workout.name, startedAt: date, workout: workout)
         context.insert(session)
@@ -105,6 +109,8 @@ final class Session {
             context.insert(entry)
             entry.exercise = exercise
             entry.session = session
+            entry.restSeconds = planned.restSeconds
+            entry.isRestChosen = planned.isRestChosen
 
             for (index, start) in planned.startingSets(excluding: session).enumerated() {
                 let set = SetEntry(order: index, kind: start.kind, weightKg: start.weightKg, reps: start.reps)
@@ -116,7 +122,7 @@ final class Session {
             }
         }
         // Once every exercise is there: the rest depends on what's left to do.
-        if let doneSet { doneSet.sessionExercise?.setCompleted(true, doneSet, at: date) }
+        if let doneSet { doneSet.sessionExercise?.setCompleted(true, doneSet, at: date, rest: rest) }
         return session
     }
 }
@@ -127,6 +133,9 @@ final class SessionExercise {
     var exercise: Exercise?
     var session: Session?
     var supersetGroup: Int?
+    /// See `ExerciseRow`.
+    var restSeconds: Int?
+    var isRestChosen: Bool = false
     /// From when notes were saved with a session. Emptied by `upgradeOldNotes`.
     @Attribute(originalName: "notes") var oldNotes: String = ""
 
@@ -167,13 +176,13 @@ final class SessionExercise {
 
     /// Ticks or unticks a set. Its drop sets go along, because they're done without a
     /// break. A drop set on its own changes only itself (ADR 0004). Starts the rest.
-    func setCompleted(_ completed: Bool, _ set: SetEntry, at date: Date = .now) {
+    func setCompleted(_ completed: Bool, _ set: SetEntry, at date: Date = .now, rest: RestSetting = RestSetting()) {
         let following = orderedSets.drop { $0 !== set }.dropFirst()
         let drops = set.kind == .drop ? [] : Array(following.prefix { $0.kind == .drop })
         let latest = session?.exercises.flatMap(\.sets).compactMap(\.completedAt).max()
         let wasLatest = set.completedAt != nil && set.completedAt == latest
         for set in [set] + drops where set.isCompleted != completed { set.setCompleted(completed, at: date) }
-        session?.updateRest(after: completed, set, wasLatest: wasLatest, at: date)
+        session?.updateRest(after: completed, set, wasLatest: wasLatest, at: date, setting: rest)
     }
 
     /// Sets from the last time this exercise was done, in order. Pair them with

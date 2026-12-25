@@ -85,24 +85,37 @@ struct ManagingWorkoutsTests {
         workout.schedule = schedule
 
         let draft = WorkoutDraft(editing: workout)
-        #expect(draft.name == "Arms")
-        draft.update(workout)
+        #expect(draft.targetKinds == [.biceps, .triceps])
+        for part in [WorkoutEdit.Part.schedule, .targets, .rest] {
+            WorkoutEdit(part: part, draft: draft).save(to: workout)
+        }
         #expect(workout.targets == [.biceps, .triceps])
         #expect(workout.schedule == schedule)
     }
 
-    @Test func editingChangesMusclesAndSchedule() {
+    @Test func eachPageOnlySavesItsOwnPart() {
         let workout = add("Arms")
         workout.schedule = .every(days: 3)
 
         let draft = WorkoutDraft(editing: workout)
-        draft.muscles = [.core, .chest]
+        draft.targetKinds = [.push, .glutes]
         draft.scheduleKind = .weekdays
-        draft.update(workout)
-        #expect(workout.targets == [.chest, .core])
+        WorkoutEdit(part: .targets, draft: draft).save(to: workout)
+        #expect(workout.targets == [.chest, .shoulders, .triceps, .glutes])
+        #expect(workout.targetKinds == [.push, .glutes])
+        #expect(workout.schedule == .every(days: 3))
+
         // No weekday picked takes the schedule away.
+        WorkoutEdit(part: .schedule, draft: draft).save(to: workout)
         #expect(workout.schedule == nil)
-        #expect(workout.name == "Arms")
+    }
+
+    /// Workouts from before types were kept only have muscles.
+    @Test func musclesTurnIntoTypes() {
+        #expect(WorkoutKind.matching([]) == [])
+        #expect(WorkoutKind.matching([.triceps, .chest, .shoulders]) == [.push])
+        #expect(WorkoutKind.matching([.chest, .glutes]) == [.glutes, .chest])
+        #expect([WorkoutKind.fullBody, .chest].muscles == [])
     }
 
     @Test func renamingLeavesHistoryAlone() {
@@ -117,10 +130,12 @@ struct ManagingWorkoutsTests {
         #expect(running.title == "Push day")
     }
 
-    @Test func muscleSummaryStaysShort() {
-        #expect([MuscleGroup]().summary == "All muscles")
-        #expect([MuscleGroup.chest, .shoulders, .triceps].summary == "Chest, Shoulders, Triceps")
-        #expect([MuscleGroup.chest, .back, .shoulders, .biceps, .triceps].summary == "Chest, Back and 3 more")
+    @Test func targetTextsStayShort() {
+        #expect([WorkoutKind]().summary == "All muscles")
+        #expect([WorkoutKind.chest, .shoulders, .triceps].summary == "Chest, Shoulders, Triceps")
+        #expect([WorkoutKind.push, .pull, .back, .chest, .core].summary == "Push, Pull and 3 more")
+        #expect([WorkoutKind]().phrase == "all muscles")
+        #expect([WorkoutKind.chest, .glutes].phrase == "chest and glutes")
     }
 
     // MARK: - Deleting

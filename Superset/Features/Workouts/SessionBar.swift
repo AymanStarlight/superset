@@ -280,7 +280,7 @@ private struct RestFill: View {
     var body: some View {
         GeometryReader { proxy in
             TimelineView(.animation(minimumInterval: 1 / 30, paused: session.isRestPaused)) { context in
-                let progress = (session.restElapsed(at: context.date) ?? 0) / Session.restDuration
+                let progress = (session.restElapsed(at: context.date) ?? 0) / session.restLength
                 // Whole pixels: a half-covered one would show, because the bar draws this twice.
                 Rectangle().frame(width: (proxy.size.width * progress * displayScale).rounded() / displayScale)
             }
@@ -290,10 +290,14 @@ private struct RestFill: View {
 
 private struct RestClock: View {
     let session: Session
+    @Environment(\.restSetting) private var setting
 
     var body: some View {
         TimelineView(.periodic(from: session.restStartedAt ?? .now, by: 1)) { context in
-            Text(SessionClock.text(for: session.restElapsed(at: context.date) ?? 0))
+            let shown = session.restElapsed(at: context.date).map {
+                RestSetting.shownSeconds(elapsed: $0, of: session.restLength, countsDown: setting.countsDown)
+            }
+            Text(SessionClock.text(for: shown ?? 0))
                 .textStyle(.metric)
                 .monospacedDigit()
         }

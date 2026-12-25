@@ -92,6 +92,8 @@ extension Session {
                 row = WorkoutExercise(order: index, exercise: exercise, plannedSets: kinds)
                 modelContext?.insert(row)
                 row.workout = workout
+                row.restSeconds = pair.entry.restSeconds
+                row.isRestChosen = pair.entry.isRestChosen
             }
             row.order = index
             row.supersetGroup = pair.entry.supersetGroup
@@ -100,7 +102,7 @@ extension Session {
 
     /// Each exercise of the session with its row in the plan. An exercise that's in
     /// there twice is paired one by one.
-    private func pairs(with workout: Workout) -> [(entry: SessionExercise, planned: WorkoutExercise?)] {
+    func pairs(with workout: Workout) -> [(entry: SessionExercise, planned: WorkoutExercise?)] {
         var left = workout.orderedExercises
         return orderedExercises.filter { $0.exercise != nil }.map { entry in
             let match = left.firstIndex { $0.exercise === entry.exercise }

@@ -136,6 +136,8 @@ private struct ExerciseSets: View {
     let menus: PopupMenuState
     let start: StartRequest
     let onTitleHidden: (Bool) -> Void
+    @Environment(\.weightUnit) private var unit
+    @Environment(\.restSetting) private var rest
 
     var body: some View {
         if let entry = logged {
@@ -150,7 +152,7 @@ private struct ExerciseSets: View {
         neighbours: PullTargets, perform: @escaping (SetAction<SetID>) -> Void
     ) -> some View {
         // Shorter in a superset, to leave room for the pill.
-        let hint = isSuperset ? "\(items.count) \(items.count == 1 ? "set" : "sets")" : "Check off each set once it's done"
+        let hint = isSuperset ? "\(items.count) \(items.count == 1 ? "set" : "sets")" : "Tick the checkboxes as you complete the sets"
         return SetsPage(
             title: exercise?.name ?? "Exercise", subtitle: subtitle ?? hint, tag: isSuperset ? "Superset" : nil,
             sets: items, menus: menus, neighbours: neighbours, onTitleHidden: onTitleHidden, perform: perform
@@ -200,7 +202,7 @@ private struct ExerciseSets: View {
         return zip(sets, entry.previousSets.matched(to: sets.map(\.kind))).map { set, previous in
             SetItem(
                 id: .logged(set.id), kind: set.kind, isCompleted: set.isCompleted,
-                weightKg: set.weightKg, reps: set.reps, previous: SetFormatting.previous(previous)
+                weightKg: set.weightKg, reps: set.reps, previous: SetFormatting.previous(previous, in: unit)
             )
         }
     }
@@ -211,7 +213,7 @@ private struct ExerciseSets: View {
         switch action {
         case .check(let id):
             guard let set = set(id) else { return }
-            entry.setCompleted(!set.isCompleted, set)
+            entry.setCompleted(!set.isCompleted, set, rest: rest)
             if set.isCompleted, open.followSuperset() {
                 // Writing to disk takes a few frames, which would show as a stutter in the
                 // slide, so it waits until that has come to rest. (An animation's own

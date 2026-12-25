@@ -32,15 +32,15 @@ struct SetFormattingTests {
 
     @Test func weightHidesFloatingPointNoise() {
         // 135 lb converted to kg and back can leave tiny errors (ADR 0006).
-        #expect(SetFormatting.weight(61.234999999) == "61.25 kg")
-        #expect(SetFormatting.weight(60) == "60 kg")
+        #expect(SetFormatting.weight(61.234999999, in: .kg) == "61.25 kg")
+        #expect(SetFormatting.weight(60, in: .kg) == "60 kg")
     }
 
     @Test func previousNeedsBothValues() {
         let complete = SetEntry(order: 0, weightKg: 60, reps: 8)
         let partial = SetEntry(order: 0, weightKg: 60, reps: nil)
-        #expect(SetFormatting.previous(complete) == "60 × 8")
-        #expect(SetFormatting.previous(partial) == nil)
-        #expect(SetFormatting.previous(nil) == nil)
+        #expect(SetFormatting.previous(complete, in: .kg) == "60 × 8")
+        #expect(SetFormatting.previous(partial, in: .kg) == nil)
+        #expect(SetFormatting.previous(nil, in: .kg) == nil)
     }
 }

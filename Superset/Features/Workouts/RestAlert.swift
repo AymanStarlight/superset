@@ -29,7 +29,7 @@ private struct RestEndModifier: ViewModifier {
         let alert = session.flatMap(RestAlert.init)
         content
             .task(id: alert) { await RestAlert.schedule(alert) }
-            .task(id: [session?.restStartedAt, session?.restPausedAt]) { await endOnTime() }
+            .task(id: [session?.restStartedAt, session?.restPausedAt, session?.restEnd]) { await endOnTime() }
     }
 
     /// Done on the home screen, which is always there, so it also works while the
@@ -40,7 +40,7 @@ private struct RestEndModifier: ViewModifier {
         let resting = LiveWorkout(session, page: page, at: start)
         var isOnTime = false
         if let elapsed = session.restElapsed() {
-            let end = Date.now.addingTimeInterval(Session.restDuration - elapsed)
+            let end = Date.now.addingTimeInterval(session.restLength - elapsed)
             do { try await Task.sleep(for: .seconds(end.timeIntervalSinceNow)) } catch { return }
             // The phone may have been asleep past the end. A buzz would come too late then.
             isOnTime = Date.now.timeIntervalSince(end) < 1

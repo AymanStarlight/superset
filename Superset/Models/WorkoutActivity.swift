@@ -47,6 +47,7 @@ nonisolated struct WorkoutActivity: ActivityAttributes, Hashable {
         let pausedAt: Date?
         /// The exercise to go on with.
         let next: String?
+        var countsDown = true
 
         var end: Date { start.addingTimeInterval(duration) }
         var isPaused: Bool { pausedAt != nil }

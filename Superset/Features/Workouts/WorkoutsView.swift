@@ -12,6 +12,11 @@ import SwiftData
 import SwiftUI
 
 struct WorkoutsView: View {
+    /// Shared with whoever else opens a sheet over this page.
+    let sheetOpenness: SheetOpenness
+    /// The settings are another feature, so the app's root opens them (ADR 0005).
+    let onSettings: () -> Void
+
     @Environment(\.modelContext) private var context
     @Query private var allWorkouts: [Workout]
     /// Sorted here, not by the query: that one updates a moment later, and a card that was
@@ -38,7 +43,7 @@ struct WorkoutsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Set by the sheet's Finish button; acted on once the sheet is gone.
     @State private var sessionToEnd: (session: Session, choice: FinishChoice)?
-    @State private var sheetOpenness = SheetOpenness()
+    @Environment(\.restSetting) private var rest
     /// Where the running workout's sheet was when it closed. An id, because the exercise
     /// may be removed.
     @State private var lastPage: PersistentIdentifier?
@@ -46,12 +51,13 @@ struct WorkoutsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                HStack {
+                HStack(spacing: Theme.Spacing.md) {
                     Text("Workouts")
                         .textStyle(.headline)
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
+                    CircleIconButton(icon: .settings, label: "Settings", action: onSettings)
                     CircleIconButton(icon: .add, label: "New workout") { isMakingWorkout = true }
                 }
 
@@ -77,7 +83,7 @@ struct WorkoutsView: View {
         }
         .recedes(behind: sheetOpenness)
         .endsRest(of: activeSessions.first, page: lastPage)
-        .liveActivity(for: activeSessions.first.map { LiveWorkout($0, page: lastPage) })
+        .liveActivity(for: activeSessions.first.map { LiveWorkout($0, page: lastPage, countsDown: rest.countsDown) })
         .healthWorkout(since: activeSessions.first?.startedAt)
         // A tap on the Live Activity.
         .onOpenURL { if $0 == WorkoutActivity.url { reopen() } }
@@ -183,7 +189,7 @@ struct WorkoutsView: View {
         ZStack {
             // Gone as soon as the workout is ending, so it doesn't flash behind the sheet.
             if let session = activeSessions.first, sessionToEnd == nil {
-                InProgressBar(workout: LiveWorkout(session), onOpen: reopen)
+                InProgressBar(workout: LiveWorkout(session, countsDown: rest.countsDown), onOpen: reopen)
                     .padding(.horizontal, Theme.Spacing.screenMargin)
                     .padding(.vertical, Theme.Spacing.xs)
             }
@@ -259,7 +265,7 @@ private struct OpenWorkout: Identifiable {
 }
 
 #Preview {
-    WorkoutsView()
+    WorkoutsView(sheetOpenness: SheetOpenness()) {}
         .modelContainer(PreviewData.makeContainer())
         .preferredColorScheme(.dark)
 }
