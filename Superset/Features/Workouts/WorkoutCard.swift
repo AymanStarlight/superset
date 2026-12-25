@@ -126,17 +126,20 @@ private struct CountRing: View {
             .monospacedDigit()
             .foregroundStyle(Theme.Colors.textPrimary)
             .frame(width: 64, height: 64)
-            .overlay {
-                Circle().strokeBorder(Theme.Colors.accentTrack, lineWidth: 4)
+            // Behind the number, because the one in progress has a disc.
+            .background {
                 if isWorking {
                     WorkingRing(isPaused: openness.isFullyOpen)
-                } else if let rhythm, rhythm.cooldown > 0 {
-                    // Empties clockwise from the top.
-                    Circle()
-                        .inset(by: 2)
-                        .trim(from: 1 - rhythm.cooldown, to: 1)
-                        .stroke(Theme.Colors.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                } else {
+                    Circle().strokeBorder(Theme.Colors.accentTrack, lineWidth: 4)
+                    if let rhythm, rhythm.cooldown > 0 {
+                        // Empties clockwise from the top.
+                        Circle()
+                            .inset(by: 2)
+                            .trim(from: 1 - rhythm.cooldown, to: 1)
+                            .stroke(Theme.Colors.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
                 }
             }
             .accessibilityLabel(spoken)
