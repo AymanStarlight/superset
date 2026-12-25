@@ -17,7 +17,7 @@ struct RootView: View {
 
     var body: some View {
         WorkoutsView(sheetOpenness: sheetOpenness) { isInSettings = true }
-            .sheet(isPresented: $isInSettings) {
+            .freshSheet(isPresented: $isInSettings) {
                 SettingsView(settings: settings).reportsOpenness(to: sheetOpenness)
             }
             .appSettings(settings)

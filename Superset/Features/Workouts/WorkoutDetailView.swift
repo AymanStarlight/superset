@@ -99,7 +99,7 @@ struct WorkoutDetailView: View {
             }
             .stackedSheet(behind: settingsOpenness)
             .popupMenu($menus.menu)
-            .sheet(isPresented: $isInSettings, onDismiss: { if isDeleting { onDelete() } }) {
+            .freshSheet(isPresented: $isInSettings, onDismiss: { if isDeleting { onDelete() } }) {
                 WorkoutSettingsView(workout: workout, isOnSheet: true) {
                     isDeleting = true
                     isInSettings = false

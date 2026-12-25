@@ -110,15 +110,14 @@ struct WorkoutsView: View {
             .id(open.id)
             .reportsOpenness(to: sheetOpenness)
         }
-        .sheet(isPresented: $isMakingWorkout) {
+        .freshSheet(isPresented: $isMakingWorkout) {
             NewWorkoutView().reportsOpenness(to: sheetOpenness)
         }
-        .sheet(item: $configured, onDismiss: deleteIfConfirmed) { workout in
+        .freshSheet(item: $configured, onDismiss: deleteIfConfirmed) { workout in
             WorkoutSettingsView(workout: workout) {
                 workoutToDelete = workout
                 configured = nil
             }
-            .id(workout.id)
             .reportsOpenness(to: sheetOpenness)
         }
         .bottomSheet(item: $discarded, onDismiss: deleteIfConfirmed) { workout in
