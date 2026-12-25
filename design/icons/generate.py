@@ -99,9 +99,13 @@ def ring(radius):
     return draw
 
 
+# Our arrow, pointing down. The other directions are this one, turned.
+ARROW = [(0, -40, 0, 40), (-43, -3, 0, 40), (0, 40, 43, -3)]
 HALVES = [arch(23, -46, -9), arch(23, -46, -9, flip=-1)]
 # name: (strokes, line thickness compared to the other icons)
 ICONS = {
+    "icon.arrow.right": ([line(y1, x1, y2, x2) for x1, y1, x2, y2 in ARROW], 1.3),
+    "icon.arrow.up": ([line(x1, -y1, x2, -y2) for x1, y1, x2, y2 in ARROW], 1.3),
     # The two halves of the box overlap a little, so no seam shows.
     "icon.calendar": ([
         bracket(38, -32, 7, 10), bracket(38, 42, 3, 10), line(-38, -7, 38, -7),
@@ -109,7 +113,7 @@ ICONS = {
     ], 0.87),
     "icon.check": ([line(-40, 2, -13, 29), line(-13, 29, 40, -29)], 1),
     "icon.clock": ([ring(46), line(0, 1, 0, -28), line(0, 1, 20, 11)], 0.87),
-    "icon.close": ([line(0, -40, 0, 40), line(-43, -3, 0, 40), line(0, 40, 43, -3)], 1.3),
+    "icon.close": ([line(*stroke) for stroke in ARROW], 1.3),
     "icon.sliders": ([
         line(-40, -20, -14, -20), line(-14, -36, -14, -4), line(6, -20, 40, -20),
         line(-40, 20, -6, 20), line(14, 4, 14, 36), line(14, 20, 40, 20),
