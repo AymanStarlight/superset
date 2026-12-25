@@ -13,6 +13,8 @@ struct WorkoutTopBar: View {
     /// The button that belongs to a page.
     enum PageAction { case none, done, delete }
 
+    private nonisolated static let space = "topBar"
+
     /// How much room the pages leave for the bar.
     static let height = Theme.Spacing.xl + Theme.Spacing.xxs + Theme.Size.iconButton + Theme.Spacing.md
 
@@ -33,7 +35,6 @@ struct WorkoutTopBar: View {
     let onDone: () -> Void
 
     @State private var width: CGFloat = 0
-    @State private var buttonsWidth: CGFloat = 0
 
     /// Settings can have one more page on top of it. A covered page leaves the screen and
     /// stops reporting, but it's still there.
@@ -41,12 +42,11 @@ struct WorkoutTopBar: View {
 
     /// How the workout's buttons look right now. They shrink toward the middle of
     /// the screen as a page comes in, and grow back out of it.
-    private var buttonsLook: (scale: CGFloat, opacity: CGFloat, x: CGFloat) {
-        let center = width - Theme.Spacing.screenMargin - buttonsWidth / 2
+    private var buttonsLook: (scale: CGFloat, opacity: CGFloat) {
         // Powers below 1 keep the buttons visible until the page has almost
         // settled, so both take equally long. On a swipe back it's the reverse:
         // they show up as soon as the finger moves.
-        return (pow(1 - progress, 0.6), pow(1 - progress, 0.5), (width / 2 - center) * progress)
+        return (pow(1 - progress, 0.6), pow(1 - progress, 0.5))
     }
 
     var body: some View {
@@ -62,10 +62,15 @@ struct WorkoutTopBar: View {
             Spacer()
             ZStack(alignment: .trailing) {
                 workoutButtons
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { buttonsWidth = $0 }
-                    // On the row, not each button, so the gaps shrink too.
-                    .scaleEffect(buttons.scale)
-                    .offset(x: buttons.x)
+                    // On the row, not each button, so the gaps shrink too. Reads the sizes while
+                    // drawing: keeping them in state made the bar redraw forever when the text
+                    // size changed under an open page.
+                    .visualEffect { row, space in
+                        let middle = space.bounds(of: .named(Self.space))?.midX ?? 0
+                        return row
+                            .scaleEffect(buttons.scale)
+                            .offset(x: (middle - space.size.width / 2) * progress)
+                    }
                     .opacity(buttons.opacity)
                     .allowsHitTesting(!isPagePushed)
                     .accessibilityHidden(isPagePushed)
@@ -84,6 +89,7 @@ struct WorkoutTopBar: View {
         .padding(.horizontal, Theme.Spacing.screenMargin)
         .padding(.top, Theme.Spacing.xl + Theme.Spacing.xxs)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .coordinateSpace(.named(Self.space))
     }
 
     private var workoutButtons: some View {
