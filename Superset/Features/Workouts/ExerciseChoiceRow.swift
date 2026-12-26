@@ -11,6 +11,8 @@ struct ExerciseChoiceRow: View {
     let exercise: Exercise
     /// Only the words that make it different from this one stand back: "Seated **arnold press**".
     var relatedTo: Exercise?
+    /// While searching: only the words that were found stand out, "Front **squat**".
+    var query: SearchQuery?
     /// nil when there's nothing to choose: then it only opens.
     let selection: ExerciseSelection?
     /// The space to the next row. Half of it is part of this one, so there's more to tap and
@@ -87,6 +89,10 @@ struct ExerciseChoiceRow: View {
     }
 
     private var title: Text {
+        if let query {
+            let words = query.marked(exercise.name).map { Text($0.word).fontWeight($0.isMatch ? nil : .regular) }
+            return words.dropFirst().reduce(words.first ?? Text(exercise.name)) { Text("\($0) \($1)") }
+        }
         guard let relatedTo else { return Text(exercise.name) }
         let (own, shared) = Self.split(exercise.name, sharedWith: relatedTo.name)
         guard !own.isEmpty, !shared.isEmpty else { return Text(exercise.name) }

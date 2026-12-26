@@ -243,8 +243,12 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **No Done button when adding exercises:** Ayman ticked a whole list, went back, and nothing was added. A checkbox that waits for a button far away from it is a promise the screen doesn't keep. A tick now counts at once. Unticking something that was already in the workout is only carried out on leaving, so a slip can be undone without losing its sets. Good case-study material: friction found by using the app, not by looking at it.
 
+**Search that hangs above the list:** pull down to bring it out, with resistance and a click, or tap the magnifier. A gesture alone is easy to miss, so it's the shortcut and the button is the way in. It uses the same drag as the pull between exercises, now shared (`TopPull.swift`). Good case-study material: a hidden gesture with a visible twin.
+
+**An invisible button still catches taps:** a tick right after closing the search did nothing. The History button was fading out on top of that checkbox. Things on their way out should leave quickly.
+
 **Rounding twice is a bug:** 12,450.4 kg was first rounded to a quarter (12,450.5) and then to a whole number: 12,451. A test with an odd number found it; one with a neat number wouldn't have.
 
-**Concepts** (`docs/swift-concepts.md` §27–39): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves.
+**Concepts** (`docs/swift-concepts.md` §27–40): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves.
 
 **In my own words:** _(Ayman)_

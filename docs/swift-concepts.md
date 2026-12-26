@@ -499,3 +499,13 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **A custom `Binding { … } set: { … }`** turns "the item at level 2" into something SwiftUI can read and clear, without storing it twice. Like a `computed` signal you can also write to.
 - **Things outside the page need to know it's still leaving.** When you go back, the page is closed at once in the data but takes a third of a second to slide out. The array keeps that one page, so the button in the top bar can leave together with it.
 - **Template images:** a picture without colors of its own, which takes the color of `foregroundStyle`. Like an SVG with `fill="currentColor"`.
+
+---
+
+## 40. Searching (`ExerciseSearch.swift`, `PullToReveal.swift`)
+
+- **A failable initializer:** `SearchQuery("  ")` gives `nil`, so "is there a search?" and "what is it?" are one value. Like a TypeScript factory that returns `Query | null`, but built into `init?`.
+- **`folding(options:)`** strips accents and capitals before comparing. In JavaScript that's `normalize("NFD")` plus a regex plus `toLowerCase()`.
+- **`@FocusState`** is a two-way signal: set it to `true` and the keyboard comes, and it turns `false` when the keyboard leaves by itself. That's how the field knows to go back up. iOS can restore focus after a page closes without telling it, so clear it before opening one.
+- **Move the content, not the scroll view.** A scroll view cuts off what's outside its own box, like `overflow: hidden`. Moving the box hid the search field above it; moving what's inside shows it.
+- **Base class or protocol?** The drag at the top is a UIKit class that two gestures subclass. UIKit is built on overriding, so that fits there. In SwiftUI we'd compose modifiers instead.

@@ -11,7 +11,7 @@ import SwiftUI
 
 struct WorkoutTopBar: View {
     /// The button that belongs to a page.
-    /// Adding has none of its own: a tick counts at once.
+    /// Adding only has the search: a tick counts at once.
     enum PageAction { case none, adding, done, info }
 
     private nonisolated static let space = "topBar"
@@ -32,6 +32,7 @@ struct WorkoutTopBar: View {
     let onStart: () -> Void
     let onFinish: () -> Void
     let onDone: () -> Void
+    let onSearch: () -> Void
     let onInfo: () -> Void
 
     @State private var width: CGFloat = 0
@@ -96,13 +97,21 @@ struct WorkoutTopBar: View {
 
     @ViewBuilder private var pageButton: some View {
         switch pageAction {
-        case .none, .adding: EmptyView()
+        case .none: EmptyView()
+        case .adding: searchButton
         case .done:
-            Button("Done", action: onDone)
-                .buttonStyle(PillButtonStyle(prominence: .primary))
+            HStack(spacing: Theme.Spacing.md) {
+                searchButton
+                Button("Done", action: onDone)
+                    .buttonStyle(PillButtonStyle(prominence: .primary))
+            }
         case .info:
             CircleIconButton(icon: .info, label: "About this exercise", iconFont: .title2, action: onInfo)
         }
+    }
+
+    private var searchButton: some View {
+        CircleIconButton(icon: .search, label: "Search exercises", action: onSearch)
     }
 
     private var workoutButtons: some View {

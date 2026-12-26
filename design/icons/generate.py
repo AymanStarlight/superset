@@ -88,14 +88,15 @@ def bracket(half, closed, open, radius):
     return draw
 
 
-def ring(radius):
+def ring(radius, x=0, y=0):
     """A circle. The inside runs the other way round, which cuts it out."""
     def draw(w):
         def circle(r, d):
             k = K * r
             return [("M", (r, 0)), ("C", (r, d * k), (k, d * r), (0, d * r)), ("C", (-k, d * r), (-r, d * k), (-r, 0)),
                     ("C", (-r, -d * k), (-k, -d * r), (0, -d * r)), ("C", (k, -d * r), (r, -d * k), (r, 0))]
-        return circle(radius + w / 2, 1) + [("Z",)] + circle(radius - w / 2, -1)
+        path = circle(radius + w / 2, 1) + [("Z",)] + circle(radius - w / 2, -1)
+        return [(cmd, *[(px + x, py + y) for px, py in pts]) for cmd, *pts in path]
     return draw
 
 
@@ -115,6 +116,7 @@ ICONS = {
     "icon.clock": ([ring(46), line(0, 1, 0, -28), line(0, 1, 20, 11)], 0.87),
     # The dot is a line that goes nowhere: only its round ends.
     "icon.info": ([ring(46), line(0, -2, 0, 21), line(0, -20, 0, -19.9)], 0.87),
+    "icon.search": ([ring(37, -5, -5), line(22, 22, 43, 43)], 1),
     "icon.close": ([line(*stroke) for stroke in ARROW], 1.3),
     "icon.sliders": ([
         line(-40, -20, -14, -20), line(-14, -36, -14, -4), line(6, -20, 40, -20),

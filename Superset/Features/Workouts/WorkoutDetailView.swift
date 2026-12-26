@@ -33,6 +33,7 @@ struct WorkoutDetailView: View {
     @State private var isDeleting = false
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
+    @State private var search = ExerciseSearch()
     /// Gives the workout the chosen exercises: at every tick, or on Done for a replacement.
     @State private var useChosen: ([Exercise]) -> Void = { _ in }
     @State private var openExercise: OpenExercise?
@@ -101,10 +102,13 @@ struct WorkoutDetailView: View {
                     onStart: { begin() },
                     onFinish: { finishStep = .choose },
                     onDone: useSelection,
+                    onSearch: { withAnimation(Theme.Motion.slow) { search.isOpen ? search.close() : search.open() } },
                     onInfo: openInfo
                 )
             }
             .popupMenu($menus.menu)
+            // Above an open menu, which belongs to one of its buttons.
+            .overlay { searchBar }
             .freshSheet(isPresented: $isInSettings, onDismiss: { if isDeleting { onDelete() } }) {
                 WorkoutSettingsView(workout: workout) {
                     isDeleting = true
@@ -155,7 +159,10 @@ struct WorkoutDetailView: View {
             }
             .onChange(of: isChoosingExercises) {
                 // After a swipe back.
-                if !isChoosingExercises { withAnimation(Theme.Motion.slow) { finishAdding() } }
+                if !isChoosingExercises {
+                    withAnimation(Theme.Motion.slow) { finishAdding() }
+                    search.close()
+                }
                 // Pulling down would close the workout and lose the replacement that was picked.
                 panel.isLocked = isChoosingExercises && !isAdding
             }
@@ -264,9 +271,29 @@ struct WorkoutDetailView: View {
             }
             container.modelContext?.saveNow()
         }
+        search.clear()
         swipedRow = nil
         pageAction = row == nil ? .adding : .done
         isChoosingExercises = true
+    }
+
+    private var searchBar: some View {
+        GeometryReader { space in
+            // With a real keyboard connected, there's none on screen to cover the filter.
+            let isKeyboardUp = space.safeAreaInsets.bottom > screenBottomInset + 1
+
+            if search.isOpen {
+                SearchKeyboardBar(search: search, menus: menus) { text in
+                    withAnimation(Theme.Motion.slow) { search.use(text) }
+                } onHide: {
+                    withAnimation(Theme.Motion.slow) { search.close() }
+                }
+                .padding(.bottom, isKeyboardUp ? 0 : MuscleFilterBar.height)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                // Gone quickly: until then it catches taps meant for the row behind it.
+                .transition(.asymmetric(insertion: .opacity, removal: .opacity.animation(Theme.Motion.fast)))
+            }
+        }
     }
 
     /// Whether the chooser adds and removes, instead of finding a replacement.
@@ -320,7 +347,7 @@ struct WorkoutDetailView: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         .allowsSwipeBack()
         .navigationDestination(isPresented: $isChoosingExercises) {
-            AddExercisesPage(selection: selection, position: pagePosition, infos: infos)
+            AddExercisesPage(selection: selection, search: search, position: pagePosition, infos: infos)
         }
         .navigationDestination(item: $openExercise) { exercise in
             ExercisePage(open: exercise, position: pagePosition, menus: menus, start: start, infos: infos)
@@ -448,11 +475,12 @@ struct WorkoutDetailView: View {
 /// update, which froze the app. This only holds the same objects, so it stays equal.
 private struct AddExercisesPage: View {
     let selection: ExerciseSelection
+    let search: ExerciseSearch
     let position: PagePosition
     let infos: InfoPages
 
     var body: some View {
-        ExerciseChooser(selection: selection) { infos.open(InfoPage(.info, $0)) }
+        ExerciseChooser(selection: selection, search: search) { infos.open(InfoPage(.info, $0)) }
             .reportsPosition(to: position)
             .opensInfoPages(infos, selection: selection)
     }

@@ -12,6 +12,8 @@ enum Icon {
     // Ours, drawn by design/icons/generate.py
     case check
     case close
+    /// What was done or searched before. The same clock as `restTimer`.
+    case history
     case info
     /// `close` is the same arrow, pointing down.
     case nextAbove
@@ -22,6 +24,7 @@ enum Icon {
     case replace
     case restTimer
     case schedule
+    case search
     case settings
     /// Between two exercises that can become a superset.
     case supersetOff
@@ -48,6 +51,7 @@ enum Icon {
         switch self {
         case .check: Image(.iconCheck)
         case .close: Image(.iconClose)
+        case .history: Image(.iconClock)
         case .info: Image(.iconInfo)
         case .nextAbove: Image(.iconArrowUp)
         case .nextBelow: Image(.iconClose)
@@ -57,6 +61,7 @@ enum Icon {
         case .replace: Image(.iconReplace)
         case .restTimer: Image(.iconClock)
         case .schedule: Image(.iconCalendar)
+        case .search: Image(.iconSearch)
         case .settings: Image(.iconSliders)
         case .supersetOff: Image(.iconSupersetOff)
         case .supersetOn: Image(.iconSupersetOn)

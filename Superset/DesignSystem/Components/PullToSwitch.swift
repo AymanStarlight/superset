@@ -177,12 +177,8 @@ private struct PullContent: ViewModifier {
     }
 }
 
-/// Follows the finger on the scroll view this is in. Two things need UIKit:
-///
-/// - Letting go. SwiftUI says so a frame late, when the page is already springing back.
-/// - The pull at the top. A sheet moves along with its page's scrolling there, to close.
-///   So that one pull is ours, and never reaches the scroll view or the sheet. The sheet
-///   still closes from its top bar, and from a page with nothing above it.
+/// Follows the finger on the scroll view this is in, because SwiftUI says a frame late that
+/// it let go, when the page is already springing back. The pull at the top is a `TopPullView`.
 private struct PullDrag: UIViewRepresentable {
     let pull: Pull
     let targets: PullTargets
@@ -190,69 +186,33 @@ private struct PullDrag: UIViewRepresentable {
     func makeUIView(context: Context) -> DragView { DragView(pull: pull) }
     func updateUIView(_ view: DragView, context: Context) { pull.targets = targets }
 
-    final class DragView: UIView, UIGestureRecognizerDelegate {
+    final class DragView: TopPullView {
         private let pull: Pull
-        private weak var page: UIScrollView?
-        private lazy var topDrag = UIPanGestureRecognizer(target: self, action: #selector(pulledDown))
 
         init(pull: Pull) {
             self.pull = pull
-            super.init(frame: .zero)
-            // Lies behind the whole page. A touch that lands on it would ask it whether the
-            // page may scroll, and it only knows about its own drag.
-            isUserInteractionEnabled = false
+            super.init()
         }
 
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("Not used from a storyboard") }
+        override var canPull: Bool { pull.targets.above != nil }
 
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            guard window != nil, page == nil,
-                  let page = sequence(first: self as UIView, next: \.superview).compactMap({ $0 as? UIScrollView }).first
-            else { return }
-            self.page = page
+        override func attached(to page: UIScrollView) {
             page.panGestureRecognizer.addTarget(self, action: #selector(scrolled))
-            topDrag.delegate = self
-            topDrag.maximumNumberOfTouches = 1
-            page.addGestureRecognizer(topDrag)
-            page.panGestureRecognizer.require(toFail: topDrag)
         }
 
-        /// Straight down, from the top, with a page to go to. Anything else is a normal scroll.
-        override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-            guard gesture === topDrag, let page, pull.targets.above != nil else { return false }
-            let speed = topDrag.velocity(in: page)
-            return speed.y > abs(speed.x) && page.contentOffset.y <= -page.adjustedContentInset.top + 1
+        override func pulled(to distance: CGFloat) {
+            pull.shift = -distance
+            pull.distance = pull.shift
+            pull.updateReady(isDragging: true)
         }
 
-        /// Also keeps the sheet's own drag waiting.
-        func gestureRecognizer(
-            _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
-        ) -> Bool {
-            other is UIPanGestureRecognizer && other.view !== page && !(other.view is UIScrollView)
-        }
-
-        @objc private func pulledDown(_ drag: UIPanGestureRecognizer) {
-            guard let page else { return }
-            switch drag.state {
-            case .began, .changed:
-                if drag.state == .began { TapHaptic.prepare() }
-                let finger = max(0, drag.translation(in: page.superview).y)
-                // What a scroll view does past its end.
-                let height = page.bounds.height
-                pull.shift = -(1 - 1 / (finger * 0.55 / height + 1)) * height
-                pull.distance = pull.shift
-                pull.updateReady(isDragging: true)
-            case .ended where pull.ready != nil:
-                pull.targets.onSwitch(.top)
-            default:
-                withAnimation(Theme.Motion.slow) {
-                    pull.shift = 0
-                    pull.distance = 0
-                }
-                pull.updateReady(isDragging: false)
+        override func released(isLetGo: Bool) {
+            if isLetGo, pull.ready != nil { return pull.targets.onSwitch(.top) }
+            withAnimation(Theme.Motion.slow) {
+                pull.shift = 0
+                pull.distance = 0
             }
+            pull.updateReady(isDragging: false)
         }
 
         @objc private func scrolled(_ drag: UIPanGestureRecognizer) {

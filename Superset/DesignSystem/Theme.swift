@@ -222,6 +222,7 @@ enum Theme {
         static let iconButton: CGFloat = 46
         static let pillHeight: CGFloat = 46
         static let chipHeight: CGFloat = 48
+        static let searchField: CGFloat = 50
         static let menuWidth: CGFloat = 240
         static let menuRow: CGFloat = 53
         /// The number picker: the window onto its wheel, one number on it, and a key.

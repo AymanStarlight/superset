@@ -9,10 +9,13 @@
 import SwiftUI
 
 struct MuscleFilterBar: View {
+    static let height = Theme.Size.pillHeight + Theme.Spacing.md * 2
+
     /// One picked here, or the few a workout is for. Empty shows everything.
     @Binding var muscles: Set<MuscleGroup>
     /// How many exercises the list shows now. The page's own title scrolls away.
     let count: Int
+    var isSearching = false
     let onChoose: () -> Void
 
     // White while filtering: with half the list missing, it shouldn't be easy to overlook.
@@ -53,7 +56,7 @@ struct MuscleFilterBar: View {
     }
 
     private var title: some View {
-        Text(isActive ? (count == 1 ? "1 exercise" : "\(count) exercises") : "All exercises")
+        Text(isActive || isSearching ? (count == 1 ? "1 exercise" : "\(count) exercises") : "All exercises")
             .textStyle(.title3)
             .lineLimit(1)
     }
