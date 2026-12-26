@@ -32,7 +32,7 @@ struct ExerciseInfoTests {
         #expect(!ExerciseLibrary.all.isEmpty)
         for info in ExerciseLibrary.all {
             let exercise = try exercise(info.name)
-            #expect(!info.about.isEmpty && !info.steps.isEmpty && !info.tags.isEmpty, "\(info.name)")
+            #expect(!info.muscles.isEmpty && !info.about.isEmpty && info.steps.count == 3 && !info.tags.isEmpty, "\(info.name)")
             #expect(exercise.variations.map(\.name) == info.variations, "\(info.name)")
             #expect(!info.variations.contains(info.name), "\(info.name)")
         }
@@ -55,7 +55,7 @@ struct ExerciseInfoTests {
     }
 
     @Test func tagsStartWithTheMusclesAndDontRepeat() throws {
-        #expect(try exercise("Arnold press").tags == ["Shoulders", "Push", "Compound", "Upper body"])
+        #expect(try exercise("Arnold press").tags == ["Shoulders", "Push", "Compound", "Upper body", "Dumbbell"])
         #expect(try exercise("Plank").tags == ["Core", "Bodyweight"])
     }
 

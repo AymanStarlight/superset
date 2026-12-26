@@ -2,9 +2,9 @@
 //  ExerciseLibrary.swift
 //  Superset
 //
-//  What we wrote about the exercises that come with the app: a description, steps, a
-//  picture. It stays in the app instead of being copied into the database, so an
-//  update can correct a text for everyone (ADR 0016).
+//  The exercises that come with the app, and what we wrote about them: a description,
+//  steps, a picture. The texts stay in the app instead of being copied into the
+//  database, so an update can correct one for everyone (ADR 0016).
 //
 
 import Foundation
@@ -12,6 +12,9 @@ import SwiftData
 
 nonisolated struct ExerciseInfo: Decodable, Sendable {
     let name: String
+    let muscles: [MuscleGroup]
+    /// The version of the list it was added in. Left out for the first one.
+    private let since: Int?
     /// Its picture in the asset catalog.
     let picture: String?
     let about: String
@@ -20,6 +23,8 @@ nonisolated struct ExerciseInfo: Decodable, Sendable {
     let tags: [String]
     /// Names of related exercises.
     let variations: [String]
+
+    var version: Int { since ?? 1 }
 }
 
 nonisolated enum ExerciseLibrary {

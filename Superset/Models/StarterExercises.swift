@@ -2,81 +2,43 @@
 //  StarterExercises.swift
 //  Superset
 //
-//  The exercises every new install starts with.
+//  Puts the exercises that come with the app in someone's list. The list itself is
+//  ExerciseLibrary.json.
 //
 
 import Foundation
 import SwiftData
 
 enum StarterExercises {
-    private static let wereAddedKey = "starterExercisesAdded"
+    /// Which version of the list this install has.
+    private static let versionKey = "starterExercisesVersion"
+    /// What installs with version 1 have instead.
+    private static let firstVersionKey = "starterExercisesAdded"
 
-    /// Adds the list on the first launch only. Checking for missing names on every
-    /// launch would bring back exercises the user renamed or deleted.
-    static func addOnFirstLaunch(to context: ModelContext, defaults: UserDefaults = .standard) throws {
-        guard !defaults.bool(forKey: wereAddedKey) else { return }
-        try addMissing(to: context)
+    /// Adds what's new since the last time. Checking every exercise on every launch
+    /// would bring back the ones someone renamed or deleted.
+    static func addNew(to context: ModelContext, defaults: UserDefaults = .standard) throws {
+        let current = defaults.bool(forKey: firstVersionKey) ? max(1, defaults.integer(forKey: versionKey)) : defaults.integer(forKey: versionKey)
+        guard let latest = ExerciseLibrary.all.map(\.version).max(), current < latest else { return }
+        try updateMuscles(in: context)
+        try addMissing(to: context, after: current)
         try context.save()
-        defaults.set(true, forKey: wereAddedKey)
+        defaults.set(latest, forKey: versionKey)
     }
 
-    /// Skips names that already exist, so nothing is listed twice.
-    static func addMissing(to context: ModelContext) throws {
-        let existing = Set(try context.fetch(FetchDescriptor<Exercise>()).map { $0.name.lowercased() })
-        for (name, muscleGroups) in all where !existing.contains(name.lowercased()) {
-            context.insert(Exercise(name: name, muscleGroups: muscleGroups))
+    /// The database has a copy of the muscles, so a correction has to reach it. Nobody
+    /// can change them in the app, so there's nothing of theirs to overwrite.
+    private static func updateMuscles(in context: ModelContext) throws {
+        for exercise in try context.fetch(FetchDescriptor<Exercise>()) {
+            if let info = exercise.info, info.muscles != exercise.muscleGroups { exercise.muscleGroups = info.muscles }
         }
     }
 
-    static let all: [(name: String, muscleGroups: [MuscleGroup])] = [
-        // Chest
-        ("Bench press", [.chest, .triceps]),
-        ("Incline bench press", [.chest, .shoulders]),
-        ("Decline bench press", [.chest, .triceps]),
-        ("Dumbbell bench press", [.chest, .triceps]),
-        ("Chest press", [.chest, .triceps]),
-        ("Chest fly", [.chest]),
-        ("Cable crossover", [.chest]),
-        ("Push-up", [.chest, .triceps]),
-        // Back
-        ("Pull-up", [.back, .biceps]),
-        ("Chin-up", [.back, .biceps]),
-        ("Lat pulldown", [.back, .biceps]),
-        ("Barbell row", [.back, .biceps]),
-        ("Dumbbell row", [.back, .biceps]),
-        ("Seated cable row", [.back, .biceps]),
-        ("Deadlift", [.back, .legs, .glutes]),
-        ("Back extension", [.back, .glutes]),
-        // Shoulders
-        ("Overhead press", [.shoulders, .triceps]),
-        ("Dumbbell shoulder press", [.shoulders, .triceps]),
-        ("Arnold press", [.shoulders]),
-        ("Lateral raise", [.shoulders]),
-        ("Front raise", [.shoulders]),
-        ("Face pull", [.shoulders, .back]),
-        // Arms
-        ("Barbell curl", [.biceps]),
-        ("Dumbbell curl", [.biceps]),
-        ("Hammer curl", [.biceps]),
-        ("Preacher curl", [.biceps]),
-        ("Dips", [.triceps, .chest]),
-        ("Triceps pushdown", [.triceps]),
-        ("Skull crusher", [.triceps]),
-        ("Overhead triceps extension", [.triceps]),
-        ("Close-grip bench press", [.triceps, .chest]),
-        // Legs and glutes
-        ("Squat", [.legs, .glutes]),
-        ("Leg press", [.legs, .glutes]),
-        ("Lunge", [.legs, .glutes]),
-        ("Bulgarian split squat", [.legs, .glutes]),
-        ("Romanian deadlift", [.legs, .glutes]),
-        ("Leg extension", [.legs]),
-        ("Leg curl", [.legs]),
-        ("Calf raise", [.legs]),
-        ("Hip thrust", [.glutes]),
-        // Core
-        ("Plank", [.core]),
-        ("Crunch", [.core]),
-        ("Hanging leg raise", [.core]),
-    ]
+    /// Skips names that already exist, so nothing is listed twice.
+    static func addMissing(to context: ModelContext, after version: Int = 0) throws {
+        let existing = Set(try context.fetch(FetchDescriptor<Exercise>()).map { $0.name.lowercased() })
+        for info in ExerciseLibrary.all where info.version > version && !existing.contains(info.name.lowercased()) {
+            context.insert(Exercise(name: info.name, muscleGroups: info.muscles))
+        }
+    }
 }

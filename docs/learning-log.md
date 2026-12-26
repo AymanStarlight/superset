@@ -237,6 +237,10 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Look at the picture, not at its name:** the drawing called "bench press" shows an incline bench. Checking every file by eye on one overview sheet took a minute.
 
+**From 43 to 251 exercises:** the list, the muscles and the texts now come from one file. Existing installs get only what's new, because every later entry carries the version it arrived in. It's the same idea as a database migration: ask "what has this install already had?", not "what is missing?", or deleted exercises come back.
+
+**A check in the tool beats a careful eye:** a marker for "this is air" that landed on a line by accident emptied a whole body. The script now stops and names the marker.
+
 **Rounding twice is a bug:** 12,450.4 kg was first rounded to a quarter (12,450.5) and then to a whole number: 12,451. A test with an odd number found it; one with a neat number wouldn't have.
 
 **Concepts** (`docs/swift-concepts.md` §27–39): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves.

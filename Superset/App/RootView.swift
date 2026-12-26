@@ -28,7 +28,7 @@ struct RootView: View {
                 do {
                     try WorkoutExercise.upgradeOldSets(in: context)
                     try Exercise.upgradeOldNotes(in: context)
-                    try StarterExercises.addOnFirstLaunch(to: context)
+                    try StarterExercises.addNew(to: context)
                 } catch {
                     // Not marked as done, so the next launch tries again.
                     assertionFailure("Preparing the data failed: \(error)")

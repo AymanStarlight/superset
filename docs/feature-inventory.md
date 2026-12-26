@@ -19,7 +19,7 @@ Priorities: **P0** = needed to log a workout end-to-end · **P1** = makes it a r
 | Screen | Notes |
 |---|---|
 | Library | A–Z list with index scrubber, muscle-group filter chip ("Active filter: Chest"). |
-| Exercise detail | Illustration, description, "How to perform" numbered steps, Notes, Variations, Tags, Trends. **Built** (`ExerciseInfoPage`), from the chooser and from an exercise in a workout ([ADR 0016](decisions/0016-exercise-library.md)). **Not yet:** the Progress page with charts, texts for 32 of the 43 exercises, pictures for 34, and a longer list. |
+| Exercise detail | Illustration, description, "How to perform" numbered steps, Notes, Variations, Tags, Trends. **Built** (`ExerciseInfoPage`), from the chooser and from an exercise in a workout ([ADR 0016](decisions/0016-exercise-library.md)). **Not yet:** the Progress page with charts, and pictures for 17 of the 251 exercises. |
 | Notes | Per-exercise notes, shown while logging. **Built** (`NotesField`), for workouts too. |
 
 ## 3. Workouts & dashboard — P1

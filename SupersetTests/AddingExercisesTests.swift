@@ -40,7 +40,7 @@ struct AddingExercisesTests {
     @Test func starterExercisesSkipNamesThatExist() throws {
         _ = exercise("bench press")
         try StarterExercises.addMissing(to: context)
-        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == StarterExercises.all.count)
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == ExerciseLibrary.all.count)
     }
 
     @Test func starterExercisesAreOnlyAddedOnce() throws {
@@ -48,16 +48,47 @@ struct AddingExercisesTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        try StarterExercises.addOnFirstLaunch(to: context, defaults: defaults)
+        try StarterExercises.addNew(to: context, defaults: defaults)
         let plank = try #require(try context.fetch(FetchDescriptor<Exercise>()).first { $0.name == "Plank" })
         context.delete(plank)
-        try StarterExercises.addOnFirstLaunch(to: context, defaults: defaults)
+        try StarterExercises.addNew(to: context, defaults: defaults)
 
         #expect(try context.fetch(FetchDescriptor<Exercise>()).contains { $0.name == "Plank" } == false)
     }
 
+    @Test func anUpdateOnlyAddsWhatIsNew() throws {
+        let suite = "AddingExercisesTests-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        // An install with the first list, where someone deleted all but the squat.
+        defaults.set(true, forKey: "starterExercisesAdded")
+        _ = exercise("Squat")
+
+        try StarterExercises.addNew(to: context, defaults: defaults)
+        let names = try context.fetch(FetchDescriptor<Exercise>()).map(\.name)
+        #expect(names.contains("Hack squat"))
+        #expect(!names.contains("Bench press"))
+        #expect(names.count == ExerciseLibrary.all.filter { $0.version > 1 }.count + 1)
+    }
+
+    @Test func anUpdateCorrectsTheMuscles() throws {
+        let suite = "AddingExercisesTests-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(2, forKey: "starterExercisesVersion")
+        let hammer = Exercise(name: "Hammer curl", muscleGroups: [.biceps])
+        let own = Exercise(name: "Dead hang", muscleGroups: [.back], isCustom: true)
+        context.insert(hammer)
+        context.insert(own)
+
+        try StarterExercises.addNew(to: context, defaults: defaults)
+        #expect(hammer.muscleGroups == [.biceps, .forearms])
+        #expect(own.muscleGroups == [.back])
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).contains { $0.name == "Wrist curl" })
+    }
+
     @Test func starterExerciseNamesAreUnique() {
-        let names = StarterExercises.all.map { $0.name.lowercased() }
+        let names = ExerciseLibrary.all.map { $0.name.lowercased() }
         #expect(Set(names).count == names.count)
     }
 
