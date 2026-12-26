@@ -39,6 +39,8 @@ private struct PagePositionReader: UIViewRepresentable {
 
         private let position: PagePosition
         private var displayLink: CADisplayLink?
+        /// The page this is on, as its stack knows it.
+        private weak var page: UIViewController?
 
         init(position: PagePosition) {
             self.position = position
@@ -55,14 +57,16 @@ private struct PagePositionReader: UIViewRepresentable {
             displayLink = nil
 
             guard window != nil else {
-                // UIKit also takes a page out for a moment when another one covers it.
-                // Only reset once it's really gone.
-                Task { [weak self, position] in
+                // UIKit also takes a page out while another one covers it. Only reset once
+                // it has left the stack.
+                Task { [weak self, weak page, position] in
                     try? await Task.sleep(for: .milliseconds(50))
-                    if self?.window == nil { position.value = 0 }
+                    if self?.window == nil, page?.navigationController == nil { position.value = 0 }
                 }
                 return
             }
+            page = sequence(first: self as UIResponder, next: \.next)
+                .first { ($0 as? UIViewController)?.parent is UINavigationController } as? UIViewController
             let link = CADisplayLink(target: self, selector: #selector(readPosition(_:)))
             link.add(to: .main, forMode: .common)
             displayLink = link

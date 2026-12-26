@@ -39,6 +39,8 @@ struct WorkoutDetailView: View {
     /// Shared by the pushed pages: only one is ever open.
     @State private var pagePosition = PagePosition()
     @State private var pageAction = WorkoutTopBar.PageAction.none
+    /// The pages about an exercise, on top of either.
+    @State private var infos = InfoPages()
     @State private var menus = PopupMenuState()
     @State private var start = StartRequest()
     /// The row showing its swipe buttons.
@@ -66,6 +68,7 @@ struct WorkoutDetailView: View {
         self.onDelete = onDelete
         _session = State(initialValue: workout.sessions.first(where: \.isActive))
         _openExercise = State(initialValue: page.map(OpenExercise.init(logged:)))
+        _pageAction = State(initialValue: page == nil ? .none : .info)
     }
 
     var body: some View {
@@ -89,6 +92,8 @@ struct WorkoutDetailView: View {
                     page: pagePosition,
                     isPagePushed: isChoosingExercises || openExercise != nil,
                     pageAction: pageAction,
+                    infos: infos,
+                    selection: selection,
                     isInProgress: session != nil,
                     canStart: canStart && !workout.exercises.isEmpty,
                     canFinish: selection.canFinish,
@@ -96,7 +101,8 @@ struct WorkoutDetailView: View {
                     onSettings: openSettings,
                     onStart: { begin() },
                     onFinish: { finishStep = .choose },
-                    onDone: useSelection
+                    onDone: useSelection,
+                    onInfo: openInfo
                 )
             }
             .popupMenu($menus.menu)
@@ -149,7 +155,9 @@ struct WorkoutDetailView: View {
     }
 
     private func goBack() {
-        if isChoosingExercises {
+        if infos.top != nil {
+            infos.goBack()
+        } else if isChoosingExercises {
             isChoosingExercises = false
         } else if openExercise != nil {
             openExercise = nil
@@ -159,8 +167,13 @@ struct WorkoutDetailView: View {
     }
 
     private func open(_ exercise: OpenExercise) {
-        pageAction = .none
+        pageAction = .info
         openExercise = exercise
+    }
+
+    private func openInfo() {
+        guard let openExercise, let exercise = openExercise.exercise else { return }
+        infos.open(InfoPage(.info, exercise, place: openExercise))
     }
 
     private func openSettings() {
@@ -184,7 +197,13 @@ struct WorkoutDetailView: View {
     private func goToNext() {
         guard let next = session?.upNext(besides: openExercise?.logged) else { return }
         if let openExercise {
-            withAnimation(Theme.Motion.page) { openExercise.show(next) }
+            if infos.top != nil {
+                // Already the next one when the page about this one has slid away.
+                openExercise.show(next)
+                infos.close(downTo: 0)
+            } else {
+                withAnimation(Theme.Motion.page) { openExercise.show(next) }
+            }
         } else {
             open(OpenExercise(logged: next))
         }
@@ -282,10 +301,10 @@ struct WorkoutDetailView: View {
         .toolbarVisibility(.hidden, for: .navigationBar)
         .allowsSwipeBack()
         .navigationDestination(isPresented: $isChoosingExercises) {
-            AddExercisesPage(selection: selection, position: pagePosition)
+            AddExercisesPage(selection: selection, position: pagePosition, infos: infos)
         }
         .navigationDestination(item: $openExercise) { exercise in
-            ExercisePage(open: exercise, position: pagePosition, menus: menus, start: start)
+            ExercisePage(open: exercise, position: pagePosition, menus: menus, start: start, infos: infos)
         }
     }
 
@@ -407,14 +426,16 @@ struct WorkoutDetailView: View {
 /// The chooser, wired to a workout. A view of its own on purpose: SwiftUI rebuilds
 /// a navigation destination on every update, and a chooser made right there gets a
 /// new array and closure each time. That counts as a change and triggers the next
-/// update, which froze the app. This only holds the same three objects, so it stays equal.
+/// update, which froze the app. This only holds the same objects, so it stays equal.
 private struct AddExercisesPage: View {
     let selection: ExerciseSelection
     let position: PagePosition
+    let infos: InfoPages
 
     var body: some View {
-        ExerciseChooser(selection: selection)
+        ExerciseChooser(selection: selection) { infos.open(InfoPage(.info, $0)) }
             .reportsPosition(to: position)
+            .opensInfoPages(infos, selection: selection)
     }
 }
 

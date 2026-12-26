@@ -12,10 +12,12 @@ enum Icon {
     // Ours, drawn by design/icons/generate.py
     case check
     case close
+    case info
     /// `close` is the same arrow, pointing down.
     case nextAbove
     case nextBelow
     case nextForward
+    case notes
     case remove
     case replace
     case restTimer
@@ -46,9 +48,11 @@ enum Icon {
         switch self {
         case .check: Image(.iconCheck)
         case .close: Image(.iconClose)
+        case .info: Image(.iconInfo)
         case .nextAbove: Image(.iconArrowUp)
         case .nextBelow: Image(.iconClose)
         case .nextForward: Image(.iconArrowRight)
+        case .notes: Image(.iconPencil)
         case .remove: Image(.iconTrash)
         case .replace: Image(.iconReplace)
         case .restTimer: Image(.iconClock)

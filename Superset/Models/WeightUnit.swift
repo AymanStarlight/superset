@@ -18,11 +18,15 @@ nonisolated enum WeightUnit: String, CaseIterable {
 
     /// The number to show. Rounded, so 135 lb doesn't come back as 134.99999.
     func value(fromKg kg: Double) -> Double {
-        switch self {
-        case .kg: (kg * 4).rounded() / 4
-        case .lb: (kg / Self.kgPerPound * 2).rounded() / 2
+        let exact = exactValue(fromKg: kg)
+        return switch self {
+        case .kg: (exact * 4).rounded() / 4
+        case .lb: (exact * 2).rounded() / 2
         }
     }
+
+    /// For sums, which get their own rounding.
+    func exactValue(fromKg kg: Double) -> Double { self == .kg ? kg : kg / Self.kgPerPound }
 
     /// What to save for a number the user picked.
     func kg(from value: Double) -> Double { self == .kg ? value : value * Self.kgPerPound }

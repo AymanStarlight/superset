@@ -27,9 +27,7 @@ struct NotesField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-            Theme.Colors.borderSubtle
-                .frame(height: Theme.Size.border)
-                .padding(.horizontal, -Theme.Spacing.screenMargin)
+            PageDivider()
             // Not a growing `TextField`: that takes Return as "done", so there'd be no new lines.
             TextEditor(text: $text)
                 .textStyle(.body)

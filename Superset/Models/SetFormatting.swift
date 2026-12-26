@@ -16,6 +16,12 @@ enum SetFormatting {
         return "\(number(kg, in: unit)) \(unit.rawValue)"
     }
 
+    /// "12,450 kg": many sets together, so without decimals.
+    static func totalWeight(_ kg: Double, in unit: WeightUnit) -> String {
+        let value = unit.exactValue(fromKg: kg)
+        return "\(value.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en_US")))) \(unit.rawValue)"
+    }
+
     /// "10 reps", "1 rep".
     static func reps(_ reps: Int?) -> String? {
         guard let reps else { return nil }

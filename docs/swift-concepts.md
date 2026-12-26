@@ -489,3 +489,13 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Derive, don't synchronize.** The width, corners, fades and the page behind all follow from one number. Separate animations for each would drift apart as soon as you grab one.
 - **Move, don't lay out.** The page keeps its size; it's only shifted, faded and cut by a mask. The same as using `transform` and `opacity` in CSS instead of `top` and `height`.
 - **`updateProperties()`** in UIKit reruns when an `@Observable` value it read changes, much like an Angular `effect`.
+
+---
+
+## 39. Pages that open more of themselves (`InfoPages.swift`)
+
+- **`navigationDestination(item:)`** shows a page while a value isn't `nil`, like a modal with `*ngIf="selected"`. iOS sets it back to `nil` after a swipe back, so the state is always true to what's on screen.
+- **A page can declare itself as its next page.** Every info page has the same destination, one level deeper. They all read from one array: level 0 shows the first, level 1 the second. In Angular terms it's a recursive component with a shared store.
+- **A custom `Binding { … } set: { … }`** turns "the item at level 2" into something SwiftUI can read and clear, without storing it twice. Like a `computed` signal you can also write to.
+- **Things outside the page need to know it's still leaving.** When you go back, the page is closed at once in the data but takes a third of a second to slide out. The array keeps that one page, so the button in the top bar can leave together with it.
+- **Template images:** a picture without colors of its own, which takes the color of `foregroundStyle`. Like an SVG with `fill="currentColor"`.

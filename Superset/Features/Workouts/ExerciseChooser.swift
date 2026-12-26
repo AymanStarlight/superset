@@ -48,14 +48,16 @@ final class ExerciseSelection {
 
 struct ExerciseChooser: View {
     let selection: ExerciseSelection
+    let onOpen: (Exercise) -> Void
 
     /// Shows only exercises for these. Ticks on hidden exercises stay.
     @State private var muscles: Set<MuscleGroup>
     @State private var isChoosingMuscle = false
     @Query(filter: #Predicate<Exercise> { !$0.isArchived }) private var exercises: [Exercise]
 
-    init(selection: ExerciseSelection) {
+    init(selection: ExerciseSelection, onOpen: @escaping (Exercise) -> Void) {
         self.selection = selection
+        self.onOpen = onOpen
         _muscles = State(initialValue: selection.targets)
     }
 
@@ -69,21 +71,23 @@ struct ExerciseChooser: View {
                 // letter: `scrollTo` can't find a row inside a group that isn't built yet.
                 // That's why the gaps are padding below each item.
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    header.padding(.bottom, Theme.Spacing.xxxl).id(Self.top)
+                    header
+                        .padding(.trailing, Self.stripRoom)
+                        .padding(.bottom, Theme.Spacing.xxxl)
+                        .id(Self.top)
                     ForEach(sections, id: \.letter) { section in
                         letterTitle(section.letter)
+                            .padding(.trailing, Self.stripRoom)
                             .padding(.bottom, Theme.Spacing.xl + Theme.Spacing.xxs)
                             .id(section.letter)
                         ForEach(section.exercises) { exercise in
-                            row(exercise)
+                            ExerciseChoiceRow(exercise: exercise, selection: selection, trailingRoom: Self.stripRoom) { onOpen(exercise) }
                                 .padding(.bottom, exercise == section.exercises.last ? Theme.Spacing.xxxl : Theme.Spacing.lg)
                                 .id(exercise.id)
                         }
                     }
                 }
-                .padding(.leading, Theme.Spacing.screenMargin)
-                // Room for the letter strip.
-                .padding(.trailing, Theme.Spacing.screenMargin + Theme.Spacing.lg)
+                .padding(.horizontal, Theme.Spacing.screenMargin)
             }
             .scrollIndicators(.hidden)
             // Opens at the exercise being replaced. Making room for the top bar puts the
@@ -141,26 +145,9 @@ struct ExerciseChooser: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func row(_ exercise: Exercise) -> some View {
-        let isSelected = selection.exercises.contains(exercise)
-        // While adding, the tick already says so.
-        let isElsewhereInWorkout = selection.replacing != nil && exercise != selection.replacing
-            && selection.current.contains(exercise)
-
-        return Button { selection.pick(exercise) } label: {
-            ListRow(title: exercise.name, subtitle: isElsewhereInWorkout ? "In this workout" : nil) {
-                if selection.replacing == nil {
-                    RowCheckbox(isOn: isSelected)
-                } else {
-                    RowRadio(isOn: isSelected)
-                }
-            }
-        }
-        .buttonStyle(InstantButtonStyle())
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
     private static let top = "top"
+    /// For the letter strip. Inside the rows, so they light up from edge to edge.
+    private static let stripRoom = Theme.Spacing.lg
 
     /// All of them, or the ones that train any of `muscles`.
     static func exercises(_ exercises: [Exercise], for muscles: Set<MuscleGroup>) -> [Exercise] {
@@ -194,7 +181,7 @@ struct ExerciseChooser: View {
 
 #Preview {
     NavigationStack {
-        ExerciseChooser(selection: ExerciseSelection())
+        ExerciseChooser(selection: ExerciseSelection()) { _ in }
     }
     .modelContainer(PreviewData.makeContainer())
     .preferredColorScheme(.dark)

@@ -233,6 +233,12 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **The feedback loop lives in the repo:** build, test, preview, record and install are scripts in `scripts/`, and the rules for working here are in `AGENTS.md`. Before, they sat in one AI session and were gone with it. A plain script beats a plugin here: every agent can run a command, and Xcode's 54 tools don't have to be explained to each one.
 
-**Concepts** (`docs/swift-concepts.md` §27–38): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
+**Pages about an exercise:** opened from the list or from a workout, and a variation opens another one ([ADR 0016](decisions/0016-exercise-library.md)). The drawings are outlines only, so a script fills in the body: thicken the lines until the gaps close, pour paint in from the corner, and what stays dry is the body. Good case-study material: the same drawing before and after.
+
+**Look at the picture, not at its name:** the drawing called "bench press" shows an incline bench. Checking every file by eye on one overview sheet took a minute.
+
+**Rounding twice is a bug:** 12,450.4 kg was first rounded to a quarter (12,450.5) and then to a whole number: 12,451. A test with an odd number found it; one with a neat number wouldn't have.
+
+**Concepts** (`docs/swift-concepts.md` §27–39): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves.
 
 **In my own words:** _(Ayman)_

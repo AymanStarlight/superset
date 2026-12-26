@@ -40,6 +40,16 @@ struct PageTitle: View {
     }
 }
 
+/// A line from edge to edge between the parts of a page.
+struct PageDivider: View {
+    var body: some View {
+        Theme.Colors.borderSubtle
+            .frame(height: Theme.Size.border)
+            .padding(.horizontal, -Theme.Spacing.screenMargin)
+            .accessibilityHidden(true)
+    }
+}
+
 extension View {
     /// Goes on each page under the bar: keeps content below it, and hides what
     /// scrolls behind it. The title is part of the page, so it moves along with it.

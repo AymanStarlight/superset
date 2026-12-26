@@ -95,7 +95,7 @@ private struct RestQuestionModifier: ViewModifier {
     }
 }
 
-private struct RestPicker: View {
+struct RestPicker: View {
     let name: String
     @State var seconds: Int
     let onPick: (Int) -> Void

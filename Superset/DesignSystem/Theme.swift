@@ -60,6 +60,8 @@ enum Theme {
         static let borderSubtle = Palette.gray800
         static let borderStrong = Palette.gray600
         static let separator = Palette.gray700
+        /// The body in a picture of an exercise, behind its lines.
+        static let figure = Palette.gray700
 
         // Accent
         static let accent = Palette.white
@@ -231,6 +233,7 @@ enum Theme {
         static let wheelNumber: CGFloat = 90
         static let switchWidth: CGFloat = 57
         static let switchHeight: CGFloat = 32
+        static let stepNumber: CGFloat = 34
         static let border: CGFloat = 1
     }
 

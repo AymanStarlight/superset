@@ -92,6 +92,7 @@ struct ExercisePage: View {
     let position: PagePosition
     let menus: PopupMenuState
     let start: StartRequest
+    let infos: InfoPages
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var height: CGFloat = 0
     /// The exercise whose title has scrolled away. Its step, so that the next exercise
@@ -100,7 +101,7 @@ struct ExercisePage: View {
 
     private var smallTitle: String? {
         guard stepWithoutTitle == open.step else { return nil }
-        return (open.logged?.exercise ?? open.planned?.exercise)?.name
+        return open.exercise?.name
     }
 
     var body: some View {
@@ -122,6 +123,7 @@ struct ExercisePage: View {
         .containerBackground(Theme.Colors.canvas, for: .navigation)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .reportsPosition(to: position)
+        .opensInfoPages(infos)
         // A running workout reopens right here.
         .allowsSwipeBack()
     }
@@ -264,23 +266,12 @@ extension SessionExercise {
     }
 }
 
-/// The exercise's own notes: the same ones in the plan, in every session and in other plans.
-private struct ExerciseNotes: View {
-    @Bindable var exercise: Exercise
-
-    var body: some View {
-        NotesField(label: "Exercise notes", text: $exercise.notes) {
-            exercise.modelContext?.saveNow()
-        }
-    }
-}
-
 #Preview("In progress") {
     let container = PreviewData.makeContainer()
     let session = PreviewData.activeSession(in: container.mainContext)
     ExercisePage(
         open: OpenExercise(logged: session.orderedExercises[0]),
-        position: PagePosition(), menus: PopupMenuState(), start: StartRequest()
+        position: PagePosition(), menus: PopupMenuState(), start: StartRequest(), infos: InfoPages()
     )
     .modelContainer(container)
     .preferredColorScheme(.dark)

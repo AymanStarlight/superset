@@ -3,15 +3,15 @@
 //  Superset
 //
 //  One top bar for the workout sheet and the pages pushed inside it. It stays put
-//  while they slide: the arrow turns, the workout's own buttons leave, and Done
-//  arrives with the exercise chooser.
+//  while they slide: the arrow turns, the workout's own buttons leave, and the
+//  button of the new page arrives with it.
 //
 
 import SwiftUI
 
 struct WorkoutTopBar: View {
     /// The button that belongs to a page.
-    enum PageAction { case none, done }
+    enum PageAction { case none, done, info }
 
     private nonisolated static let space = "topBar"
 
@@ -20,6 +20,9 @@ struct WorkoutTopBar: View {
     let isPagePushed: Bool
     /// Stays while the page slides out.
     let pageAction: PageAction
+    /// On top of that page.
+    let infos: InfoPages
+    let selection: ExerciseSelection
     let isInProgress: Bool
     let canStart: Bool
     let canFinish: Bool
@@ -29,22 +32,23 @@ struct WorkoutTopBar: View {
     let onStart: () -> Void
     let onFinish: () -> Void
     let onDone: () -> Void
+    let onInfo: () -> Void
 
     @State private var width: CGFloat = 0
 
     /// How the workout's buttons look right now. They shrink toward the middle of
     /// the screen as a page comes in, and grow back out of it.
-    private var buttonsLook: (scale: CGFloat, opacity: CGFloat) {
+    private func look(covered: CGFloat) -> (scale: CGFloat, opacity: CGFloat) {
         // Powers below 1 keep the buttons visible until the page has almost
         // settled, so both take equally long. On a swipe back it's the reverse:
         // they show up as soon as the finger moves.
-        return (pow(1 - page.value, 0.6), pow(1 - page.value, 0.5))
+        return (pow(1 - covered, 0.6), pow(1 - covered, 0.5))
     }
 
     var body: some View {
         // Follows the page itself rather than a timer, so it's always in step.
         let progress = page.value
-        let buttons = buttonsLook
+        let buttons = look(covered: progress)
 
         HStack {
             CircleIconButton(
@@ -66,19 +70,40 @@ struct WorkoutTopBar: View {
                     .opacity(buttons.opacity)
                     .allowsHitTesting(!isPagePushed)
                     .accessibilityHidden(isPagePushed)
-                Button("Done", action: onDone)
-                    .buttonStyle(PillButtonStyle(prominence: .primary))
-                    .disabled(!canFinish)
-                    .offset(x: width * (1 - progress))
-                    .opacity(pageAction == .done ? 1 : 0)
-                    .allowsHitTesting(isPagePushed && pageAction == .done)
-                    .accessibilityHidden(!isPagePushed || pageAction != .done)
+                pageButton
+                    .modifier(PageButtonPlace(
+                        progress: progress, look: look(covered: infos.covered(at: 0)), width: width,
+                        isActive: isPagePushed && infos.top == nil && pageAction != .none
+                    ))
+                if pageAction == .done {
+                    ForEach(Array(infos.pages.enumerated()), id: \.element) { level, info in
+                        if info.content == .info {
+                            InfoPageButton(page: info, selection: selection, onDone: infos.goBack)
+                                .modifier(PageButtonPlace(
+                                    progress: info.position.value, look: look(covered: infos.covered(at: level + 1)),
+                                    width: width, isActive: infos.top === info
+                                ))
+                        }
+                    }
+                }
             }
         }
         .padding(.horizontal, Theme.Spacing.screenMargin)
         .padding(.top, Theme.Spacing.xl + Theme.Spacing.xxs)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .coordinateSpace(.named(Self.space))
+    }
+
+    @ViewBuilder private var pageButton: some View {
+        switch pageAction {
+        case .none: EmptyView()
+        case .done:
+            Button("Done", action: onDone)
+                .buttonStyle(PillButtonStyle(prominence: .primary))
+                .disabled(!canFinish)
+        case .info:
+            CircleIconButton(icon: .info, label: "About this exercise", iconFont: .title2, action: onInfo)
+        }
     }
 
     private var workoutButtons: some View {
@@ -93,5 +118,22 @@ struct WorkoutTopBar: View {
                     .disabled(!canStart)
             }
         }
+    }
+}
+
+/// A page's button slides in along with it, and shrinks away under the next page's.
+private struct PageButtonPlace: ViewModifier {
+    let progress: CGFloat
+    let look: (scale: CGFloat, opacity: CGFloat)
+    let width: CGFloat
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(look.scale)
+            .opacity(look.opacity)
+            .offset(x: width * (1 - progress))
+            .allowsHitTesting(isActive)
+            .accessibilityHidden(!isActive)
     }
 }

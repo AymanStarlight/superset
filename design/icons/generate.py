@@ -113,6 +113,8 @@ ICONS = {
     ], 0.87),
     "icon.check": ([line(-40, 2, -13, 29), line(-13, 29, 40, -29)], 1),
     "icon.clock": ([ring(46), line(0, 1, 0, -28), line(0, 1, 20, 11)], 0.87),
+    # The dot is a line that goes nowhere: only its round ends.
+    "icon.info": ([ring(46), line(0, -2, 0, 21), line(0, -20, 0, -19.9)], 0.87),
     "icon.close": ([line(*stroke) for stroke in ARROW], 1.3),
     "icon.sliders": ([
         line(-40, -20, -14, -20), line(-14, -36, -14, -4), line(6, -20, 40, -20),
@@ -124,6 +126,11 @@ ICONS = {
     "icon.replace": ([
         line(-23, -22.7, 41, -22.7, flat_start=True), line(22.3, -41.4, 41, -22.7), line(41, -22.7, 22.3, -4),
         line(23, 22.7, -41, 22.7, flat_start=True), line(-22.3, 4, -41, 22.7), line(-41, 22.7, -22.3, 41.4),
+    ], 0.87),
+    # An outlined pencil, pointing down to the left.
+    "icon.pencil": ([
+        line(-40.8, 40.8, -34.85, 14.45), line(-34.85, 14.45, 17.85, -38.25), line(17.85, -38.25, 38.25, -17.85),
+        line(38.25, -17.85, -14.45, 34.85), line(-14.45, 34.85, -40.8, 40.8),
     ], 0.87),
     "icon.superset.off": (HALVES, 1),
     "icon.superset.on": (HALVES + [line(0, -23, 0, 23)], 1),
