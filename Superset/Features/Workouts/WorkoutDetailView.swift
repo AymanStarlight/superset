@@ -2,9 +2,9 @@
 //  WorkoutDetailView.swift
 //  Superset
 //
-//  A workout, as a sheet: first its plan, with a Start button, then the session
-//  in progress. Starting changes what the sheet shows; the sheet itself stays
-//  (ADR 0009). Tapping an exercise pushes a page with its sets.
+//  A workout, on a panel: first its plan, with a Start button, then the session
+//  in progress. Starting changes what the panel shows; the panel itself stays
+//  (ADR 0009), and from then on it folds into a bar (ADR 0015). Tapping an exercise pushes a page with its sets.
 //
 
 import SwiftData
@@ -14,18 +14,19 @@ struct WorkoutDetailView: View {
     let workout: Workout
     /// False while another workout is in progress.
     let canStart: Bool
+    /// What this is on.
+    let panel: DockPanelMotion
     /// Called when the page changes: the exercise that's open, or nil for the list.
     let onPageChange: (SessionExercise?) -> Void
-    /// Ending is the caller's job: the sheet shows the session until it has closed.
+    /// Ending is the caller's job: the panel shows the session until it has closed.
     let onEnd: (Session, FinishChoice) -> Void
     /// So is deleting the workout, for the same reason.
     let onDelete: () -> Void
-    /// Shared with the page behind this sheet.
+    /// Shared with the page behind this panel.
     let settingsOpenness: SheetOpenness
 
     /// The workout in progress. nil shows the plan.
     @State private var session: Session?
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.restSetting) private var rest
     @State private var isInSettings = false
     /// Confirmed in the settings; passed on once those have closed.
@@ -50,7 +51,7 @@ struct WorkoutDetailView: View {
 
     /// `page` opens a running workout on one of its exercises.
     init(
-        workout: Workout, canStart: Bool = true, page: SessionExercise? = nil,
+        workout: Workout, canStart: Bool = true, page: SessionExercise? = nil, panel: DockPanelMotion,
         settingsOpenness: SheetOpenness = SheetOpenness(),
         onPageChange: @escaping (SessionExercise?) -> Void = { _ in },
         onEnd: @escaping (Session, FinishChoice) -> Void,
@@ -58,6 +59,7 @@ struct WorkoutDetailView: View {
     ) {
         self.workout = workout
         self.canStart = canStart
+        self.panel = panel
         self.settingsOpenness = settingsOpenness
         self.onPageChange = onPageChange
         self.onEnd = onEnd
@@ -67,7 +69,7 @@ struct WorkoutDetailView: View {
     }
 
     var body: some View {
-        // The stack is inside the sheet's chrome, so the grabber stays put while
+        // The stack is inside the panel's chrome, so the top bar stays put while
         // the chooser slides in.
         NavigationStack { content }
             // Outside the stack, so the bar stays put while pages slide.
@@ -97,10 +99,9 @@ struct WorkoutDetailView: View {
                     onDone: useSelection
                 )
             }
-            .stackedSheet(behind: settingsOpenness)
             .popupMenu($menus.menu)
             .freshSheet(isPresented: $isInSettings, onDismiss: { if isDeleting { onDelete() } }) {
-                WorkoutSettingsView(workout: workout, isOnSheet: true) {
+                WorkoutSettingsView(workout: workout) {
                     isDeleting = true
                     isInSettings = false
                 }
@@ -144,7 +145,7 @@ struct WorkoutDetailView: View {
             }
             .onChange(of: openExercise?.logged?.persistentModelID, initial: true) { onPageChange(openExercise?.logged) }
             // Pulling down while choosing would close the workout and lose what was picked.
-            .interactiveDismissDisabled(isChoosingExercises)
+            .onChange(of: isChoosingExercises) { panel.isLocked = isChoosingExercises }
     }
 
     private func goBack() {
@@ -153,7 +154,7 @@ struct WorkoutDetailView: View {
         } else if openExercise != nil {
             openExercise = nil
         } else {
-            dismiss()
+            panel.close()
         }
     }
 
@@ -421,10 +422,10 @@ private struct AddExercisesPage: View {
     let container = PreviewData.makeContainer()
     let workout = try! container.mainContext.fetch(FetchDescriptor<Workout>()).first!
 
-    Color.clear
-        .sheet(isPresented: .constant(true)) {
-            WorkoutDetailView(workout: workout, onEnd: { _, _ in }, onDelete: {})
-        }
+    WorkoutDetailView(
+        workout: workout, panel: DockPanelMotion(openness: SheetOpenness()), onEnd: { _, _ in }, onDelete: {}
+    )
+        .background(Theme.Colors.canvas)
         .modelContainer(container)
         .preferredColorScheme(.dark)
 }

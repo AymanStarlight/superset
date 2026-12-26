@@ -480,3 +480,12 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **`async let` runs two things side by side.** `await` on both afterwards is `Promise.all`. If the surrounding task is cancelled, so are they.
 - **What runs may go on, what doesn't may not start.** In the background iOS lets an app continue audio, but not begin it on a locked phone. So we open it while the app is in front and play silence until it's needed.
 - **An old C function can do what the new API can't.** `AudioServicesPlaySystemSound` vibrates in the background, Core Haptics doesn't. Its completion handler runs on another thread, so in our MainActor-by-default project the closure is marked `@Sendable`; otherwise Swift assumes the main thread and the app crashes.
+
+## 38. Springs and one number (`DockPanelMotion.swift`, `DockPanel.swift`)
+
+- **A spring isn't a duration.** A curve plays from A to B in a fixed time. A spring only knows where it is, how fast it's going and where it should be. So it can start at the finger's speed, and change its goal halfway without a jump. CSS `transition` is the first kind; Framer Motion's `spring` is the second.
+- **`Spring(duration:bounce:)`** says it the way designers do: how quick it feels, and how far it goes past the end. `0` stops exactly, `0.14` is a small settle. More soon looks like a toy.
+- **`withAnimation` or your own frames?** Normally `withAnimation`. But then SwiftUI knows the position in between and you don't, so you can't catch it. Here a `CADisplayLink` (`requestAnimationFrame` in the browser) asks `Spring.update` for the next position before every frame.
+- **Derive, don't synchronize.** The width, corners, fades and the page behind all follow from one number. Separate animations for each would drift apart as soon as you grab one.
+- **Move, don't lay out.** The page keeps its size; it's only shifted, faded and cut by a mask. The same as using `transform` and `opacity` in CSS instead of `top` and `height`.
+- **`updateProperties()`** in UIKit reruns when an `@Observable` value it read changes, much like an Angular `effect`.

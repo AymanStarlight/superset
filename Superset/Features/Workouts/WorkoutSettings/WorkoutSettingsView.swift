@@ -21,8 +21,6 @@ final class WorkoutSettings {
 /// A sheet of its own, both from a card and from inside the workout.
 struct WorkoutSettingsView: View {
     let workout: Workout
-    /// Opened from inside the workout, so on top of its sheet.
-    var isOnSheet = false
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -33,7 +31,7 @@ struct WorkoutSettingsView: View {
     var body: some View {
         NavigationStack { WorkoutSettingsPage(workout: workout, settings: settings, onDelete: onDelete) }
             .overlay(alignment: .top) { topBar }
-            .stackedSheet(isOnSheet: isOnSheet)
+            .stackedSheet()
             .onChange(of: settings.edit?.part) { _, part in if let part { showsUpdate = part == .targets } }
     }
 

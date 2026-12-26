@@ -22,6 +22,7 @@ Lightweight ADRs (Architecture Decision Records). Each one is a short file expla
 | [0012](0012-schedule-streak-and-cooldown.md) | Schedule, streak and cooldown | 📱 UI | Accepted |
 | [0013](0013-settings-and-rest-length.md) | App settings, and whose rest length counts | 🗄️ Data | Accepted |
 | [0014](0014-rest-sound.md) | The sound at the end of a rest | 🎨 Design | Accepted |
+| [0015](0015-panel-that-folds-into-a-bar.md) | Our own panel for the workout, which folds into a bar | 🎨 Design · 📱 UI | Accepted |
 
 ## Template
 

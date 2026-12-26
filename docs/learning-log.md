@@ -229,6 +229,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Decision:** one sheet for plan and session ([ADR 0009](decisions/0009-one-sheet-for-plan-and-session.md)), replacing ADR 0007. Good case-study material: why the first design was right for the code but wrong for the person using it.
 
-**Concepts** (`docs/swift-concepts.md` §27–36): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
+**Third time right:** the workout now folds into its bar and follows the finger, like the player in Apple Music ([ADR 0015](decisions/0015-panel-that-folds-into-a-bar.md)). Two attempts with iOS's own sheet went in the bin: moving it ourselves flashed, and letting a swipe act as a tap felt late. The first looked fine in slow test drags, so test gestures the way people make them: fast, short, and twice in a row. Good case-study material: the same gesture in three versions.
+
+**Concepts** (`docs/swift-concepts.md` §27–38): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
 
 **In my own words:** _(Ayman)_

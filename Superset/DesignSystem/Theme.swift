@@ -248,6 +248,11 @@ enum Theme {
         /// Bottom sheets. iOS uses 0.344 for its own (read from a running one on 27.2),
         /// but ours travel a much shorter way, so that felt slow.
         static let sheet = Spring(duration: 0.2, bounce: 0)
+        /// The workout panel. It travels the whole screen, so it takes its time and arrives
+        /// softly. Into the bar it's a bit bouncier: something small clicks into place.
+        static let panelOpen = Spring(duration: 0.45, bounce: 0.08)
+        static let panelDock = Spring(duration: 0.42, bounce: 0.14)
+        static let panelAway = Spring(duration: 0.4, bounce: 0)
         /// One sheet making way for the next. Quicker, because there are two slides in a row.
         static let sheetSwap = Spring(duration: 0.15, bounce: 0)
         /// How long the number wheel runs on after a flick, in seconds: every time this
