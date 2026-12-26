@@ -231,6 +231,8 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Third time right:** the workout now folds into its bar and follows the finger, like the player in Apple Music ([ADR 0015](decisions/0015-panel-that-folds-into-a-bar.md)). Two attempts with iOS's own sheet went in the bin: moving it ourselves flashed, and letting a swipe act as a tap felt late. The first looked fine in slow test drags, so test gestures the way people make them: fast, short, and twice in a row. Good case-study material: the same gesture in three versions.
 
+**The feedback loop lives in the repo:** build, test, preview, record and install are scripts in `scripts/`, and the rules for working here are in `AGENTS.md`. Before, they sat in one AI session and were gone with it. A plain script beats a plugin here: every agent can run a command, and Xcode's 54 tools don't have to be explained to each one.
+
 **Concepts** (`docs/swift-concepts.md` §27–38): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops.
 
 **In my own words:** _(Ayman)_

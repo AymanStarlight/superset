@@ -14,5 +14,5 @@ DerivedData/
 .build/
 .swiftpm/
 
-# Dropset reference screenshots: local only, never shipped (CLAUDE.md)
+# Dropset reference screenshots: local only, never shipped (AGENTS.md)
 design/reference/
