@@ -45,6 +45,25 @@ enum PreviewData {
         seed(context)
     }
 
+    /// One set a week up to today, slowly getting better with some worse days in between.
+    static func logProgress(of exercise: Exercise, times: Int, hasWeight: Bool = true, in context: ModelContext) {
+        for index in 0..<times {
+            let date = Date.now.addingTimeInterval(Double(index - times + 1) * 7 * 86_400 - 3_600)
+            let session = Session(title: "Push day", startedAt: date)
+            context.insert(session)
+            let entry = SessionExercise(order: 0)
+            context.insert(entry)
+            entry.exercise = exercise
+            entry.session = session
+            let weight = 60 + Double(index) * 0.6 + Double(index * 7 % 5) * 2.5
+            let set = SetEntry(order: 0, weightKg: hasWeight ? (weight / 2.5).rounded() * 2.5 : nil, reps: 5 + index * 3 % 6)
+            context.insert(set)
+            set.sessionExercise = entry
+            set.setCompleted(true, at: date)
+            session.endedAt = date.addingTimeInterval(1_800)
+        }
+    }
+
     private static func pushDay(in context: ModelContext) -> Workout {
         guard let workout = try? context.fetch(FetchDescriptor<Workout>()).first else {
             fatalError("Preview data has no plan")

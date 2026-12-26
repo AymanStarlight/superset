@@ -211,6 +211,7 @@ enum Theme {
         static let row: CGFloat = 16
         static let card: CGFloat = 20
         static let menu: CGFloat = 24
+        static let chart: CGFloat = 28
         /// Full-height and bottom sheets. The page card behind uses it too, scaled to 90%.
         static let sheetFull: CGFloat = 32
         // Pills: use `Capsule()` rather than a large radius.
@@ -223,6 +224,8 @@ enum Theme {
         static let pillHeight: CGFloat = 46
         static let chipHeight: CGFloat = 48
         static let searchField: CGFloat = 50
+        static let dropdown: CGFloat = 40
+        static let chart: CGFloat = 405
         static let menuWidth: CGFloat = 240
         static let menuRow: CGFloat = 53
         /// The number picker: the window onto its wheel, one number on it, and a key.

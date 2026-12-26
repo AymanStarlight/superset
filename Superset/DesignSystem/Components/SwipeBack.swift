@@ -55,6 +55,7 @@ private final class SwipeBackRules: NSObject, UIGestureRecognizerDelegate {
     /// also means that nothing there has to wait for it.
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard let stack else { return false }
+        if touch.view is TouchSurface.TouchView, gesture === stack.interactiveContentPopGestureRecognizer { return false }
         finger = touch
         start = touch.location(in: stack.view)
         return stack.viewControllers.count > 1 && stack.transitionCoordinator == nil

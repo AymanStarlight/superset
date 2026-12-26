@@ -249,6 +249,12 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Rounding twice is a bug:** 12,450.4 kg was first rounded to a quarter (12,450.5) and then to a whole number: 12,451. A test with an odd number found it; one with a neat number wouldn't have.
 
-**Concepts** (`docs/swift-concepts.md` §27–40): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves.
+**A chart for one exercise:** the best set of every day. Ayman cut the reference app's four metrics down to two: heaviest weight (what I lifted) and 1 rep max (what those reps suggest I could lift once, by the Epley formula). The second shows progress when the reps go up but the weight doesn't. Good case-study material: leaving out what doesn't help, with a reason.
+
+**A finger isn't an animation:** the first version animated the dot from one day to the next. In the recording it floated beside the line and the line flashed. Under a finger, things should just be where they belong; only the card's coming and going is animated.
+
+**Perfect test drags hide problems, again:** sliding over the chart worked in my straight test lines, but Ayman's thumb drifted a little up or down and scrolling took the finger away. The chart now holds on to it once you've clearly started. Test drags should wobble.
+
+**Concepts** (`docs/swift-concepts.md` §27–41): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves, charts.
 
 **In my own words:** _(Ayman)_

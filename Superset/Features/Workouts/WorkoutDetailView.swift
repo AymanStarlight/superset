@@ -78,6 +78,8 @@ struct WorkoutDetailView: View {
         NavigationStack { content }
             // Outside the stack, so the bar stays put while pages slide.
             .overlay(alignment: .bottom) { sessionBar }
+            // For the pages inside that open a menu.
+            .environment(menus)
             .environment(\.sessionBarHeight, showsSessionBar ? sessionBarHeight : 0)
             // The bar stays at the bottom instead of riding up on the keyboard.
             .ignoresSafeArea(.keyboard, edges: .bottom)

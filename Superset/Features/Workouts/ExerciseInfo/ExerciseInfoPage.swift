@@ -118,6 +118,10 @@ struct ExerciseInfoPage: View {
     private var trends: some View {
         let totals = exercise.totals
         return section("Trends") {
+            row("Progress", "View back your logs so far", icon: .progress) {
+                onOpen(InfoPage(.progress, exercise))
+            }
+            .padding(.vertical, -Self.rowGap / 2)
             VStack(spacing: Theme.Spacing.sm) {
                 total("Times logged", totals.timesLogged.formatted())
                 total("Weight lifted", SetFormatting.totalWeight(totals.weightKg, in: unit))

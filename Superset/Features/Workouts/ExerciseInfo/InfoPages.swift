@@ -11,7 +11,7 @@ import SwiftUI
 /// One page about an exercise.
 @Observable
 final class InfoPage {
-    enum Content { case info, notes }
+    enum Content { case info, notes, progress }
 
     let content: Content
     let exercise: Exercise
@@ -87,6 +87,7 @@ private struct InfoPageView: View {
             switch page.content {
             case .info: ExerciseInfoPage(page: page, selection: selection) { pages.open($0) }
             case .notes: ExerciseNotesPage(exercise: page.exercise)
+            case .progress: ExerciseProgressPage(exercise: page.exercise)
             }
         }
         .leavesRoomForTopBar()

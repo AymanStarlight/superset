@@ -20,6 +20,7 @@ enum Icon {
     case nextBelow
     case nextForward
     case notes
+    case progress
     case remove
     case replace
     case restTimer
@@ -57,6 +58,7 @@ enum Icon {
         case .nextBelow: Image(.iconClose)
         case .nextForward: Image(.iconArrowRight)
         case .notes: Image(.iconPencil)
+        case .progress: Image(.iconBars)
         case .remove: Image(.iconTrash)
         case .replace: Image(.iconReplace)
         case .restTimer: Image(.iconClock)

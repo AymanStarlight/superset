@@ -108,6 +108,7 @@ ICONS = {
     "icon.arrow.right": ([line(y1, x1, y2, x2) for x1, y1, x2, y2 in ARROW], 1.3),
     "icon.arrow.up": ([line(x1, -y1, x2, -y2) for x1, y1, x2, y2 in ARROW], 1.3),
     # The two halves of the box overlap a little, so no seam shows.
+    "icon.bars": ([line(-30, 38, -30, 4), line(0, 38, 0, -45), line(30, 38, 30, -16)], 1),
     "icon.calendar": ([
         bracket(38, -32, 7, 10), bracket(38, 42, 3, 10), line(-38, -7, 38, -7),
         line(-17, -44, -17, -22), line(17, -44, 17, -22),

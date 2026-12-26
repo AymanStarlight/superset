@@ -509,3 +509,15 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **`@FocusState`** is a two-way signal: set it to `true` and the keyboard comes, and it turns `false` when the keyboard leaves by itself. That's how the field knows to go back up. iOS can restore focus after a page closes without telling it, so clear it before opening one.
 - **Move the content, not the scroll view.** A scroll view cuts off what's outside its own box, like `overflow: hidden`. Moving the box hid the search field above it; moving what's inside shows it.
 - **Base class or protocol?** The drag at the top is a UIKit class that two gestures subclass. UIKit is built on overriding, so that fits there. In SwiftUI we'd compose modifiers instead.
+
+---
+
+## 41. A chart you can touch (`LineChart.swift`, `TouchSurface.swift`)
+
+- **Swift Charts is declarative.** You list marks (`LineMark`, `PointMark`, `RuleMark`) with data values, and the scales turn them into places on screen. Like Recharts or Vega-Lite, not like drawing with D3.
+- **`chartXScale(domain:)`** is what the axis runs from and to. Points outside it are still drawn, so one point from before the start lets the line come in from the side.
+- **A generic view with a slot:** `LineChart<Card: View>` doesn't know what's on the card; the page passes it in. Angular's `ng-content`, or a render prop in React. A type nested inside it would belong to one specific `LineChart<…>`, so `ChartPoint` stands on its own.
+- **`transaction { $0.animation = nil }`** switches animation off for one part, while everything around it still animates. Like `transition: none` on one child.
+- **Who gets the finger?** SwiftUI's drag gesture would fight with scrolling and closing the sheet. A plain UIKit view just reports touches, and is told `touchesCancelled` when a scroll takes over (`pointercancel` in the browser). That alone wasn't enough: a small move up or down lost the finger. A gesture recognizer of our own (`KeepFinger`) now claims it after a short hold or a move sideways, and scrolling waits for that answer. It's `setPointerCapture`, with a decision first.
+- **`AnyLayout`** switches between a row and a column without making new views, so nothing loses its state. Like changing `flex-direction`.
+- **`@ScaledMetric`** reads the text size of the view it's declared in. A limit set inside `body` comes too late for it, so the limit goes on from outside.
