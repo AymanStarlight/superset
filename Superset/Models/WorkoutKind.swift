@@ -9,7 +9,7 @@
 import Foundation
 
 nonisolated enum WorkoutKind: String, Codable, CaseIterable {
-    case custom, push, pull, fullBody, upperBody, legs, glutes, back, chest, shoulders, biceps, triceps, core, cardio
+    case custom, push, pull, fullBody, upperBody, legs, glutes, back, chest, shoulders, biceps, triceps, forearms, core, cardio
 
     var name: String {
         switch self {
@@ -25,6 +25,7 @@ nonisolated enum WorkoutKind: String, Codable, CaseIterable {
         case .shoulders: "Shoulders"
         case .biceps: "Biceps"
         case .triceps: "Triceps"
+        case .forearms: "Forearms"
         case .core: "Core"
         case .cardio: "Cardio"
         }
@@ -46,6 +47,7 @@ nonisolated enum WorkoutKind: String, Codable, CaseIterable {
         case .shoulders: "Deltoids, rotator and traps"
         case .biceps: "Front of upper arm"
         case .triceps: "Back of upper arm"
+        case .forearms: "Lower arm and grip"
         case .core: "Abdominal and lower back"
         case .cardio: "Cardiovascular system"
         }
@@ -57,7 +59,7 @@ nonisolated enum WorkoutKind: String, Codable, CaseIterable {
         case .custom, .fullBody: []
         case .push: [.chest, .shoulders, .triceps]
         case .pull: [.back, .biceps]
-        case .upperBody: [.chest, .back, .shoulders, .biceps, .triceps]
+        case .upperBody: [.chest, .back, .shoulders, .biceps, .triceps, .forearms]
         case .legs: [.legs, .glutes]
         case .glutes: [.glutes]
         case .back: [.back]
@@ -65,6 +67,7 @@ nonisolated enum WorkoutKind: String, Codable, CaseIterable {
         case .shoulders: [.shoulders]
         case .biceps: [.biceps]
         case .triceps: [.triceps]
+        case .forearms: [.forearms]
         case .core: [.core]
         case .cardio: [.cardio]
         }

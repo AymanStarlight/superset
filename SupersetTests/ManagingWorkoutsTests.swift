@@ -114,6 +114,7 @@ struct ManagingWorkoutsTests {
     @Test func musclesTurnIntoTypes() {
         #expect(WorkoutKind.matching([]) == [])
         #expect(WorkoutKind.matching([.triceps, .chest, .shoulders]) == [.push])
+        #expect(WorkoutKind.matching([.forearms]) == [.forearms])
         #expect(WorkoutKind.matching([.chest, .glutes]) == [.glutes, .chest])
         #expect([WorkoutKind.fullBody, .chest].muscles == [])
     }
