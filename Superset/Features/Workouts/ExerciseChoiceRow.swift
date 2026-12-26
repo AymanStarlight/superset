@@ -13,6 +13,9 @@ struct ExerciseChoiceRow: View {
     var relatedTo: Exercise?
     /// nil when there's nothing to choose: then it only opens.
     let selection: ExerciseSelection?
+    /// The space to the next row. Half of it is part of this one, so there's more to tap and
+    /// to light up.
+    let gap: CGFloat
     /// Room inside the row for something at the edge of the screen.
     var trailingRoom: CGFloat = 0
     let onOpen: () -> Void
@@ -55,7 +58,7 @@ struct ExerciseChoiceRow: View {
         .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
         // The gap to the name and the screen's margin tick too: easier to hit.
         .padding(.trailing, Theme.Spacing.sm)
-        .padding(.vertical, Theme.Spacing.xs)
+        .padding(.vertical, Theme.Spacing.xs + gap / 2)
         .padding(.leading, Theme.Spacing.screenMargin)
         .contentShape(.rect)
         .padding(.leading, -Theme.Spacing.screenMargin)
@@ -79,7 +82,7 @@ struct ExerciseChoiceRow: View {
         }
         .padding(.leading, selection == nil ? 0 : Theme.Spacing.xxs)
         .frame(minHeight: Theme.Size.iconButton)
-        .padding(.vertical, Theme.Spacing.xs)
+        .padding(.vertical, Theme.Spacing.xs + gap / 2)
         .contentShape(.rect)
     }
 

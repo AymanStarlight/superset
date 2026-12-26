@@ -78,11 +78,11 @@ struct ExerciseChooser: View {
                     ForEach(sections, id: \.letter) { section in
                         letterTitle(section.letter)
                             .padding(.trailing, Self.stripRoom)
-                            .padding(.bottom, Theme.Spacing.xl + Theme.Spacing.xxs)
+                            .padding(.bottom, Theme.Spacing.xl + Theme.Spacing.xxs - Self.rowGap / 2)
                             .id(section.letter)
                         ForEach(section.exercises) { exercise in
-                            ExerciseChoiceRow(exercise: exercise, selection: selection, trailingRoom: Self.stripRoom) { onOpen(exercise) }
-                                .padding(.bottom, exercise == section.exercises.last ? Theme.Spacing.xxxl : Theme.Spacing.lg)
+                            ExerciseChoiceRow(exercise: exercise, selection: selection, gap: Self.rowGap, trailingRoom: Self.stripRoom) { onOpen(exercise) }
+                                .padding(.bottom, exercise == section.exercises.last ? Theme.Spacing.xxxl - Self.rowGap / 2 : 0)
                                 .id(exercise.id)
                         }
                     }
@@ -148,6 +148,7 @@ struct ExerciseChooser: View {
     private static let top = "top"
     /// For the letter strip. Inside the rows, so they light up from edge to edge.
     private static let stripRoom = Theme.Spacing.lg
+    private static let rowGap = Theme.Spacing.lg
 
     /// All of them, or the ones that train any of `muscles`.
     static func exercises(_ exercises: [Exercise], for muscles: Set<MuscleGroup>) -> [Exercise] {

@@ -19,6 +19,7 @@ struct ExerciseInfoPage: View {
     @State private var isPickingRest = false
 
     private var exercise: Exercise { page.exercise }
+    private static let rowGap = Theme.Spacing.md
 
     var body: some View {
         let info = exercise.info
@@ -31,7 +32,7 @@ struct ExerciseInfoPage: View {
                         .padding(.bottom, Theme.Spacing.xs)
                 }
                 PageDivider()
-                VStack(spacing: Theme.Spacing.md) {
+                VStack(spacing: 0) {
                     row("Notes", "Your thoughts about this exercise", icon: .notes) {
                         onOpen(InfoPage(.notes, exercise))
                     }
@@ -39,6 +40,7 @@ struct ExerciseInfoPage: View {
                         row("Rest timer", RestSetting.summary(rest), icon: .restTimer) { isPickingRest = true }
                     }
                 }
+                .padding(.vertical, -Self.rowGap / 2)
                 PageDivider()
                 if let info {
                     howToPerform(info)
@@ -84,6 +86,9 @@ struct ExerciseInfoPage: View {
     private func row(_ title: String, _ subtitle: String, icon: Icon, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ListRow(title: title, subtitle: subtitle) { RowBadge(icon: icon, style: .plain) } trailing: { RowArrow() }
+                // Rows share the gap between them, so all of it can be tapped.
+                .padding(.vertical, Self.rowGap / 2)
+                .contentShape(.rect)
         }
         .buttonStyle(RowButtonStyle())
     }
@@ -141,13 +146,14 @@ struct ExerciseInfoPage: View {
         let variations = exercise.variations
         if !variations.isEmpty {
             section("Variations") {
-                VStack(spacing: Theme.Spacing.md) {
+                VStack(spacing: 0) {
                     ForEach(variations) { variation in
-                        ExerciseChoiceRow(exercise: variation, relatedTo: exercise, selection: selection) {
+                        ExerciseChoiceRow(exercise: variation, relatedTo: exercise, selection: selection, gap: Self.rowGap) {
                             onOpen(InfoPage(.info, variation))
                         }
                     }
                 }
+                .padding(.vertical, -Self.rowGap / 2)
             }
         }
     }
