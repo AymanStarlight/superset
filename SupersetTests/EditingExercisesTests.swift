@@ -43,7 +43,8 @@ struct EditingExercisesTests {
         selection.start(with: chosen)
         selection.pick(chosen[0])
         selection.pick(Exercise(name: "D"))
-        #expect(names == ["A", "B", "C"], "nothing changes before Done")
+        workout.setExercises(selection.beforeLeaving)
+        #expect(names == ["A", "B", "C", "D"], "new ones are in at once, unticked ones leave with the page")
 
         workout.setExercises(selection.exercises)
         try context.save()
@@ -58,8 +59,10 @@ struct EditingExercisesTests {
         let selection = ExerciseSelection()
         selection.start(with: chosen)
         let b = chosen[1]
-        selection.pick(b)
-        selection.pick(b)
+        for _ in 1...2 {
+            selection.pick(b)
+            workout.setExercises(selection.beforeLeaving)
+        }
         workout.setExercises(selection.exercises)
 
         #expect(names == ["A", "B", "C"])
@@ -71,14 +74,29 @@ struct EditingExercisesTests {
         let selection = ExerciseSelection()
         selection.start(with: chosen)
         chosen.forEach(selection.pick)
-        #expect(selection.canFinish)
         workout.setExercises(selection.exercises)
         #expect(workout.exercises.isEmpty)
     }
 
-    @Test func anEmptyWorkoutNeedsAPickFirst() {
+    @Test func aNewOneUntickedAgainIsGoneAtOnce() {
         let selection = ExerciseSelection()
-        selection.start(with: [])
-        #expect(!selection.canFinish)
+        selection.start(with: chosen)
+        let d = Exercise(name: "D")
+        selection.pick(d)
+        workout.setExercises(selection.beforeLeaving)
+        selection.pick(d)
+        workout.setExercises(selection.beforeLeaving)
+        #expect(names == ["A", "B", "C"])
+    }
+
+    @Test func whatWasTakenOutDoesntComeBackWithTheNextTick() {
+        let selection = ExerciseSelection()
+        selection.start(with: chosen)
+        selection.pick(chosen[0])
+        workout.setExercises(selection.exercises)
+        selection.settle()
+        selection.pick(Exercise(name: "D"))
+        workout.setExercises(selection.beforeLeaving)
+        #expect(names == ["B", "C", "D"])
     }
 }

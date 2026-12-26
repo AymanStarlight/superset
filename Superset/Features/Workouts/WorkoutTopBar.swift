@@ -11,7 +11,8 @@ import SwiftUI
 
 struct WorkoutTopBar: View {
     /// The button that belongs to a page.
-    enum PageAction { case none, done, info }
+    /// Adding has none of its own: a tick counts at once.
+    enum PageAction { case none, adding, done, info }
 
     private nonisolated static let space = "topBar"
 
@@ -25,7 +26,6 @@ struct WorkoutTopBar: View {
     let selection: ExerciseSelection
     let isInProgress: Bool
     let canStart: Bool
-    let canFinish: Bool
     /// The arrow: closes the sheet, or goes back a page.
     let onArrow: () -> Void
     let onSettings: () -> Void
@@ -75,7 +75,7 @@ struct WorkoutTopBar: View {
                         progress: progress, look: look(covered: infos.covered(at: 0)), width: width,
                         isActive: isPagePushed && infos.top == nil && pageAction != .none
                     ))
-                if pageAction == .done {
+                if pageAction == .adding || pageAction == .done {
                     ForEach(Array(infos.pages.enumerated()), id: \.element) { level, info in
                         if info.content == .info {
                             InfoPageButton(page: info, selection: selection, onDone: infos.goBack)
@@ -96,11 +96,10 @@ struct WorkoutTopBar: View {
 
     @ViewBuilder private var pageButton: some View {
         switch pageAction {
-        case .none: EmptyView()
+        case .none, .adding: EmptyView()
         case .done:
             Button("Done", action: onDone)
                 .buttonStyle(PillButtonStyle(prominence: .primary))
-                .disabled(!canFinish)
         case .info:
             CircleIconButton(icon: .info, label: "About this exercise", iconFont: .title2, action: onInfo)
         }

@@ -2,8 +2,8 @@
 //  ExerciseChooser.swift
 //  Superset
 //
-//  The A–Z list of exercises: tick the ones a workout should have, or pick one
-//  replacement. Doesn't know about workouts: whoever shows it owns the
+//  The A–Z list of exercises: tick the ones a workout should have, which counts at
+//  once, or pick one replacement. Doesn't know about workouts: whoever shows it owns the
 //  selection, so a session can use it later too.
 //
 
@@ -16,8 +16,8 @@ final class ExerciseSelection {
     private(set) var exercises: [Exercise] = []
     /// The exercise to find a replacement for. When set, only one can be picked.
     private(set) var replacing: Exercise?
-    /// What the workout had when the chooser opened. A copy, because Done changes
-    /// the workout while the page is still sliding out.
+    /// What the workout had when the chooser opened. A copy, because the workout changes
+    /// while the page is still there.
     private(set) var current: [Exercise] = []
     /// The muscles to show first. Empty shows everything.
     private(set) var targets: Set<MuscleGroup> = []
@@ -31,8 +31,12 @@ final class ExerciseSelection {
         exercises = exercise.map { [$0] } ?? current
     }
 
-    /// Only an empty workout with nothing ticked has nothing to finish.
-    var canFinish: Bool { !exercises.isEmpty || !current.isEmpty }
+    /// What the workout has while choosing. Something that was already in it stays until you
+    /// leave, so ticking it again brings back its sets instead of three empty ones.
+    var beforeLeaving: [Exercise] { current + exercises.filter { !current.contains($0) } }
+
+    /// The workout now has exactly these.
+    func settle() { current = exercises }
 
     func pick(_ exercise: Exercise) {
         if replacing != nil {

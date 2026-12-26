@@ -33,7 +33,7 @@ struct WorkoutDetailView: View {
     @State private var isDeleting = false
     @State private var isChoosingExercises = false
     @State private var selection = ExerciseSelection()
-    /// What Done does with the chosen exercises.
+    /// Gives the workout the chosen exercises: at every tick, or on Done for a replacement.
     @State private var useChosen: ([Exercise]) -> Void = { _ in }
     @State private var openExercise: OpenExercise?
     /// Shared by the pushed pages: only one is ever open.
@@ -96,7 +96,6 @@ struct WorkoutDetailView: View {
                     selection: selection,
                     isInProgress: session != nil,
                     canStart: canStart && !workout.exercises.isEmpty,
-                    canFinish: selection.canFinish,
                     onArrow: goBack,
                     onSettings: openSettings,
                     onStart: { begin() },
@@ -147,17 +146,28 @@ struct WorkoutDetailView: View {
             }
             .asksAboutRest(in: session)
             .sensoryFeedback(trigger: session?.exercises.count ?? workout.exercises.count) { old, new in
-                new < old ? .impact(weight: .medium) : nil
+                // The chooser gives its own at every tick.
+                new < old && !isChoosingExercises ? .impact(weight: .medium) : nil
             }
             .onChange(of: openExercise?.logged?.persistentModelID, initial: true) { onPageChange(openExercise?.logged) }
-            // Pulling down while choosing would close the workout and lose what was picked.
-            .onChange(of: isChoosingExercises) { panel.isLocked = isChoosingExercises }
+            .onChange(of: selection.exercises) {
+                if isChoosingExercises, isAdding { useChosen(selection.beforeLeaving) }
+            }
+            .onChange(of: isChoosingExercises) {
+                // After a swipe back.
+                if !isChoosingExercises { withAnimation(Theme.Motion.slow) { finishAdding() } }
+                // Pulling down would close the workout and lose the replacement that was picked.
+                panel.isLocked = isChoosingExercises && !isAdding
+            }
+            .onChange(of: panel.place) { if panel.place != .open { finishAdding() } }
     }
 
     private func goBack() {
         if infos.top != nil {
             infos.goBack()
         } else if isChoosingExercises {
+            // Before the page moves, so nothing changes while it slides out.
+            finishAdding()
             isChoosingExercises = false
         } else if openExercise != nil {
             openExercise = nil
@@ -241,7 +251,6 @@ struct WorkoutDetailView: View {
 
     /// Opens the chooser: to add and remove exercises, or to replace the one in `row`.
     private func choose<C: ExerciseContainer>(for container: C, replacing row: C.Row? = nil) {
-        // Set here, not on Done, so nothing changes while the page slides out.
         selection.start(
             with: container.orderedExercises.compactMap(\.exercise), replacing: row?.exercise,
             // Not when replacing: that list opens at the current exercise, which may train something else.
@@ -256,8 +265,18 @@ struct WorkoutDetailView: View {
             container.modelContext?.saveNow()
         }
         swipedRow = nil
-        pageAction = .done
+        pageAction = row == nil ? .adding : .done
         isChoosingExercises = true
+    }
+
+    /// Whether the chooser adds and removes, instead of finding a replacement.
+    private var isAdding: Bool { selection.replacing == nil }
+
+    /// Takes out what was unticked. New exercises are in the workout already.
+    private func finishAdding() {
+        guard isAdding, selection.exercises != selection.current else { return }
+        useChosen(selection.exercises)
+        selection.settle()
     }
 
     private func useSelection() {
