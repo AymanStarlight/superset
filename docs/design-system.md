@@ -104,3 +104,26 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 - `design/tokens.json` is the only source of truth. Sketch's Color Variables and Text Styles may drift and get re-synced when the redesign starts.
 - Reference screenshots for the screen being built go in `design/reference/` (git-ignored), and Ayman supplies them per task.
 - Sketch components that already exist (Set Row) stay as they are.
+
+## Redesign: what stays
+
+**From Ayman, 2026-12-27.** The strong points of the reference app are good ideas for a gym app, so Superset keeps them. Every new design has to pass these:
+
+1. **Big targets.** Checkboxes, buttons and rows are easy to hit with a tired or sweaty hand. The 44pt minimum is the floor, not the goal, for anything used during a set.
+2. **Fast and smooth.** An action counts at once. Animation never makes you wait, and can be interrupted.
+3. **Never in the way.** As few questions, confirmations and steps as possible while working out.
+4. **Readable from a distance.** With the phone on the floor, or while jumping, you can still read what matters now.
+5. **Swipes to get around.** Moving between pages and exercises works without aiming at a button. A visible button does the same.
+
+**The design system stays too (Ayman, 2026-12-27).** A first try with a giant current set and colored blocks was rejected: too far from what he likes. So no new look, but the same system made better: details, motion, and things the reference doesn't do. The reference's name, icon, drawings and texts still have to be replaced before shipping, and no screen should be a one-to-one copy.
+
+**What could get better, one change at a time:**
+
+- **The home screen**, with a fresh design of our own: folders, grouping workouts and different ways to show them. The idea stays, the reference's look doesn't.
+- A new best you can feel.
+- What to beat, next to each set.
+- A better ending to a workout.
+- The next set during a rest, readable from the floor. **Parked** on the branch `feat/rest-next-set`: it works, but isn't the focus now (Ayman, 2026-12-28).
+
+Our own texts and icons come along with each screen.
+
