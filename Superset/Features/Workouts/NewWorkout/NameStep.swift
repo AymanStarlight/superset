@@ -66,7 +66,7 @@ struct NameField: View {
         VStack(spacing: Theme.Spacing.md) {
             TextField(
                 "Name", text: $name,
-                prompt: Text(prompt).foregroundStyle(Theme.Colors.textTertiary)
+                prompt: Text(prompt).fontWeight(.regular).foregroundStyle(Theme.Colors.textTertiary)
             )
             .textStyle(.title3)
             .foregroundStyle(Theme.Colors.textPrimary)

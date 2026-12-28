@@ -30,7 +30,7 @@ Gray ramp, darkest to lightest:
 | `background.surface-raised` | `#2E2E33` | Pills, icon circles, secondary buttons, progress track |
 | `border.separator` | `#46474C` | Dividers, chart grid |
 | `border.strong` | `#55555A` | Chip outlines |
-| `text.tertiary` | `#8A8A90` | Placeholders, inactive tabs, axis labels |
+| `text.tertiary` | `#8A8A90` | Placeholders (always in the regular weight), inactive tabs, axis labels |
 | `text.secondary` | `#B7B7B8` | Descriptions, subtitles |
 | `text.primary` / `accent.default` | `#FFFFFF` | Text, primary CTA, checked state, chart line |
 
