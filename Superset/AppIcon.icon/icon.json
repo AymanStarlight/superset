@@ -6,12 +6,12 @@
     {
       "layers": [
         {
-          "name": "top",
-          "image-name": "top.svg",
+          "name": "left",
+          "image-name": "left.svg",
           "fill": {
             "linear-gradient": [
               "extended-gray:1.00000,1.00000",
-              "extended-gray:0.95000,1.00000"
+              "extended-gray:0.86000,1.00000"
             ]
           },
           "glass": true
@@ -21,18 +21,18 @@
           "image-name": "bar.svg",
           "fill": {
             "linear-gradient": [
-              "extended-gray:1.00000,1.00000",
+              "extended-gray:0.97000,1.00000",
               "extended-gray:0.90000,1.00000"
             ]
           },
           "glass": true
         },
         {
-          "name": "bottom",
-          "image-name": "bottom.svg",
+          "name": "right",
+          "image-name": "right.svg",
           "fill": {
             "linear-gradient": [
-              "extended-gray:0.93000,1.00000",
+              "extended-gray:1.00000,1.00000",
               "extended-gray:0.86000,1.00000"
             ]
           },
