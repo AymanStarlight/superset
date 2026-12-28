@@ -521,3 +521,13 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Who gets the finger?** SwiftUI's drag gesture would fight with scrolling and closing the sheet. A plain UIKit view just reports touches, and is told `touchesCancelled` when a scroll takes over (`pointercancel` in the browser). That alone wasn't enough: a small move up or down lost the finger. A gesture recognizer of our own (`KeepFinger`) now claims it after a short hold or a move sideways, and scrolling waits for that answer. It's `setPointerCapture`, with a decision first.
 - **`AnyLayout`** switches between a row and a column without making new views, so nothing loses its state. Like changing `flex-direction`.
 - **`@ScaledMetric`** reads the text size of the view it's declared in. A limit set inside `body` comes too late for it, so the limit goes on from outside.
+
+---
+
+## 42. Shaders (`DotGlow.metal`, `DotGlow.swift`)
+
+- **A function per pixel.** The graphics chip runs it for all pixels at once. Nothing says "draw a ring": every pixel works out its distance from the source and asks whether the ring is there now. The same idea as a WebGL fragment shader, written in Metal instead of GLSL.
+- **No memory.** It gets its position and the time, and works everything out again for each frame. So "random" has to be a formula that always gives the same answer for the same square, or the picture would be noise.
+- **`[[stitchable]]`** lets SwiftUI use the function: `.colorEffect(ShaderLibrary.dotGlow(…))`. The arguments go in by order, not by name, so both files have to change together.
+- **`TimelineView(.animation)`** hands it the time, like `requestAnimationFrame`. It's limited to 30 frames a second, and paused while a workout covers it.
+- **Reduce Motion** stops the time, so the glow stays but the pulse doesn't.

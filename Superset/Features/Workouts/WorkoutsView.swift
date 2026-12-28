@@ -87,7 +87,11 @@ struct WorkoutsView: View {
         }
         // VoiceOver shouldn't read what's behind an open workout.
         .accessibilityHidden(panel.place == .open || otherPanel.place == .open)
-        .background(Theme.Colors.canvas)
+        .background {
+            DotGlow(source: .top, reach: 320, isPaused: isCovered)
+                .background(Theme.Colors.canvas)
+                .ignoresSafeArea()
+        }
         // Before the inset, so it's always above the bar.
         .overlay(alignment: .bottom) {
             TrashTarget(trash: trash)
@@ -137,6 +141,11 @@ struct WorkoutsView: View {
             panel.setDocks(true)
             panel.open()
         }
+    }
+
+    /// By a workout that's all the way open.
+    private var isCovered: Bool {
+        [panel, otherPanel].contains { $0.place == .open && $0.isAtRest }
     }
 
     private var grid: some View {

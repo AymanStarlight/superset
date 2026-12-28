@@ -258,3 +258,21 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 **Concepts** (`docs/swift-concepts.md` §27–41): associated types, protocol extensions, view identity, timers stored as dates, masks, local notifications, widget extensions, background time, focused values, navigation paths, scroll snapping, custom layouts, view identity in sheets, preferences, layout loops, pages that open themselves, charts.
 
 **In my own words:** _(Ayman)_
+
+---
+
+## 2026-12-28 — First shader
+
+**Disciplines:** 🎨 Design · 📱 UI
+
+**What we did**
+- Wrote down what the redesign has to keep, and that the design system stays (`docs/design-system.md`). Two bold mockups of the set screen came first; Ayman liked neither.
+- Studied a pulse of tiny squares in a screen recording of another app: the size of the grid, the speed of the ring and the time between two pulses, all measured from the frames.
+- Built our own as a shader, in our colors, behind the top of the homepage. A version with folds like northern lights didn't convince and went out again.
+
+**Concepts:** shaders, time as an input (`docs/swift-concepts.md` §42).
+
+**Portfolio angle:** from "I like that effect" to a list of numbers, to a component that can go anywhere.
+
+**In my own words:**
+> _(Ayman writes this)_

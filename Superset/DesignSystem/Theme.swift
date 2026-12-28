@@ -66,6 +66,8 @@ enum Theme {
         // Accent
         static let accent = Palette.white
         static let accentTrack = Palette.gray800
+        /// Light behind a page (`DotGlow`).
+        static let glow = Palette.mauve200
 
         /// Behind a white icon, for actions that take something away.
         static let destructive = Palette.red500
