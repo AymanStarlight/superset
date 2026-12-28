@@ -10,6 +10,9 @@ import SwiftData
 import SwiftUI
 
 struct NewWorkoutView: View {
+    /// The folder it was made in.
+    var folder: WorkoutFolder?
+
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var draft = WorkoutDraft()
@@ -64,7 +67,7 @@ struct NewWorkoutView: View {
     }
 
     private func save() {
-        draft.save(in: context)
+        draft.save(to: folder, in: context)
         context.saveNow()
         dismiss()
     }

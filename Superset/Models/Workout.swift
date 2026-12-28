@@ -20,8 +20,10 @@ nonisolated enum SetKind: String, Codable, CaseIterable {
 final class Workout {
     var name: String
     var createdAt: Date
-    /// Its place on the home screen, lowest first (`WorkoutOrder.swift`).
+    /// Its place on the home screen or in its folder, lowest first (`WorkoutOrder.swift`).
     var order: Int = 0
+    /// nil on the home screen itself.
+    var folder: WorkoutFolder?
     /// About the whole workout. The value here is for plans from before there were notes.
     var notes: String = ""
     /// The muscles it's for. Adding exercises starts with these. Empty means all.

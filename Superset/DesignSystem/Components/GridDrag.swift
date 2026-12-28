@@ -35,11 +35,24 @@ nonisolated struct GridCells: Equatable {
 }
 
 struct GridDrag<ID: Hashable> {
+    /// What the card is held over.
+    enum Hover: Equatable {
+        /// A place of its own.
+        case place(Int)
+        /// Lying on another card, which has this place now.
+        case onto(ID, place: Int)
+    }
+
     let id: ID
     /// How far the finger has moved the card.
     var translation: CGSize = .zero
     /// The finger is on something outside the grid, like the trash. Then nothing moves aside.
     var isOutside = false
+
+    /// Where the card would land now. The others have made room for it.
+    private var place: Int
+    /// The card it would be combined with.
+    private(set) var target: ID?
 
     private let ids: [ID]
     private let from: Int
@@ -51,11 +64,16 @@ struct GridDrag<ID: Hashable> {
         self.ids = ids
         self.from = from
         self.cells = cells
+        place = from
     }
 
-    /// Where the card would land now: the place nearest to its own.
-    var destination: Int {
-        if isOutside { return from }
+    var destination: Int { isOutside ? from : place }
+
+    /// What's under the card right now. `follow` acts on it.
+    ///
+    /// A card can go onto another one or push it aside, so where it lies has to say which.
+    /// From the moment it's halfway, it's on it; a bit past the middle, it pushes.
+    func hover(canCombine: (ID) -> Bool) -> Hover {
         let start = cells.origin(of: from)
         let card = CGPoint(x: start.x + translation.width, y: start.y + translation.height)
         func distance(to place: Int) -> CGFloat {
@@ -65,7 +83,41 @@ struct GridDrag<ID: Hashable> {
         // The last row may have an empty spot at the end. There, it's the last card.
         let spots = (ids.count + cells.columns - 1) / cells.columns * cells.columns
         let nearest = (0..<spots).min { distance(to: $0) < distance(to: $1) } ?? from
-        return min(nearest, ids.count - 1)
+        guard nearest < ids.count else { return .place(ids.count - 1) }
+
+        let other = order[nearest]
+        guard other != id, canCombine(other) else { return .place(nearest) }
+        let (old, new) = (cells.origin(of: place), cells.origin(of: nearest))
+        let step = CGSize(width: new.x - old.x, height: new.y - old.y)
+        let length = max(hypot(step.width, step.height), 1)
+        let past = ((card.x - new.x) * step.width + (card.y - new.y) * step.height) / length
+        let aside = abs((card.x - new.x) * step.height - (card.y - new.y) * step.width) / length
+        let isOn = past < cells.size.width * 0.15 && aside < cells.size.width * 0.4
+        return isOn ? .onto(other, place: nearest) : .place(nearest)
+    }
+
+    mutating func follow(_ hover: Hover) {
+        switch hover {
+        case .place(let place):
+            self.place = place
+            target = nil
+        case .onto(let other, _):
+            target = other
+        }
+    }
+
+    mutating func leaveTarget() { target = nil }
+
+    /// What it was last told to follow.
+    var current: Hover {
+        guard let target, let place = order.firstIndex(of: target) else { return .place(place) }
+        return .onto(target, place: place)
+    }
+
+    /// The translation that puts the card right on top of its target.
+    var targetTranslation: CGSize {
+        guard let target, let place = order.firstIndex(of: target) else { return translation }
+        return distance(from: from, to: place)
     }
 
     /// The order if the card were dropped now.

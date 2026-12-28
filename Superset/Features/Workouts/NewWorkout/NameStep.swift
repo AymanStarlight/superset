@@ -54,18 +54,19 @@ struct NameStep: View {
     }
 }
 
-/// Also used in the workout's settings.
+/// Also used in the settings of a workout, and for folders.
 struct NameField: View {
     @Binding var name: String
     @FocusState.Binding var isTyping: Bool
+    var prompt = "Name your workout"
     let submitLabel: SubmitLabel
     let onSubmit: () -> Void
 
     var body: some View {
         VStack(spacing: Theme.Spacing.md) {
             TextField(
-                "Workout name", text: $name,
-                prompt: Text("Name your workout").foregroundStyle(Theme.Colors.textTertiary)
+                "Name", text: $name,
+                prompt: Text(prompt).foregroundStyle(Theme.Colors.textTertiary)
             )
             .textStyle(.title3)
             .foregroundStyle(Theme.Colors.textPrimary)

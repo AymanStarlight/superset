@@ -43,15 +43,7 @@ struct WorkoutCard: View {
     let onOpen: () -> Void
     let onSettings: () -> Void
 
-    @State private var isPressed = false
-
-    /// From the card's corner to the settings button. Its icon ends up in line with the ring.
-    private let settingsInset = Theme.Spacing.xs
-    private let settingsTop = Theme.Spacing.lg
-
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card)
-
         // No spacing around the spacer: on a 375 pt phone a name on two lines only just fits.
         VStack(alignment: .leading, spacing: 0) {
             CountRing(
@@ -73,42 +65,12 @@ struct WorkoutCard: View {
         }
         .padding(Theme.Spacing.cardPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(Theme.Colors.surface, in: shape)
-        .overlay {
-            shape.strokeBorder(isLifted ? Theme.Colors.borderStrong : Theme.Colors.borderSubtle, lineWidth: Theme.Size.border)
-        }
-        .contentShape(shape)
-        .onTapGesture(perform: onOpen)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Opens the workout")
-        .accessibilityAction(.default, onOpen)
-        .overlay(alignment: .topTrailing) { settingsButton }
-        .pressAndLift(
-            isEnabled: true, buttonWidth: Theme.Size.iconButton, buttonInset: settingsInset,
-            buttonHeight: settingsTop + Theme.Size.iconButton, scrollsNearEdge: scrollsNearEdge,
-            isPressed: $isPressed, onLift: onLift
+        .background(Theme.Colors.surface)
+        .homeCard(
+            // Its icon ends up in line with the ring.
+            settingsTop: Theme.Spacing.lg, name: content.name, hint: "Opens the workout",
+            isLifted: isLifted, scrollsNearEdge: scrollsNearEdge, onLift: onLift, onOpen: onOpen, onSettings: onSettings
         )
-        .shadow(color: Theme.Colors.canvas.opacity(isLifted ? 0.6 : 0), radius: Theme.Spacing.lg)
-        // Gives way under the finger, then comes up.
-        .scaleEffect(isLifted ? 1.03 : isPressed ? 0.97 : 1)
-        .animation(Theme.Motion.fast, value: isPressed)
-    }
-
-    private var settingsButton: some View {
-        Button(action: onSettings) {
-            Icon.settings.image
-                .font(.title3.weight(.semibold))
-                // Quiet: the ring and the name come first.
-                .foregroundStyle(Theme.Colors.borderStrong)
-                .fitsFixedBox()
-                .frame(width: Theme.Size.iconButton, height: Theme.Size.iconButton)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .padding(.trailing, settingsInset)
-        .padding(.top, settingsTop)
-        .accessibilityLabel("Settings for \(content.name)")
     }
 }
 

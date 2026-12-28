@@ -51,7 +51,36 @@ struct ManagingWorkoutsTests {
         let cells = GridCells(columns: columns, gap: 10, aspect: 1, width: columns == 2 ? 210 : 100)
         var drag = GridDrag(id: id, ids: ["a", "b", "c", "d", "e"], cells: cells)
         drag?.translation = translation
+        if let hover = drag?.hover(canCombine: { _ in false }) { drag?.follow(hover) }
         return drag
+    }
+
+    @Test func aCardGoesOntoAnotherOneOrPushesItAside() throws {
+        let cells = GridCells(columns: 2, gap: 10, aspect: 1, width: 210)
+        var drag = try #require(GridDrag(id: "b", ids: ["a", "b", "c"], cells: cells))
+        func hover(_ x: CGFloat, _ y: CGFloat = 0, onto allowed: Bool = true) -> GridDrag<String>.Hover {
+            drag.translation = CGSize(width: x, height: y)
+            return drag.hover { _ in allowed }
+        }
+        // From b to a is 110 to the left.
+        #expect(hover(-40) == .place(1))
+        #expect(hover(-60) == .onto("a", place: 0))
+        #expect(hover(-110) == .onto("a", place: 0))
+        #expect(hover(-130) == .place(0))
+        #expect(hover(-110, onto: false) == .place(0))
+        // The empty spot next to c.
+        #expect(hover(0, 110) == .place(2))
+
+        // Lying on it, nothing makes room. Past it, a does.
+        drag.follow(hover(-110))
+        #expect(drag.target == "a")
+        #expect(drag.order == ["a", "b", "c"])
+        #expect(drag.targetTranslation == CGSize(width: -110, height: 0))
+        drag.follow(hover(-130))
+        #expect(drag.target == nil)
+        #expect(drag.order == ["b", "a", "c"])
+        // Now a is where b was, so going back lies on it again.
+        #expect(hover(0) == .onto("a", place: 1))
     }
 
     @Test func aCardLandsInTheNearestPlaceAndOthersMakeRoom() throws {

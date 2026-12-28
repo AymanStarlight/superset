@@ -531,3 +531,14 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **`[[stitchable]]`** lets SwiftUI use the function: `.colorEffect(ShaderLibrary.dotGlow(…))`. The arguments go in by order, not by name, so both files have to change together.
 - **`TimelineView(.animation)`** hands it the time, like `requestAnimationFrame`. It's limited to 30 frames a second, and paused while a workout covers it.
 - **Reduce Motion** stops the time, so the glow stays but the pulse doesn't.
+
+---
+
+## 43. One number for a whole transition (`FolderZoom.swift`)
+
+- **State as a position, not as a switch.** `openness` runs from 0 (home) to 1 (in the folder). Every size, place and opacity is worked out from it. A tap animates the number, a finger sets it directly, and both can take over from each other halfway. With a boolean `isOpen` you can only play the animation from start to end. Like driving a GSAP timeline with `progress()` instead of `play()`.
+- **Two pages, one camera.** The folder's page starts at the size and place of its card, and the home screen grows by the same amount around that same card. Because both use the same math, the card and the page always lie exactly on top of each other.
+- **Why not `matchedGeometryEffect`?** It connects two views and animates between them, but a finger can't hold it halfway.
+- **`Animatable` on a modifier** gives it every value in between. Without it SwiftUI only knows the opacity at the start and at the end, and "fade between 15% and 60%" would become a plain fade.
+- **A view can't animate from a place it never had.** The page was added and animated in the same moment, so it appeared at its full size. Now it's added first, and the animation starts right after. In the browser it's the same trap: add an element and change its class in one go, and the CSS transition doesn't run.
+- **An enum with values** (`HomeItem`) puts workouts and folders in one list. It's a discriminated union from TypeScript: `{ kind: "workout", workout } | { kind: "folder", folder }`, and `switch` has to handle every case.

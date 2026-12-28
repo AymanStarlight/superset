@@ -2,8 +2,8 @@
 //  WorkoutsView.swift
 //  Superset
 //
-//  Home screen: a grid of workout plans. Tapping one opens it on a panel, holding
-//  one lets you drag it to another place or onto the trash. A workout in progress opens by
+//  Home screen: a grid of workout plans, and folders to keep them in. Tapping one opens it on a panel, holding
+//  one lets you drag it to another place onto another one or onto the trash. A workout in progress opens by
 //  itself when the app starts (ADR 0009). Closed, its panel is a bar at the bottom (ADR 0015).
 //
 
@@ -20,9 +20,10 @@ struct WorkoutsView: View {
 
     @Environment(\.modelContext) private var context
     @Query private var allWorkouts: [Workout]
+    @Query private var folders: [WorkoutFolder]
     /// Sorted here, not by the query: that one updates a moment later, and a card that was
     /// just dropped would jump back for a frame.
-    private var workouts: [Workout] { allWorkouts.sorted(using: Workout.homeOrder) }
+    private var homeItems: [HomeItem] { HomeItem.sorted(allWorkouts, folders) }
 
     /// The database knows whether a workout is in progress, so it survives the app
     /// being closed.
@@ -39,9 +40,19 @@ struct WorkoutsView: View {
     @State private var isMakingWorkout = false
     /// Its settings are open.
     @State private var configured: Workout?
-    @State private var trash = TrashDrop()
+    /// The folder that's open.
+    @State private var zoom = FolderZoom()
+    @State private var newFolder: FolderRequest?
+    @State private var configuredFolder: WorkoutFolder?
+    @State private var folderToDelete: WorkoutFolder?
+    @State private var gridWidth: CGFloat = 0
+    @State private var scroll = ScrollPosition(edge: .top)
+    /// Where the home screen was scrolled to when a folder opened.
+    @State private var homeOffset: CGFloat = 0
+    @State private var offset = ScrollOffset()
+    @State private var targets = DropTargets()
     /// Dropped on the trash; asks before anything happens.
-    @State private var discarded: Workout?
+    @State private var discarded: HomeItem?
     /// Confirmed. Carried out once every sheet that shows it is gone.
     @State private var workoutToDelete: Workout?
     /// Streaks and cooldowns count from here. Moves on when the app comes back or the day changes.
@@ -65,26 +76,30 @@ struct WorkoutsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 HStack(spacing: Theme.Spacing.md) {
-                    Text("Workouts")
-                        .textStyle(.headline)
-                        .foregroundStyle(Theme.Colors.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
+                    ZStack(alignment: .leading) {
+                        title("Workouts").fades(with: zoom, isFolder: false)
+                        if let folder = zoom.folder { title(folder.name).fades(with: zoom, isFolder: true) }
+                    }
+                    Spacer(minLength: 0)
                     CircleIconButton(icon: .settings, label: "Settings", action: onSettings)
                     CircleIconButton(icon: .add, label: "New workout") { isMakingWorkout = true }
                 }
 
-                if workouts.isEmpty {
-                    Text("No workouts yet. Tap + to make one.")
-                        .textStyle(.body)
-                        .foregroundStyle(Theme.Colors.textSecondary)
-                } else {
-                    grid
+                FolderPages(zoom: zoom) {
+                    home.zooms(with: zoom, isFolder: false)
+                    if let folder = zoom.folder {
+                        inside(folder).zooms(with: zoom, isFolder: true)
+                    }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
-            .padding(.top, Theme.Spacing.xl)
+            .padding(.vertical, Theme.Spacing.xl)
         }
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { offset.value = $1 }
+        .closesFolder(zoom, onClose: closeFolder)
+        .accessibilityAction(.escape) { if zoom.isOpen { closeFolder() } }
         // VoiceOver shouldn't read what's behind an open workout.
         .accessibilityHidden(panel.place == .open || otherPanel.place == .open)
         .background {
@@ -94,14 +109,14 @@ struct WorkoutsView: View {
         }
         // Before the inset, so it's always above the bar.
         .overlay(alignment: .bottom) {
-            TrashTarget(trash: trash)
+            DropTargetBar(targets: targets)
                 .padding(.bottom, Theme.Spacing.md)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if hasBar {
                 Color.clear.frame(height: panel.barHeight + 2 * Theme.Spacing.xs)
             } else {
-                UpToday(workouts: workouts, now: now)
+                UpToday(workouts: allWorkouts.sorted(using: Workout.homeOrder), now: now)
             }
         }
         .recedes(behind: sheetOpenness, cover: coverOpenness)
@@ -115,7 +130,17 @@ struct WorkoutsView: View {
         .overlay { workoutPanel(other, on: otherPanel, onGone: { other = nil }).ignoresSafeArea() }
         .onChange(of: hasBar) { panel.setDocks(hasBar) }
         .freshSheet(isPresented: $isMakingWorkout) {
-            NewWorkoutView().reportsOpenness(to: sheetOpenness)
+            NewWorkoutView(folder: zoom.isOpen ? zoom.folder : nil).reportsOpenness(to: sheetOpenness)
+        }
+        .freshSheet(item: $newFolder) { request in
+            NewFolderView(request: request, openness: sheetOpenness).reportsOpenness(to: sheetOpenness)
+        }
+        .freshSheet(item: $configuredFolder, onDismiss: deleteIfConfirmed) { folder in
+            FolderSettingsView(folder: folder) {
+                folderToDelete = folder
+                configuredFolder = nil
+            }
+            .reportsOpenness(to: sheetOpenness)
         }
         .freshSheet(item: $configured, onDismiss: deleteIfConfirmed) { workout in
             WorkoutSettingsView(workout: workout) {
@@ -124,10 +149,18 @@ struct WorkoutsView: View {
             }
             .reportsOpenness(to: sheetOpenness)
         }
-        .bottomSheet(item: $discarded, onDismiss: deleteIfConfirmed) { workout in
-            DeleteWorkoutSheet(name: workout.name, isInProgress: workout.isInProgress) { deletes in
-                workoutToDelete = deletes ? workout : nil
-                discarded = nil
+        .bottomSheet(item: $discarded, onDismiss: deleteIfConfirmed) { item in
+            switch item {
+            case .workout(let workout):
+                DeleteWorkoutSheet(name: workout.name, isInProgress: workout.isInProgress) { deletes in
+                    workoutToDelete = deletes ? workout : nil
+                    discarded = nil
+                }
+            case .folder(let folder):
+                DeleteFolderSheet(name: folder.name) {
+                    folderToDelete = folder
+                    discarded = nil
+                }
             }
         }
         .onChange(of: scenePhase) { if scenePhase == .active { now = .now } }
@@ -148,50 +181,181 @@ struct WorkoutsView: View {
         [panel, otherPanel].contains { $0.place == .open && $0.isAtRest }
     }
 
-    private var grid: some View {
-        // Side by side, unless the text is so large that a name wouldn't fit.
-        let isStacked = typeSize.isAccessibilitySize
-        let workouts = workouts
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .textStyle(.headline)
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityAddTraits(.isHeader)
+    }
 
-        return ReorderableGrid(
-            items: workouts, columns: isStacked ? 1 : 2, aspect: isStacked ? 1.8 : 1,
-            onPickUp: trash.show,
-            isOutside: trash.follow,
-            onMove: setOrder,
-            onDrop: { workout in
-                trash.hide()
-                if let workout { discarded = workout }
-            }
-        ) { workout, isLifted, onLift in
-            WorkoutCard(
-                content: WorkoutCardContent(workout, now: now), openness: sheetOpenness,
-                isLifted: isLifted, scrollsNearEdge: { !trash.isOver }, onLift: onLift, onOpen: { open(workout) }, onSettings: { configured = workout }
-            )
-            // VoiceOver can't drag.
-            .accessibilityActions {
-                if let index = workouts.firstIndex(of: workout) {
-                    if index > 0 { Button("Move earlier") { swap(index, index - 1) } }
-                    if index < workouts.count - 1 { Button("Move later") { swap(index, index + 1) } }
+    // MARK: - Cards
+
+    // Side by side, unless the text is so large that a name wouldn't fit.
+    private var columns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
+    private var aspect: CGFloat { typeSize.isAccessibilitySize ? 1.8 : 1 }
+
+    @ViewBuilder private var home: some View {
+        let items = homeItems
+        if items.isEmpty {
+            hint("No workouts yet. Tap + to make one.")
+        } else {
+            cards(items, in: nil)
+        }
+    }
+
+    private func inside(_ folder: WorkoutFolder) -> some View {
+        let items = folder.orderedWorkouts.map(HomeItem.workout)
+
+        return VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            Button(action: closeFolder) {
+                HStack(spacing: Theme.Spacing.md) {
+                    Icon.close.image
+                        .font(.title3.weight(.semibold))
+                        .rotationEffect(.degrees(90))
+                        .fitsFixedBox()
+                    Text("Workouts").textStyle(.title3)
                 }
-                Button("Delete") { discarded = workout }
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: Theme.Size.iconButton, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(RowButtonStyle())
+            .accessibilityLabel("Back to workouts")
+
+            if items.isEmpty {
+                hint("Nothing in here yet. Tap + to make a workout.")
+            } else {
+                cards(items, in: folder)
             }
         }
     }
 
-    private func setOrder(_ ids: [Workout.ID]) {
-        let workouts = workouts
-        Workout.setOrder(ids.compactMap { id in workouts.first { $0.id == id } })
+    private func hint(_ text: String) -> some View {
+        Text(text)
+            .textStyle(.body)
+            .foregroundStyle(Theme.Colors.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The home screen's, or those in a folder.
+    private func cards(_ items: [HomeItem], in folder: WorkoutFolder?) -> some View {
+        ReorderableGrid(
+            items: items, columns: columns, aspect: aspect,
+            onPickUp: { targets.show(folder == nil ? [.delete] : [.takeOut, .delete]) },
+            isOutside: targets.follow,
+            merge: { dragged, other in
+                // Workouts go into a folder. A folder doesn't go into anything.
+                guard folder == nil, dragged.workout != nil else { return .never }
+                return other.folder == nil ? .asks : .absorbs
+            },
+            onMerge: { dragged, other in
+                guard let workout = dragged.workout else { return }
+                switch other {
+                case .workout(let first): newFolder = FolderRequest(workouts: [first, workout])
+                case .folder(let folder): put(workout, in: folder)
+                }
+            },
+            onMove: { ids in
+                HomeItem.setOrder(ids.compactMap { id in items.first { $0.id == id } })
+                context.saveNow()
+            },
+            onDrop: { item in
+                let target = targets.over
+                targets.hide()
+                guard let item else { return }
+                if target == .takeOut, let folder, let workout = item.workout {
+                    takeOut(workout, of: folder)
+                } else {
+                    discarded = item
+                }
+            }
+        ) { item, isLifted, onLift in
+            card(item, isLifted: isLifted, onLift: onLift)
+                // VoiceOver can't drag.
+                .accessibilityActions { actions(for: item, among: items, in: folder) }
+        }
+    }
+
+    @ViewBuilder private func card(
+        _ item: HomeItem, isLifted: Bool, onLift: @escaping (LiftPhase) -> Void
+    ) -> some View {
+        switch item {
+        case .workout(let workout):
+            WorkoutCard(
+                content: WorkoutCardContent(workout, now: now), openness: sheetOpenness,
+                isLifted: isLifted, scrollsNearEdge: { targets.over == nil }, onLift: onLift,
+                onOpen: { open(workout) }, onSettings: { configured = workout }
+            )
+        case .folder(let folder):
+            FolderCard(
+                content: FolderCardContent(folder, now: now),
+                isLifted: isLifted, scrollsNearEdge: { targets.over == nil }, onLift: onLift,
+                onOpen: { open(folder) }, onSettings: { configuredFolder = folder }
+            )
+        }
+    }
+
+    @ViewBuilder private func actions(for item: HomeItem, among items: [HomeItem], in folder: WorkoutFolder?) -> some View {
+        if let index = items.firstIndex(where: { $0.id == item.id }) {
+            if index > 0 { Button("Move earlier") { swap(index, index - 1, of: items) } }
+            if index < items.count - 1 { Button("Move later") { swap(index, index + 1, of: items) } }
+        }
+        if let workout = item.workout {
+            if let folder {
+                Button("Take out of \(folder.name)") { takeOut(workout, of: folder) }
+            } else {
+                ForEach(items.compactMap(\.folder)) { folder in
+                    Button("Put in \(folder.name)") { put(workout, in: folder) }
+                }
+                Button("Put in a new folder") { newFolder = FolderRequest(workouts: [workout]) }
+            }
+        }
+        Button("Delete") { discarded = item }
+    }
+
+    private func swap(_ index: Int, _ other: Int, of items: [HomeItem]) {
+        var items = items
+        items.swapAt(index, other)
+        withAnimation(Theme.Motion.base) { HomeItem.setOrder(items) }
         context.saveNow()
     }
 
-    private func swap(_ index: Int, _ other: Int) {
-        var ids = workouts.map(\.id)
-        ids.swapAt(index, other)
-        withAnimation(Theme.Motion.base) { setOrder(ids) }
+    // MARK: - Folders
+
+    private func open(_ folder: WorkoutFolder) {
+        guard !zoom.isOpen, let index = homeItems.firstIndex(where: { $0.folder === folder }) else { return }
+        let cells = GridCells(columns: columns, gap: Theme.Spacing.gridGap, aspect: aspect, width: gridWidth)
+        homeOffset = offset.value
+        zoom.open(folder, from: CGRect(origin: cells.origin(of: index), size: cells.size), width: gridWidth)
+        if homeOffset > 0 { withAnimation(FolderZoom.spring) { scroll.scrollTo(edge: .top) } }
+    }
+
+    private func closeFolder() {
+        zoom.close()
+        guard homeOffset > 0 else { return }
+        // Once the page is tall enough again.
+        Task { withAnimation(FolderZoom.spring) { scroll.scrollTo(y: homeOffset) } }
+    }
+
+    private func put(_ workout: Workout, in folder: WorkoutFolder) {
+        folder.add(workout)
+        context.saveNow()
+    }
+
+    private func takeOut(_ workout: Workout, of folder: WorkoutFolder) {
+        folder.takeOut(workout, in: context)
+        context.saveNow()
     }
 
     /// Its sessions stay (ADR 0002).
     private func deleteIfConfirmed() {
+        if let folder = folderToDelete {
+            folderToDelete = nil
+            folder.delete(from: context)
+            context.saveNow()
+        }
         guard let workout = workoutToDelete else { return }
         // First off the panel or the bar: showing a deleted workout crashes.
         if main?.workout === workout {
@@ -295,6 +459,11 @@ struct WorkoutsView: View {
             sessionToEnd = nil
         }
     }
+}
+
+/// Not observed: it changes while scrolling, and nothing has to be drawn for it.
+private final class ScrollOffset {
+    var value: CGFloat = 0
 }
 
 /// Which workouts it's time for. Nothing when there are none, so it's never a nag.

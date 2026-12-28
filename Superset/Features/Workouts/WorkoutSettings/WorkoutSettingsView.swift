@@ -133,7 +133,7 @@ private struct WorkoutSettingsPage: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .leavesRoomForTopBar()
-        .safeAreaInset(edge: .bottom, spacing: 0) { if isNaming { nameActions } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if isNaming { NameActions(canSave: !name.trimmed.isEmpty) { isNaming = false } } }
         .sheetPage()
         .allowsSwipeBack()
         .navigationDestination(item: $settings.edit) { edit in
@@ -156,17 +156,6 @@ private struct WorkoutSettingsPage: View {
         .buttonStyle(RowButtonStyle())
     }
 
-    private var nameActions: some View {
-        HStack(spacing: Theme.Spacing.md) {
-            HideKeyboardButton { isNaming = false }
-            StepButton(title: "Set name") { isNaming = false }
-                .disabled(name.trimmed.isEmpty)
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, Theme.Spacing.screenMargin)
-        .padding(.vertical, Theme.Spacing.sm)
-    }
-
     /// However typing ends. An empty name brings the old one back.
     private func saveName() {
         // Already deleted: there's nothing left to save to.
@@ -181,6 +170,23 @@ private struct WorkoutSettingsPage: View {
     private func save(_ edit: WorkoutEdit) {
         edit.save(to: workout)
         settings.edit = nil
+    }
+}
+
+/// Above the keyboard while a name is being changed.
+struct NameActions: View {
+    let canSave: Bool
+    let onDone: () -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.md) {
+            HideKeyboardButton(action: onDone)
+            StepButton(title: "Set name", action: onDone)
+                .disabled(!canSave)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, Theme.Spacing.screenMargin)
+        .padding(.vertical, Theme.Spacing.sm)
     }
 }
 

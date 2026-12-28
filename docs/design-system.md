@@ -119,7 +119,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 
 **What could get better, one change at a time:**
 
-- **The home screen**, with a fresh design of our own: folders, grouping workouts and different ways to show them. The idea stays, the reference's look doesn't.
+- **The home screen**, with a fresh design of our own: folders, grouping workouts and different ways to show them. The idea stays, the reference's look doesn't. Folders are built: the workouts stick out of the top with their rings, and opening one zooms into it.
 - A new best you can feel.
 - What to beat, next to each set.
 - A better ending to a workout.

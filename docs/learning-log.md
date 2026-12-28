@@ -274,5 +274,11 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Portfolio angle:** from "I like that effect" to a list of numbers, to a component that can go anywhere.
 
+**Folders on the home screen** ([ADR 0017](decisions/0017-workout-folders.md))
+- Drop a workout onto another one to put them in a folder. The hard part was that dragging already meant reordering. Time decides: resting on a card is "put it in here", passing over it is "make room".
+- Opening a folder zooms into its card, and a swipe to the right zooms back out under your finger. One number, from 0 to 1, drives all of it (`docs/swift-concepts.md` §43).
+
+**Portfolio angle:** one gesture with two meanings, and how a ring and a short wait keep them apart.
+
 **In my own words:**
 > _(Ayman writes this)_

@@ -83,14 +83,14 @@ final class WorkoutDraft {
         path.append(steps[path.count])
     }
 
-
+    /// `folder` is where it goes; nil for the home screen.
     @discardableResult
-    func save(in context: ModelContext, at date: Date = .now) -> Workout {
+    func save(to folder: WorkoutFolder? = nil, in context: ModelContext, at date: Date = .now) -> Workout {
         let workout = Workout(name: name.trimmed, createdAt: date)
         if kind == .custom { workout.targets = targets } else { workout.targetKinds = [kind] }
         workout.schedule = schedule
         context.insert(workout)
-        workout.moveToFront(in: context)
+        workout.moveToFront(of: folder, in: context)
         return workout
     }
 }
