@@ -50,6 +50,7 @@ struct WorkoutsView: View {
     /// Where the home screen was scrolled to when a folder opened.
     @State private var homeOffset: CGFloat = 0
     @State private var offset = ScrollOffset()
+    @State private var efforts = EffortCache()
     @State private var targets = DropTargets()
     /// Dropped on the trash; asks before anything happens.
     @State private var discarded: HomeItem?
@@ -284,13 +285,16 @@ struct WorkoutsView: View {
         switch item {
         case .workout(let workout):
             WorkoutCard(
-                content: WorkoutCardContent(workout, now: now), openness: sheetOpenness,
+                content: WorkoutCardContent(
+                    workout, effort: efforts.effort(of: workout, weeks: WorkoutCardContent.weeks, now: now), now: now
+                ),
+                openness: sheetOpenness,
                 isLifted: isLifted, scrollsNearEdge: { targets.over == nil }, onLift: onLift,
                 onOpen: { open(workout) }, onSettings: { configured = workout }
             )
         case .folder(let folder):
             FolderCard(
-                content: FolderCardContent(folder, now: now),
+                content: FolderCardContent(folder) { efforts.effort(of: $0, weeks: FolderCardContent.weeks, now: now) },
                 isLifted: isLifted, scrollsNearEdge: { targets.over == nil }, onLift: onLift,
                 onOpen: { open(folder) }, onSettings: { configuredFolder = folder }
             )
@@ -464,6 +468,32 @@ struct WorkoutsView: View {
 /// Not observed: it changes while scrolling, and nothing has to be drawn for it.
 private final class ScrollOffset {
     var value: CGFloat = 0
+}
+
+/// Adding up every set of the last weeks is too much to do again for each frame of a drag.
+private final class EffortCache {
+    private struct Key: Hashable {
+        let workout: PersistentIdentifier
+        let weeks: Int
+    }
+
+    private struct Entry {
+        /// Finished sessions can't change, so there's only something new with another set of them.
+        let sessions: Set<PersistentIdentifier>
+        let now: Date
+        let effort: WeeklyEffort
+    }
+
+    private var entries: [Key: Entry] = [:]
+
+    func effort(of workout: Workout, weeks: Int, now: Date) -> WeeklyEffort {
+        let key = Key(workout: workout.id, weeks: weeks)
+        let sessions = Set(workout.sessions.filter { !$0.isActive }.map(\.id))
+        if let entry = entries[key], entry.sessions == sessions, entry.now == now { return entry.effort }
+        let effort = workout.effort(weeks: weeks, now: now)
+        entries[key] = Entry(sessions: sessions, now: now, effort: effort)
+        return effort
+    }
 }
 
 /// Which workouts it's time for. Nothing when there are none, so it's never a nag.

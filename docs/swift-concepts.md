@@ -542,3 +542,13 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **`Animatable` on a modifier** gives it every value in between. Without it SwiftUI only knows the opacity at the start and at the end, and "fade between 15% and 60%" would become a plain fade.
 - **A view can't animate from a place it never had.** The page was added and animated in the same moment, so it appeared at its full size. Now it's added first, and the animation starts right after. In the browser it's the same trap: add an element and change its class in one go, and the CSS transition doesn't run.
 - **An enum with values** (`HomeItem`) puts workouts and folders in one list. It's a discriminated union from TypeScript: `{ kind: "workout", workout } | { kind: "folder", folder }`, and `switch` has to handle every case.
+
+---
+
+## 44. Animating a list of numbers (`Skyline.swift`)
+
+- **A drawing doesn't animate by itself.** `Canvas` is like `<canvas>`: SwiftUI sees one picture and knows nothing about the towers in it. `Animatable` hands the view every value in between, and it draws again for each.
+- **`VectorArithmetic`** is what SwiftUI needs to work out those values: how to add, subtract and scale. A `Double` can do that, a `[Double]` can't, so `Heights` wraps one and does it for each number. Like giving GSAP a custom interpolator.
+- **Operators are functions.** `static func + (left:right:)` defines what `+` means for a type of your own. TypeScript has nothing like it.
+- **`TimelineView`** gives the light that runs up the tower its clock, and stops when no workout is going on.
+- **A cache that isn't observed:** adding up the sets is only done again when a session was added. During a drag the cards are redrawn for every frame, so it's `useMemo` with the sessions as its dependency.

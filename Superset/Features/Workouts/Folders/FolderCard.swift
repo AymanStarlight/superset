@@ -3,7 +3,7 @@
 //  Superset
 //
 //  A folder on the home screen. The first workouts in it stick out of the top, with their
-//  rings, so you can see from outside whether something is up.
+//  towers (`Skyline`), so you can see from outside what's been done.
 //
 
 import SwiftData
@@ -14,10 +14,13 @@ struct FolderCardContent {
     let name: String
     let detail: String
     let isInProgress: Bool
-    /// How full the rings of the first two are.
-    let rings: [Double]
+    /// The towers of the first two.
+    let efforts: [WeeklyEffort]
 
-    init(_ folder: WorkoutFolder, now: Date) {
+    /// How many weeks fit on the part that sticks out.
+    static let weeks = 4
+
+    init(_ folder: WorkoutFolder, effort: (Workout) -> WeeklyEffort) {
         let workouts = folder.orderedWorkouts
         name = folder.name
         isInProgress = workouts.contains(where: \.isInProgress)
@@ -27,7 +30,7 @@ struct FolderCardContent {
         case 1: "1 workout"
         case let count: "\(count) workouts"
         }
-        rings = workouts.prefix(2).map { $0.isInProgress ? 1 : $0.rhythm(now: now)?.cooldown ?? 0 }
+        efforts = workouts.prefix(2).map(effort)
     }
 }
 
@@ -60,8 +63,8 @@ struct FolderCard: View {
     private var contents: some View {
         HStack(spacing: Theme.Spacing.xs) {
             ForEach(0..<2, id: \.self) { index in
-                if content.rings.indices.contains(index) {
-                    SmallCard(ring: content.rings[index])
+                if content.efforts.indices.contains(index) {
+                    SmallCard(effort: content.efforts[index])
                         .transition(.move(edge: .bottom))
                 } else {
                     Color.clear
@@ -70,7 +73,7 @@ struct FolderCard: View {
         }
         .padding(.horizontal, Theme.Spacing.sm)
         .padding(.top, Theme.Spacing.sm)
-        .animation(Theme.Motion.slow, value: content.rings.count)
+        .animation(Theme.Motion.slow, value: content.efforts.count)
         .accessibilityHidden(true)
     }
 
@@ -105,26 +108,16 @@ struct FolderCard: View {
 
 /// A workout that sticks out of a folder.
 private struct SmallCard: View {
-    let ring: Double
+    let effort: WeeklyEffort
 
     var body: some View {
         RoundedRectangle(cornerRadius: Theme.Radius.control)
             .fill(Theme.Colors.surface)
             .strokeBorder(Theme.Colors.borderSubtle, lineWidth: Theme.Size.border)
-            .overlay(alignment: .topLeading) {
-                Circle()
-                    .strokeBorder(Theme.Colors.surfaceTop, lineWidth: 2)
-                    .overlay {
-                        // Like the ring on its own card.
-                        Circle()
-                            .inset(by: 1)
-                            .trim(from: 1 - ring, to: 1)
-                            .stroke(Theme.Colors.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                            .opacity(ring > 0 ? 1 : 0)
-                    }
-                    .frame(width: 24, height: 24)
-                    .padding(Theme.Spacing.xs)
+            .overlay(alignment: .top) {
+                Skyline(weeks: effort.weeks, goal: effort.goal, size: .small)
+                    // The front lies right below it.
+                    .padding(.top, Theme.Spacing.xxs)
             }
     }
 }
@@ -173,7 +166,7 @@ private nonisolated struct FolderFront: Shape {
         LazyVGrid(columns: Array(repeating: GridItem(spacing: Theme.Spacing.gridGap), count: 2), spacing: Theme.Spacing.gridGap) {
             ForEach(folders) { folder in
                 FolderCard(
-                    content: FolderCardContent(folder, now: .now), isLifted: false, scrollsNearEdge: { false },
+                    content: FolderCardContent(folder) { _ in WeeklyEffort(preview: [0.5, 0.75, 1, 0]) }, isLifted: false, scrollsNearEdge: { false },
                     onLift: { _ in }, onOpen: {}, onSettings: {}
                 )
                 .aspectRatio(1, contentMode: .fit)

@@ -280,5 +280,12 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Portfolio angle:** one gesture with two meanings, and how a ring and a short wait keep them apart.
 
+**The Skyline: a card of our own**
+- The reference app shows three months of dots: trained or not. Ours shows how much, in towers made of the same squares as the glow behind the page.
+- **Picking what to measure is design too.** Weight times reps is unfair to pull-ups, so a workout with mostly bodyweight sets counts reps. And weeks differ by a few percent, which nobody sees in towers that start at zero, so the scale is stretched. That's fine for a picture without numbers; a chart with an axis shouldn't do it.
+- **Concepts:** animating a whole list of numbers at once (`docs/swift-concepts.md` §44).
+
+**Portfolio angle:** three sketches of one card, and why this one won.
+
 **In my own words:**
 > _(Ayman writes this)_
