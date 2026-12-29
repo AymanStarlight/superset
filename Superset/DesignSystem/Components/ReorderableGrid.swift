@@ -2,7 +2,7 @@
 //  ReorderableGrid.swift
 //  Superset
 //
-//  Cards of one size that can be held and dragged to a new place, onto another card, or
+//  Cards that can be held and dragged to a new place, onto another card, or
 //  onto something outside the grid. The math is in GridDrag, the gestures are in PressAndLift.
 //
 
@@ -23,6 +23,7 @@ struct ReorderableGrid<Item: Identifiable, Card: View>: View where Item.ID: Send
     let columns: Int
     /// A card's width divided by its height.
     let aspect: CGFloat
+    var span: (Item) -> GridSpan = { _ in .cell }
     var onPickUp: () -> Void = {}
     /// Gets the finger's place on the screen, and says whether it's on something outside the grid.
     var isOutside: (CGPoint) -> Bool = { _ in false }
@@ -65,6 +66,7 @@ struct ReorderableGrid<Item: Identifiable, Card: View>: View where Item.ID: Send
                     .scaleEffect(absorbed == item.id ? 0.3 : 1)
                     .opacity(absorbed == item.id ? 0 : 1)
                     .modifier(CardPlacement(drag: drag, id: item.id))
+                    .layoutValue(key: SpanKey.self, value: span(item))
                     .zIndex(drag?.id == item.id || lifted == item.id ? 1 : 0)
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
@@ -84,7 +86,8 @@ struct ReorderableGrid<Item: Identifiable, Card: View>: View where Item.ID: Send
         case .lifted:
             // The previous card may still be settling.
             guard drag == nil else { return }
-            drag = GridDrag(id: item.id, ids: items.map(\.id), cells: cells)
+            let spans = Dictionary(uniqueKeysWithValues: items.map { ($0.id, span($0)) })
+            drag = GridDrag(id: item.id, ids: items.map(\.id), spans: spans, cells: cells)
             absorbed = nil
             withAnimation(Theme.Motion.base) { lifted = item.id }
             TapHaptic.lift.play()
@@ -214,6 +217,11 @@ private struct CardPlacement<ID: Hashable>: ViewModifier {
     }
 }
 
+/// How the layout gets to know a card's size.
+private nonisolated struct SpanKey: LayoutValueKey {
+    static let defaultValue = GridSpan.cell
+}
+
 /// Not `LazyVGrid`: that removes a card whose place scrolls off screen, even while it's
 /// being dragged, and the drag would end with it.
 private struct CardLayout: Layout {
@@ -221,20 +229,18 @@ private struct CardLayout: Layout {
     let gap: CGFloat
     let aspect: CGFloat
 
-    private func cells(in width: CGFloat) -> GridCells {
-        GridCells(columns: columns, gap: gap, aspect: aspect, width: width)
+    private func frames(of cards: Subviews, in width: CGFloat) -> [CGRect] {
+        GridCells(columns: columns, gap: gap, aspect: aspect, width: width).frames(for: cards.map { $0[SpanKey.self] })
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions().width
-        return CGSize(width: width, height: cells(in: width).height(for: subviews.count))
+        return CGSize(width: width, height: frames(of: subviews, in: width).last?.maxY ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let cells = cells(in: bounds.width)
-        for (index, card) in subviews.enumerated() {
-            let origin = cells.origin(of: index)
-            card.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: ProposedViewSize(cells.size))
+        for (card, frame) in zip(subviews, frames(of: subviews, in: bounds.width)) {
+            card.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
     }
 }

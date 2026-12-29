@@ -34,6 +34,9 @@ final class Workout {
     var scheduledWeekdays: [Int] = []
     var scheduledInterval: Int?
 
+    /// Use `cardSize`. nil for workouts from before there were sizes.
+    var savedCardSize: String?
+
     /// The rest between sets in this workout. nil goes along with the app's settings.
     var restSeconds: Int?
 

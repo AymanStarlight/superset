@@ -125,6 +125,7 @@ private struct WorkoutSettingsPage: View {
                         row("Rest timer", icon: .restTimer, value: restSummary, part: .rest)
                         row("Targets", icon: .muscles, value: workout.targetKinds.summary, part: .targets)
                     }
+                    CardSizeRow(workout: workout).padding(.top, Theme.Spacing.md)
                 }
             }
             .padding(.horizontal, Theme.Spacing.screenMargin)
@@ -242,4 +243,31 @@ private struct WorkoutEditPage: View {
         .sheet(isPresented: .constant(true)) { WorkoutSettingsView(workout: workout) {} }
         .modelContainer(container)
         .preferredColorScheme(.dark)
+}
+
+/// The visible way to do what pulling a card's corner does.
+private struct CardSizeRow: View {
+    let workout: Workout
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            Text("Card on the home screen")
+                .textStyle(.title3)
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            FlowLayout(spacing: Theme.Spacing.xs, lineSpacing: Theme.Spacing.xs) {
+                ForEach(CardSize.allCases, id: \.self) { size in
+                    let isSelected = workout.cardSize == size
+                    Button(size.name) {
+                        withAnimation(Theme.Motion.base) { workout.cardSize = size }
+                        workout.modelContext?.saveNow()
+                    }
+                    .buttonStyle(ChipButtonStyle(isSelected: isSelected, isOnSurface: false))
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sensoryFeedback(.selection, trigger: workout.cardSize)
+    }
 }

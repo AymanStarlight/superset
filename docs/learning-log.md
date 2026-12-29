@@ -287,5 +287,13 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Portfolio angle:** three sketches of one card, and why this one won.
 
+**Cards in three sizes**
+- Pull a card's corner and it goes where your finger goes: sideways for the width, up or down for the height, with a click at each size. My first version only knew "more" and "less"; Ayman's change made every pull predictable. The reference app has a page with a carousel for this. The same choice is in the card's settings, because a pull is easy to miss.
+- **Two fingers' worth of meaning in one spot:** the corner can be tapped, held, pulled and scrolled from. Each needed a rule for who goes first (`docs/swift-concepts.md` §45).
+- **Too many clicks meant too many steps:** a long pull down drifts sideways, and the drift added up to steps of its own. Now only the main direction counts, once, until the finger turns back. The rule is a plain struct (`PullSteps`), so tests can pull as messily as a thumb does.
+- **Fading two cards isn't the same as one card growing.** Same code, one container different; only the frame-by-frame recording showed it.
+
+**Portfolio angle:** a settings page replaced by a gesture, with a visible twin.
+
 **In my own words:**
 > _(Ayman writes this)_

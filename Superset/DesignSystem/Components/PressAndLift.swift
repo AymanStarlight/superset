@@ -20,16 +20,17 @@ enum LiftPhase {
 extension View {
     /// A button near the end of the row is left alone: `buttonWidth` wide, and
     /// `buttonInset` from the right side. `buttonHeight` is for one that's only at the top.
+    /// Holding the bottom corner does nothing with `hasCornerPull`: that's for pulling it.
     /// Dragging near the top or bottom scrolls the page while `scrollsNearEdge` says so.
     /// `flashesOnTap` is for rows that open something.
     func pressAndLift(
         isEnabled: Bool, buttonWidth: CGFloat, buttonInset: CGFloat = 0, buttonHeight: CGFloat = .infinity,
-        flashesOnTap: Bool = true, scrollsNearEdge: @escaping () -> Bool = { true },
+        hasCornerPull: Bool = false, flashesOnTap: Bool = true, scrollsNearEdge: @escaping () -> Bool = { true },
         isPressed: Binding<Bool>, onLift: @escaping (LiftPhase) -> Void
     ) -> some View {
         modifier(PressAndLift(
             isEnabled: isEnabled, buttonWidth: buttonWidth, buttonInset: buttonInset,
-            buttonHeight: buttonHeight, flashesOnTap: flashesOnTap,
+            buttonHeight: buttonHeight, hasCornerPull: hasCornerPull, flashesOnTap: flashesOnTap,
             scrollsNearEdge: scrollsNearEdge, isPressed: isPressed, onLift: onLift
         ))
     }
@@ -45,12 +46,14 @@ private struct PressAndLift: ViewModifier {
     let buttonWidth: CGFloat
     let buttonInset: CGFloat
     let buttonHeight: CGFloat
+    let hasCornerPull: Bool
     let flashesOnTap: Bool
     let scrollsNearEdge: () -> Bool
     @Binding var isPressed: Bool
     let onLift: (LiftPhase) -> Void
 
-    @State private var width: CGFloat = 0
+    @State private var size = CGSize.zero
+    private var width: CGFloat { size.width }
 
     func body(content: Content) -> some View {
         let area = RowTouchArea(
@@ -59,11 +62,11 @@ private struct PressAndLift: ViewModifier {
             buttonHeight: buttonHeight
         )
         content
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .modifier(PressFeedback(
                 area: area, flashesOnTap: flashesOnTap, isPressed: $isPressed, onTouchDown: TapHaptic.prepare
             ))
-            .gesture(HoldAndDrag(area: area, scrollsNearEdge: scrollsNearEdge, onChange: onLift))
+            .gesture(HoldAndDrag(area: area.without(corner: hasCornerPull ? size : nil), scrollsNearEdge: scrollsNearEdge, onChange: onLift))
     }
 }
 
@@ -290,9 +293,18 @@ private struct RowTouchArea {
     var width: CGFloat = 0
     var button: Range<CGFloat> = 0..<0
     var buttonHeight: CGFloat = .infinity
+    /// The size of a row whose bottom corner is left alone.
+    var corner: CGSize?
+
+    func without(corner size: CGSize?) -> RowTouchArea {
+        var area = self
+        area.corner = size
+        return area
+    }
 
     func contains(_ point: CGPoint) -> Bool {
-        point.x < width && !(button.contains(point.x) && point.y < buttonHeight)
+        if let corner, CornerPullArea.contains(point, in: corner) { return false }
+        return point.x < width && !(button.contains(point.x) && point.y < buttonHeight)
     }
 }
 

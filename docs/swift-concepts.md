@@ -552,3 +552,13 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Operators are functions.** `static func + (left:right:)` defines what `+` means for a type of your own. TypeScript has nothing like it.
 - **`TimelineView`** gives the light that runs up the tower its clock, and stops when no workout is going on.
 - **A cache that isn't observed:** adding up the sets is only done again when a session was added. During a drag the cards are redrawn for every frame, so it's `useMemo` with the sessions as its dependency.
+
+---
+
+## 45. Cards that change size (`CornerPull.swift`, `GridDrag.swift`, `WorkoutCard.swift`)
+
+- **`Group` isn't a `<div>`.** It's more like a fragment: a modifier on it goes to each child. With `.background` on a `Group`, every size had a card of its own, and changing size faded one into the other. A `ZStack` is a real container, so there's one card that grows.
+- **Telling a layout about its children:** a `LayoutValueKey` attaches a value to a view that only the layout around it reads. Like setting `grid-column: span 2` on an item.
+- **Who gets the finger?** `shouldBeRequiredToFailBy` makes scrolling wait until the corner says "not mine", and `shouldReceive` limits a gesture to one part of a view. In the browser that's `touch-action: none` on a drag handle.
+- **Hysteresis:** after a step, going back takes a whole step again. With one fixed border between two sizes, a finger resting on it would flicker between them. The thermostat in your home does the same.
+- **An optional for old data:** `savedCardSize` is `String?`, and `cardSize` turns `nil` into "square". Workouts from before this have nothing saved, and the database can open without a migration.

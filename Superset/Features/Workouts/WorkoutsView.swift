@@ -60,6 +60,8 @@ struct WorkoutsView: View {
     @State private var now = Date.now
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// How much larger the names on the cards are than normal.
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
     /// Set by the Finish button; acted on once the panel is gone.
     @State private var sessionToEnd: (session: Session, choice: FinishChoice)?
     @Environment(\.restSetting) private var rest
@@ -197,6 +199,16 @@ struct WorkoutsView: View {
     private var columns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
     private var aspect: CGFloat { typeSize.isAccessibilitySize ? 1.8 : 1 }
 
+    private func span(of item: HomeItem) -> GridSpan {
+        guard let size = item.workout?.cardSize, size != .square else { return .cell }
+        return .row(height: WorkoutCard.height(of: size, text: textScale))
+    }
+
+    private func resize(_ workout: Workout, _ size: CardSize) {
+        withAnimation(Theme.Motion.base) { workout.cardSize = size }
+        context.saveNow()
+    }
+
     @ViewBuilder private var home: some View {
         let items = homeItems
         if items.isEmpty {
@@ -243,7 +255,7 @@ struct WorkoutsView: View {
     /// The home screen's, or those in a folder.
     private func cards(_ items: [HomeItem], in folder: WorkoutFolder?) -> some View {
         ReorderableGrid(
-            items: items, columns: columns, aspect: aspect,
+            items: items, columns: columns, aspect: aspect, span: span,
             onPickUp: { targets.show(folder == nil ? [.delete] : [.takeOut, .delete]) },
             isOutside: targets.follow,
             merge: { dragged, other in
@@ -286,11 +298,12 @@ struct WorkoutsView: View {
         case .workout(let workout):
             WorkoutCard(
                 content: WorkoutCardContent(
-                    workout, effort: efforts.effort(of: workout, weeks: WorkoutCardContent.weeks, now: now), now: now
+                    workout, effort: efforts.effort(of: workout, weeks: workout.cardSize.weeks, now: now), now: now
                 ),
                 openness: sheetOpenness,
                 isLifted: isLifted, scrollsNearEdge: { targets.over == nil }, onLift: onLift,
-                onOpen: { open(workout) }, onSettings: { configured = workout }
+                onOpen: { open(workout) }, onSettings: { configured = workout },
+                onResize: { resize(workout, $0) }
             )
         case .folder(let folder):
             FolderCard(
@@ -307,6 +320,9 @@ struct WorkoutsView: View {
             if index < items.count - 1 { Button("Move later") { swap(index, index + 1, of: items) } }
         }
         if let workout = item.workout {
+            ForEach(CardSize.allCases.filter { $0 != workout.cardSize }, id: \.self) { size in
+                Button("Make the card \(size.rawValue)") { resize(workout, size) }
+            }
             if let folder {
                 Button("Take out of \(folder.name)") { takeOut(workout, of: folder) }
             } else {
@@ -332,7 +348,7 @@ struct WorkoutsView: View {
         guard !zoom.isOpen, let index = homeItems.firstIndex(where: { $0.folder === folder }) else { return }
         let cells = GridCells(columns: columns, gap: Theme.Spacing.gridGap, aspect: aspect, width: gridWidth)
         homeOffset = offset.value
-        zoom.open(folder, from: CGRect(origin: cells.origin(of: index), size: cells.size), width: gridWidth)
+        zoom.open(folder, from: cells.frames(for: homeItems.map(span))[index], width: gridWidth)
         if homeOffset > 0 { withAnimation(FolderZoom.spring) { scroll.scrollTo(edge: .top) } }
     }
 

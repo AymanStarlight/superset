@@ -26,10 +26,13 @@ struct Skyline: View {
         let square: CGFloat
         let gap: CGFloat
         /// Between two weeks.
-        let street: CGFloat
+        var street: CGFloat
+        /// The streets get wider until the towers take the whole width.
+        var fillsWidth = false
 
         static let card = Size(rows: 8, square: 4, gap: 2.5, street: 7)
         static let small = Size(rows: 4, square: 2.5, gap: 1.5, street: 4)
+        static let large = Size(rows: 11, square: 5.5, gap: 3.5, street: 8, fillsWidth: true)
         /// Squares next to each other in a tower.
         static let across = 2
 
@@ -37,6 +40,11 @@ struct Skyline: View {
         var tower: CGFloat { CGFloat(Self.across) * step - gap }
         var height: CGFloat { CGFloat(rows) * step - gap }
         func width(of weeks: Int) -> CGFloat { CGFloat(weeks) * (tower + street) - street }
+
+        /// From the start of one tower to the next.
+        func slot(for weeks: Int, in width: CGFloat) -> CGFloat {
+            fillsWidth && weeks > 1 ? (width - tower) / CGFloat(weeks - 1) : tower + street
+        }
     }
 
     @State private var shown: Heights?
@@ -51,7 +59,7 @@ struct Skyline: View {
                 wave: isWorking ? (reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate / 1.6) : nil
             )
         }
-        .frame(width: size.width(of: weeks.count), height: size.height)
+        .frame(width: size.fillsWidth ? nil : size.width(of: weeks.count), height: size.height)
         .onChange(of: weeks) { old, new in
             filling?.cancel()
             let isMore = old.count == new.count && (new.last ?? 0) > (old.last ?? 0)
@@ -113,10 +121,11 @@ private struct Towers: View, Animatable {
     }
 
     var body: some View {
-        Canvas { context, _ in
+        Canvas { context, area in
+            let slot = size.slot(for: heights.values.count, in: area.width)
             for (index, height) in heights.values.enumerated() {
                 let isThisWeek = index == heights.values.count - 1
-                let x = CGFloat(index) * (size.tower + size.street)
+                let x = CGFloat(index) * slot
                 // Whole floors for the weeks before, single squares while this one fills.
                 let lit = isThisWeek
                     ? Int((height * Double(size.rows * Skyline.Size.across)).rounded())
@@ -171,6 +180,7 @@ private struct Towers: View, Animatable {
         Skyline(weeks: [0.45, 0.7, 0, 0.85, 0], goal: 0.85, isWorking: true)
         Skyline(weeks: [0, 0, 0, 0, 0], goal: 0)
         Skyline(weeks: [0.7, 0, 0.85, 0], goal: 0.85, size: .small)
+        Skyline(weeks: [0.3, 0.4, 0, 0.5, 0.45, 0.6, 0.6, 0.7, 0, 0.75, 0.8, 1, 0], goal: 1, size: .large)
         Button("Finish") { isDone.toggle() }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -8,10 +8,19 @@
 
 import CoreGraphics
 
-/// Where the cells of a grid are. They're all the same size.
+/// How much room a card takes.
+nonisolated enum GridSpan: Equatable {
+    /// One cell.
+    case cell
+    /// A row of its own.
+    case row(height: CGFloat)
+}
+
+/// Where the cards of a grid are.
 nonisolated struct GridCells: Equatable {
     let columns: Int
     let gap: CGFloat
+    /// Of one cell.
     let size: CGSize
 
     /// `aspect` is a cell's width divided by its height.
@@ -22,15 +31,37 @@ nonisolated struct GridCells: Equatable {
         size = CGSize(width: cellWidth, height: cellWidth / aspect)
     }
 
-    func origin(of place: Int) -> CGPoint {
-        CGPoint(
-            x: CGFloat(place % columns) * (size.width + gap),
-            y: CGFloat(place / columns) * (size.height + gap)
-        )
+    private var width: CGFloat { size.width * CGFloat(columns) + gap * CGFloat(columns - 1) }
+
+    /// In reading order. A card that needs a whole row starts a new one, and may leave a spot
+    /// empty before it: filling that with a later card would mix up the order.
+    func frames(for spans: [GridSpan]) -> [CGRect] {
+        var frames: [CGRect] = []
+        var column = 0
+        var y: CGFloat = 0
+        for span in spans {
+            switch span {
+            case .cell:
+                frames.append(CGRect(origin: CGPoint(x: CGFloat(column) * (size.width + gap), y: y), size: size))
+                column += 1
+                if column == columns { (column, y) = (0, y + size.height + gap) }
+            case .row(let height):
+                if column > 0 { (column, y) = (0, y + size.height + gap) }
+                frames.append(CGRect(x: 0, y: y, width: width, height: height))
+                y += height + gap
+            }
+        }
+        return frames
     }
 
-    func height(for count: Int) -> CGFloat {
-        count == 0 ? 0 : origin(of: count - 1).y + size.height
+    /// The empty spots, each with the index of the card that comes after it.
+    func emptySpots(in spans: [GridSpan], frames: [CGRect]) -> [(frame: CGRect, next: Int)] {
+        spans.indices.compactMap { index in
+            guard spans[index] == .cell, frames[index].maxX < width - 1 else { return nil }
+            let next = index + 1
+            guard next == spans.count || spans[next] != .cell else { return nil }
+            return (frames[index].offsetBy(dx: size.width + gap, dy: 0), next)
+        }
     }
 }
 
@@ -57,9 +88,15 @@ struct GridDrag<ID: Hashable> {
     private let ids: [ID]
     private let from: Int
     private let cells: GridCells
+    private let spans: [ID: GridSpan]
+    /// Where every card really is.
+    private let frames: [CGRect]
 
-    init?(id: ID, ids: [ID], cells: GridCells) {
+    /// A card without a span takes one cell.
+    init?(id: ID, ids: [ID], spans: [ID: GridSpan] = [:], cells: GridCells) {
         guard let from = ids.firstIndex(of: id) else { return nil }
+        self.spans = spans
+        frames = cells.frames(for: ids.map { spans[$0] ?? .cell })
         self.id = id
         self.ids = ids
         self.from = from
@@ -74,20 +111,29 @@ struct GridDrag<ID: Hashable> {
     /// A card can go onto another one or push it aside, so where it lies has to say which.
     /// From the moment it's halfway, it's on it; a bit past the middle, it pushes.
     func hover(canCombine: (ID) -> Bool) -> Hover {
-        let start = cells.origin(of: from)
-        let card = CGPoint(x: start.x + translation.width, y: start.y + translation.height)
+        let card = frames[from].offsetBy(dx: translation.width, dy: translation.height).center
+        let order = order
+        let orderSpans = order.map(span)
+        let places = cells.frames(for: orderSpans)
+        // Cards of different sizes shift each other's middle when they trade places. Leaving
+        // takes a bit more then, or they'd go back and forth under a finger that holds still.
+        let isMixed = Set(orderSpans.map { $0 == .cell }).count > 1
         func distance(to place: Int) -> CGFloat {
-            let origin = cells.origin(of: place)
-            return hypot(origin.x - card.x, origin.y - card.y)
+            hypot(places[place].midX - card.x, places[place].midY - card.y) - (place == self.place && isMixed ? 16 : 0)
         }
-        // The last row may have an empty spot at the end. There, it's the last card.
-        let spots = (ids.count + cells.columns - 1) / cells.columns * cells.columns
-        let nearest = (0..<spots).min { distance(to: $0) < distance(to: $1) } ?? from
-        guard nearest < ids.count else { return .place(ids.count - 1) }
+        let nearest = places.indices.min { distance(to: $0) < distance(to: $1) } ?? from
+
+        if span(of: id) == .cell,
+           let spot = cells.emptySpots(in: orderSpans, frames: places)
+            .min(by: { $0.frame.center.distance(to: card) < $1.frame.center.distance(to: card) }),
+           spot.frame.center.distance(to: card) < distance(to: nearest) {
+            // Taking the card out moves the ones behind it up by one.
+            return .place(place < spot.next ? spot.next - 1 : spot.next)
+        }
 
         let other = order[nearest]
         guard other != id, canCombine(other) else { return .place(nearest) }
-        let (old, new) = (cells.origin(of: place), cells.origin(of: nearest))
+        let (old, new) = (places[place].center, places[nearest].center)
         let step = CGSize(width: new.x - old.x, height: new.y - old.y)
         let length = max(hypot(step.width, step.height), 1)
         let past = ((card.x - new.x) * step.width + (card.y - new.y) * step.height) / length
@@ -95,6 +141,8 @@ struct GridDrag<ID: Hashable> {
         let isOn = past < cells.size.width * 0.15 && aside < cells.size.width * 0.4
         return isOn ? .onto(other, place: nearest) : .place(nearest)
     }
+
+    private func span(of id: ID) -> GridSpan { spans[id] ?? .cell }
 
     mutating func follow(_ hover: Hover) {
         switch hover {
@@ -116,8 +164,9 @@ struct GridDrag<ID: Hashable> {
 
     /// The translation that puts the card right on top of its target.
     var targetTranslation: CGSize {
-        guard let target, let place = order.firstIndex(of: target) else { return translation }
-        return distance(from: from, to: place)
+        guard let target, let frame = frame(of: target) else { return translation }
+        let (start, end) = (frames[from].center, frame.center)
+        return CGSize(width: end.x - start.x, height: end.y - start.y)
     }
 
     /// The order if the card were dropped now.
@@ -129,16 +178,27 @@ struct GridDrag<ID: Hashable> {
     }
 
     /// How far another card moves aside.
-    func shift(of other: ID) -> CGSize {
-        guard other != id, let old = ids.firstIndex(of: other), let new = order.firstIndex(of: other) else { return .zero }
-        return distance(from: old, to: new)
-    }
+    func shift(of other: ID) -> CGSize { other == id ? .zero : distanceToNewPlace(of: other) }
 
     /// The translation that puts the card exactly in its new place.
-    var settledTranslation: CGSize { distance(from: from, to: destination) }
+    var settledTranslation: CGSize { distanceToNewPlace(of: id) }
 
-    private func distance(from old: Int, to new: Int) -> CGSize {
-        let (old, new) = (cells.origin(of: old), cells.origin(of: new))
-        return CGSize(width: new.x - old.x, height: new.y - old.y)
+    private func distanceToNewPlace(of id: ID) -> CGSize {
+        guard let old = ids.firstIndex(of: id).map({ frames[$0] }), let new = frame(of: id) else { return .zero }
+        return CGSize(width: new.minX - old.minX, height: new.minY - old.minY)
     }
+
+    /// Where a card is once the others have made room.
+    private func frame(of id: ID) -> CGRect? {
+        let order = order
+        return order.firstIndex(of: id).map { cells.frames(for: order.map(span))[$0] }
+    }
+}
+
+private nonisolated extension CGRect {
+    var center: CGPoint { CGPoint(x: midX, y: midY) }
+}
+
+private nonisolated extension CGPoint {
+    func distance(to other: CGPoint) -> CGFloat { hypot(x - other.x, y - other.y) }
 }

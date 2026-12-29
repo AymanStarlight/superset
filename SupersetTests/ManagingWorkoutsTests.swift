@@ -105,6 +105,91 @@ struct ManagingWorkoutsTests {
         #expect(overTrash.settledTranslation == .zero)
     }
 
+    // MARK: - Cards of different sizes
+
+    /// Cells of 100 by 100; L takes a row of 150, S one of 50.
+    private func mixedDrag(_ id: String, in ids: [String], by translation: CGSize) -> GridDrag<String>? {
+        var drag = GridDrag(
+            id: id, ids: ids, spans: ["L": .row(height: 150), "S": .row(height: 50)],
+            cells: GridCells(columns: 2, gap: 10, aspect: 1, width: 210)
+        )
+        drag?.translation = translation
+        // Twice: once the others made room, it has to stay there.
+        for _ in 0..<2 { if let hover = drag?.hover(canCombine: { _ in false }) { drag?.follow(hover) } }
+        return drag
+    }
+
+    @Test func aWideCardGetsARowOfItsOwn() {
+        let frames = GridCells(columns: 2, gap: 10, aspect: 1, width: 210)
+            .frames(for: [.cell, .row(height: 50), .cell, .cell, .row(height: 150)])
+        #expect(frames.map(\.minY) == [0, 110, 170, 170, 280])
+        #expect(frames.map(\.minX) == [0, 0, 0, 110, 0])
+        #expect(frames[1].width == 210)
+    }
+
+    @Test func wideCardsAndSquaresTradePlaces() throws {
+        #expect(try #require(mixedDrag("L", in: ["a", "b", "L"], by: CGSize(width: 0, height: -100))).order == ["L", "a", "b"])
+        let up = try #require(mixedDrag("a", in: ["L", "a", "b"], by: CGSize(width: 0, height: -150)))
+        #expect(up.order == ["a", "L", "b"])
+        #expect(up.shift(of: "L") == CGSize(width: 0, height: 110))
+        #expect(try #require(mixedDrag("S", in: ["L", "S"], by: CGSize(width: 0, height: -140))).order == ["S", "L"])
+    }
+
+    @Test func aSquareFitsIntoTheSpotNextToAnotherOne() throws {
+        // From below the wide card to the empty spot next to a.
+        let drag = try #require(mixedDrag("b", in: ["a", "L", "b"], by: CGSize(width: 110, height: -270)))
+        #expect(drag.order == ["a", "b", "L"])
+        #expect(drag.settledTranslation == CGSize(width: 110, height: -270))
+    }
+
+    @Test(arguments: [
+        (CardSize.square, [PullDirection.right: CardSize.slim, .down: .large]),
+        (.slim, [.left: .square, .down: .large]),
+        (.large, [.up: .slim, .left: .square]),
+    ])
+    func aCardGoesWhereItsCornerIsPulled(size: CardSize, results: [PullDirection: CardSize]) {
+        for direction in PullDirection.allCases { #expect(size.pulled(direction) == results[direction]) }
+    }
+
+    /// Pulls in small steps, like a finger. The sizes the card goes through.
+    private func pull(_ start: CardSize, along corners: [CGPoint], screenIsSlow: Bool = false) -> [CardSize] {
+        var steps = PullSteps()
+        var sizes: [CardSize] = []
+        var from = CGPoint.zero
+        for corner in corners {
+            for part in 1...40 {
+                let share = CGFloat(part) / 40
+                let finger = CGPoint(x: from.x + (corner.x - from.x) * share, y: from.y + (corner.y - from.y) * share)
+                // A slow screen still thinks the card has its first size.
+                let size = screenIsSlow ? start : sizes.last ?? start
+                if let step = steps.move(to: finger, canPull: { size.pulled($0) != nil }), let new = size.pulled(step) { sizes.append(new) }
+            }
+            from = corner
+        }
+        return sizes
+    }
+
+    @Test func aLongPullClicksOnce() {
+        #expect(pull(.square, along: [CGPoint(x: 0, y: 600)]) == [.large])
+        #expect(pull(.square, along: [CGPoint(x: 0, y: 600)], screenIsSlow: true) == [.large])
+        // Drifting to the left on the way down, and up on the way to the left.
+        #expect(pull(.slim, along: [CGPoint(x: -200, y: 600)]) == [.large])
+        #expect(pull(.large, along: [CGPoint(x: -300, y: -120)]) == [.square])
+        // Halfway between two directions it may use both, but never goes back and forth.
+        #expect(pull(.slim, along: [CGPoint(x: -400, y: 390)]).count <= 2)
+        #expect(pull(.slim, along: [CGPoint(x: -390, y: 400)]).count <= 2)
+    }
+
+    @Test func onePullCanTurnACornerAndComeBack() {
+        #expect(pull(.slim, along: [CGPoint(x: 0, y: 90), CGPoint(x: -90, y: 90)]) == [.large, .square])
+        #expect(pull(.square, along: [CGPoint(x: 300, y: 0), CGPoint(x: 200, y: 0)]) == [.slim, .square])
+        #expect(pull(.square, along: [CGPoint(x: 40, y: 0)]).isEmpty)
+    }
+
+    @Test func aCardStartsOutSquare() {
+        #expect(add("Arms").cardSize == .square)
+    }
+
     // MARK: - Settings
 
     @Test(arguments: [Schedule.weekdays([2, 5]), .every(days: 9), nil])

@@ -82,7 +82,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 | Dropdown Pill | default · open | Chart filters |
 | Choice Chip | default · selected | Onboarding answers |
 | Widget Card | workout (ring + count) · metric · calendar heatmap · volume (slim) · empty/add | Dashboard |
-| Skyline | five weeks on a card, four on a folder · filling · in progress | Workout card, folder |
+| Skyline | 5 weeks (slim, square) · 13 weeks (large) · 4 weeks (folder) · filling · in progress | Workout card, folder |
 | Sheet Header | back · close (↓) · with progress bar | All sheets |
 | List Row | icon + title + subtitle + trailing (button / chevron) | Add, Settings |
 | Timer Bar | dark · inverse, progress fill | Bottom of active workout |
@@ -119,7 +119,7 @@ In SwiftUI these map to custom `Font` styles that scale with Dynamic Type throug
 
 **What could get better, one change at a time:**
 
-- **The home screen**, with a fresh design of our own: folders, grouping workouts and different ways to show them. The idea stays, the reference's look doesn't. Folders are built: the workouts stick out of the top, and opening one zooms into it. The ring on a card is replaced by the **Skyline** (`Skyline.swift`, picked by Ayman on 2026-12-28 over a ruler of days and a chain of weeks): the last five weeks as towers of small squares. **Next:** a large and a slim card, and a folder shape of our own.
+- **The home screen**, with a fresh design of our own: folders, grouping workouts and different ways to show them. The idea stays, the reference's look doesn't. Folders are built: the workouts stick out of the top, and opening one zooms into it. The ring on a card is replaced by the **Skyline** (`Skyline.swift`, picked by Ayman on 2026-12-28 over a ruler of days and a chain of weeks): the last five weeks as towers of small squares. A card has three sizes (slim, square, large with 13 weeks). Pull its bottom corner to change it (sideways for the width, up or down for the height), or use its settings; there's no layout page like in the reference. **Next:** a folder shape of our own.
 - A new best you can feel.
 - What to beat, next to each set.
 - A better ending to a workout.
