@@ -31,7 +31,6 @@ struct Skyline: View {
         var fillsWidth = false
 
         static let card = Size(rows: 8, square: 4, gap: 2.5, street: 7)
-        static let small = Size(rows: 4, square: 2.5, gap: 1.5, street: 4)
         static let large = Size(rows: 11, square: 5.5, gap: 3.5, street: 8, fillsWidth: true)
         /// Squares next to each other in a tower.
         static let across = 2
@@ -179,7 +178,6 @@ private struct Towers: View, Animatable {
         Skyline(weeks: [0.45, 0.7, 0, 0.85, 0.4], goal: 0.85)
         Skyline(weeks: [0.45, 0.7, 0, 0.85, 0], goal: 0.85, isWorking: true)
         Skyline(weeks: [0, 0, 0, 0, 0], goal: 0)
-        Skyline(weeks: [0.7, 0, 0.85, 0], goal: 0.85, size: .small)
         Skyline(weeks: [0.3, 0.4, 0, 0.5, 0.45, 0.6, 0.6, 0.7, 0, 0.75, 0.8, 1, 0], goal: 1, size: .large)
         Button("Finish") { isDone.toggle() }
     }

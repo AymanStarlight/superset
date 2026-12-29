@@ -18,6 +18,12 @@ enum CardMerge {
     case absorbs
 }
 
+extension EnvironmentValues {
+    /// Whether another card is held over this one and would go into it. For cards that want to
+    /// react to that themselves.
+    @Entry var isDropTarget = false
+}
+
 struct ReorderableGrid<Item: Identifiable, Card: View>: View where Item.ID: Sendable {
     let items: [Item]
     let columns: Int
@@ -58,6 +64,7 @@ struct ReorderableGrid<Item: Identifiable, Card: View>: View where Item.ID: Send
         CardLayout(columns: columns, gap: Theme.Spacing.gridGap, aspect: aspect) {
             ForEach(items) { item in
                 card(item, lifted == item.id) { follow($0, of: item) }
+                    .environment(\.isDropTarget, drag?.target == item.id)
                     .overlay { if drag?.target == item.id { TargetRing() } }
                     .animation(Theme.Motion.fast, value: drag?.target)
                     // On the trash, the others step back: this is about one card.

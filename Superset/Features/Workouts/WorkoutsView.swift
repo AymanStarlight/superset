@@ -307,8 +307,8 @@ struct WorkoutsView: View {
             )
         case .folder(let folder):
             FolderCard(
-                content: FolderCardContent(folder) { efforts.effort(of: $0, weeks: FolderCardContent.weeks, now: now) },
-                isLifted: isLifted, scrollsNearEdge: { targets.over == nil }, onLift: onLift,
+                content: FolderCardContent(folder), isLifted: isLifted, isPaused: isCovered,
+                scrollsNearEdge: { targets.over == nil }, onLift: onLift,
                 onOpen: { open(folder) }, onSettings: { configuredFolder = folder }
             )
         }

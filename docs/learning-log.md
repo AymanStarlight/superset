@@ -295,5 +295,14 @@ Disciplines: 🎨 Design · 📱 UI/Frontend · 🗄️ Data/Backend · ⚙️ I
 
 **Portfolio angle:** a settings page replaced by a gesture, with a visible twin.
 
+**A folder of our own**
+- **Not everything has to inform.** My first sketches showed the towers of every workout on the folder. Ayman's point: a folder is there to group things, so it should be calm and nice to look at. Six quieter pockets followed, and the one with light in it won.
+- **One fact, not five.** A count ("3 workouts") helps nobody find anything, so the names of the workouts took its place. The folder says more, with nothing added to it.
+- The squares of the pulse and the towers now also come out of the pocket. One small shape used in three places is what makes the app look like itself.
+- **The best moment was hidden.** The light gets brighter under a held workout, but the workout covers it. So the slow fade after the drop is the part you see, and a recording showed it was missing at first.
+- **Concepts:** the environment, animations that get switched off (`docs/swift-concepts.md` §46).
+
+**Portfolio angle:** nine sketches from "useful" to "beautiful", and why the useful ones lost.
+
 **In my own words:**
 > _(Ayman writes this)_

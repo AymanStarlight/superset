@@ -2,7 +2,7 @@
 //  DotGlow.metal
 //  Superset
 //
-//  Runs on the graphics chip, once for every pixel of every frame. See DotGlow.swift.
+//  Runs on the graphics chip, once for every pixel of every frame. See DotGlow.swift and PocketGlow.swift.
 //
 
 #include <metal_stdlib>
@@ -43,4 +43,33 @@ static float random(float2 cell) {
     float2 edge = saturate((halfSide - abs(position - center)) * scale + 0.5);
     half alpha = half(light * edge.x * edge.y);
     return half4(mix(glow.rgb, crest.rgb, half(pulse)) * alpha, alpha);
+}
+
+/// Light coming out of something at the bottom, in the middle. `strength` goes from 0 to 1.
+[[stitchable]] half4 pocketGlow(
+    float2 position, half4 color, float2 size, float time, float strength, float scale, half4 glow, half4 crest
+) {
+    // The same squares as in a workout's towers.
+    const float pitch = 6.5, side = 4;
+
+    // Counted from the middle, so both sides end the same way, and from the top, where the edge
+    // cuts through the first row: the squares seem to go on behind it.
+    float2 place = float2(position.x - size.x / 2, position.y + 1.25 - side / 2);
+    float2 cell = floor(place / pitch + 0.5);
+    float2 center = cell * pitch;
+    float seed = random(cell + 40);
+
+    // It gets wider and higher when it's stronger.
+    float across = center.x / mix(58.0, 80.0, strength);
+    float up = (size.y - center.y) / mix(34.0, 52.0, strength);
+    float reach = exp(-across * across - up * up);
+
+    // Every square at its own pace, and all of them together in a slow breath.
+    float twinkle = 0.62 + 0.38 * sin(time * mix(0.5, 1.3, random(cell + 90)) + seed * 40);
+    float breath = 1 + 0.18 * sin(time * 0.9);
+    float light = reach * twinkle * breath * mix(0.85, 1.25, strength);
+
+    float2 edge = saturate((side / 2 - abs(place - center)) * scale + 0.5);
+    half alpha = half(saturate(0.06 + light) * edge.x * edge.y);
+    return half4(mix(glow.rgb, crest.rgb, half(strength * saturate(light))) * alpha, alpha);
 }

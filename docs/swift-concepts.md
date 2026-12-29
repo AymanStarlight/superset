@@ -562,3 +562,12 @@ Used by the pull between exercises (`PullToSwitch.swift`).
 - **Who gets the finger?** `shouldBeRequiredToFailBy` makes scrolling wait until the corner says "not mine", and `shouldReceive` limits a gesture to one part of a view. In the browser that's `touch-action: none` on a drag handle.
 - **Hysteresis:** after a step, going back takes a whole step again. With one fixed border between two sizes, a finger resting on it would flicker between them. The thermostat in your home does the same.
 - **An optional for old data:** `savedCardSize` is `String?`, and `cardSize` turns `nil` into "square". Workouts from before this have nothing saved, and the database can open without a migration.
+
+---
+
+## 46. Telling a child something without passing it on (`PocketGlow.swift`, `ReorderableGrid.swift`)
+
+- **The environment** carries a value down to every view below, like an Angular service provided on a component, or React context. The grid sets `isDropTarget` on each card. A folder reads it; a workout card doesn't have to know it exists.
+- **`@Entry`** makes a new environment value in one line: a name and what it is when nobody sets it.
+- **`Animatable`** on a view: SwiftUI calls `body` with every value of `strength` in between. A shader only takes numbers, so without this the light would jump.
+- **A transaction** travels with every change and says how to animate it. The grid sends one with `disablesAnimations` when a drag ends, so cards don't jump, and everything that changes with it stands still too. Changing the light in a `Task` puts it in a transaction of its own.

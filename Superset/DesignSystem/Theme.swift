@@ -249,6 +249,8 @@ enum Theme {
         static let fast: Animation = .snappy(duration: 0.15)
         static let base: Animation = .smooth(duration: 0.25)
         static let slow: Animation = .smooth(duration: 0.4)
+        /// Light that dies down.
+        static let afterglow: Animation = .smooth(duration: 1.1)
         /// A whole page sliding to the next exercise. Shaped like a finger swipe: it picks up
         /// speed for about 0.06 s, then glides to rest.
         static let page: Animation = .smooth(duration: 0.38)
